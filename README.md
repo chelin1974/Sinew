@@ -18,4 +18,46 @@ Early design. See [`docs/SPEC.md`](docs/SPEC.md) for the product and technical s
 
 Native iOS (Swift and SwiftUI), backed by a small server that runs the AI coaching.
 
+## Getting started
+
+Requirements: a Mac with Xcode 16 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+The Xcode project is generated from `project.yml`, so it never has merge conflicts. Generate it after cloning and whenever you add, move or remove files:
+
+```bash
+brew install xcodegen
+```
+
+```bash
+xcodegen generate
+```
+
+```bash
+open Sinew.xcodeproj
+```
+
+To run on a real iPhone, choose your team under **Signing & Capabilities** (or set `DEVELOPMENT_TEAM` in `project.yml`).
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `project.yml` | XcodeGen spec: targets, settings, schemes |
+| `Sinew/App` | App entry point and tab navigation |
+| `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile |
+| `Sinew/Resources` | Asset catalog (app icon, accent colour) |
+| `SinewTests` | App unit tests |
+| `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
+
+## Tests
+
+- App: run the **Sinew** scheme's tests in Xcode (⌘U).
+- Domain package, without Xcode:
+
+```bash
+cd Packages/SinewKit && swift test
+```
+
+CI runs both on every pull request.
+
 > Sinew is a fitness app, not a medical device. It does not diagnose or treat injuries or illnesses.
