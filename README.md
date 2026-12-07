@@ -1,5 +1,7 @@
 # Sinew
 
+[![CI](https://github.com/chelin1974/Sinew/actions/workflows/ci.yml/badge.svg)](https://github.com/chelin1974/Sinew/actions/workflows/ci.yml)
+
 **Training that adapts to you.**
 
 Sinew is an AI-powered workout app for iPhone. It learns your goals, your body and your history, and builds training that fits:
