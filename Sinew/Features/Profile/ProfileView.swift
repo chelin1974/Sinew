@@ -69,6 +69,18 @@ struct ProfileView: View {
                     Text("Tell your coach about an injury or illness and it'll appear here once you confirm it.")
                 }
 
+                Section {
+                    NavigationLink {
+                        HealthSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(model.health.isConnected ? "Connected" : "Off")
+                        } label: {
+                            Label("Apple Health", systemImage: "heart.fill")
+                        }
+                    }
+                }
+
                 #if DEBUG
                 Section {
                     NavigationLink("Coach server") {

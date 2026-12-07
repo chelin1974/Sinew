@@ -30,6 +30,8 @@ struct TodayView: View {
                     }
                 }
 
+                HealthTodaySection()
+
                 Section {
                     ContentUnavailableView(
                         "No session yet",
@@ -42,13 +44,22 @@ struct TodayView: View {
             .sheet(isPresented: $isAddingGym) {
                 GymFormView(mode: .add)
             }
-            .task { await model.detectGym() }
+            .task {
+                async let gym: Void = model.detectGym()
+                async let health: Void = model.health.refresh()
+                _ = await (gym, health)
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     Task { await model.detectGym() }
+                    Task { await model.health.refresh() }
                 }
             }
-            .refreshable { await model.detectGym() }
+            .refreshable {
+                async let gym: Void = model.detectGym()
+                async let health: Void = model.health.refresh()
+                _ = await (gym, health)
+            }
         }
     }
 

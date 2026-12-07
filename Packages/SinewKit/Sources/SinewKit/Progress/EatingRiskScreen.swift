@@ -62,13 +62,28 @@ public enum EatingRiskScreen {
         return reasons
     }
 
-    /// Assesses the latest two check-ins that have a weight.
-    public static func assess(goals: [Goal], heightCm: Double?, checkIns: [PhotoCheckIn], calendar: Calendar = .current) -> [Reason] {
-        let weighIns = checkIns
-            .sorted { $0.takenAt < $1.takenAt }
-            .compactMap { checkIn in
-                checkIn.measurements.weightKg.map { WeighIn(day: CalendarDay(checkIn.takenAt, calendar: calendar), weightKg: $0) }
-            }
-        return assess(goals: goals, heightCm: heightCm, latest: weighIns.last, earlier: weighIns.dropLast().last)
+    /// Assesses the latest weigh-in against the latest one at least `minimumDaysForRate`
+    /// days before it (or, failing that, the earliest). Weigh-ins can come from check-ins
+    /// and from Apple Health, in any order.
+    public static func assess(goals: [Goal], heightCm: Double?, weighIns: [WeighIn]) -> [Reason] {
+        let sorted = weighIns.sorted { $0.day < $1.day }
+        guard let latest = sorted.last else { return assess(goals: goals, heightCm: heightCm, latest: nil, earlier: nil) }
+        let before = sorted.dropLast().filter { $0.day < latest.day }
+        let earlier = before.last { $0.day.days(until: latest.day) >= minimumDaysForRate } ?? before.first
+        return assess(goals: goals, heightCm: heightCm, latest: latest, earlier: earlier)
+    }
+
+    /// Assesses the check-ins that have a weight, plus any other weigh-ins.
+    public static func assess(
+        goals: [Goal],
+        heightCm: Double?,
+        checkIns: [PhotoCheckIn],
+        otherWeighIns: [WeighIn] = [],
+        calendar: Calendar = .current
+    ) -> [Reason] {
+        let fromCheckIns = checkIns.compactMap { checkIn in
+            checkIn.measurements.weightKg.map { WeighIn(day: CalendarDay(checkIn.takenAt, calendar: calendar), weightKg: $0) }
+        }
+        return assess(goals: goals, heightCm: heightCm, weighIns: fromCheckIns + otherWeighIns)
     }
 }
