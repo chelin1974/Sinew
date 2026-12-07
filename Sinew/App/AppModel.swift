@@ -15,6 +15,7 @@ final class AppModel {
     let location: LocationService
     let coach: CoachModel
     let photoVault: PhotoVault
+    let health: HealthModel
     @ObservationIgnored let reminders: CheckInReminders
     /// Nil until a server is set up.
     private(set) var photoReviewService: (any PhotoReviewService)?
@@ -38,6 +39,8 @@ final class AppModel {
         photoVault: PhotoVault,
         notifications: any NotificationScheduling,
         photoReviewService: (any PhotoReviewService)? = nil,
+        healthSource: (any HealthDataSource)? = nil,
+        healthDefaults: UserDefaults = .standard,
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -47,6 +50,7 @@ final class AppModel {
         self.calendar = calendar
         self.photoVault = photoVault
         self.photoReviewService = photoReviewService
+        health = HealthModel(source: healthSource, defaults: healthDefaults, calendar: calendar)
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
         coach = CoachModel(service: coachService, gate: redFlagGate)
         coach.host = self
@@ -64,7 +68,8 @@ final class AppModel {
             redFlagGate: try? RedFlagGate.bundled(),
             photoVault: PhotoVault(directory: PhotoVault.defaultDirectory()),
             notifications: SystemNotifications(),
-            photoReviewService: server?.photoReviewClient
+            photoReviewService: server?.photoReviewClient,
+            healthSource: HealthKitSource()
         )
     }
 
@@ -74,6 +79,7 @@ final class AppModel {
         coachService: (any CoachService)? = nil,
         notifications: (any NotificationScheduling)? = nil,
         photoReviewService: (any PhotoReviewService)? = nil,
+        healthSource: (any HealthDataSource)? = nil,
         calendar: Calendar = .current
     ) -> AppModel {
         let store = GymStore(fileURL: nil)
@@ -88,6 +94,9 @@ final class AppModel {
             photoVault: PhotoVault(directory: nil),
             notifications: notifications ?? SystemNotifications(),
             photoReviewService: photoReviewService,
+            healthSource: healthSource,
+            // Previews and tests never touch the real settings.
+            healthDefaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!,
             calendar: calendar
         )
     }
@@ -157,6 +166,7 @@ final class AppModel {
     @discardableResult
     func saveCheckIn(photos: [PhotoPose: UIImage], measurements: BodyMeasurements) async throws(PhotoVault.VaultError) -> PhotoCheckIn {
         let checkIn = try photoVault.add(photos: photos, measurements: measurements)
+        await health.saveWeightIfEnabled(measurements.weightKg, at: checkIn.takenAt)
         await rescheduleCheckInReminder()
         return checkIn
     }
@@ -274,6 +284,7 @@ final class AppModel {
             goals: profileStore.profile.goals,
             heightCm: profileStore.profile.heightCm,
             checkIns: photoVault.checkIns,
+            otherWeighIns: health.weighIns,
             calendar: calendar
         )
     }

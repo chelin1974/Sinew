@@ -80,7 +80,7 @@ struct CheckInFlowView: View {
             } header: {
                 Text("Measurements (optional)")
             } footer: {
-                Text("Measure your waist at the level of your belly button, after breathing out.")
+                Text(measurementFooter)
             }
 
             if let errorMessage {
@@ -109,6 +109,20 @@ struct CheckInFlowView: View {
             }
         }
         .navigationTitle("Measurements")
+        .onAppear {
+            // Pre-fill this week's weight from Apple Health, if connected.
+            if weightText.isEmpty, let kg = model.health.recentWeight() {
+                weightText = units.inputText(units.displayWeight(kg))
+            }
+        }
+    }
+
+    private var measurementFooter: String {
+        var text = "Measure your waist at the level of your belly button, after breathing out."
+        if model.health.isConnected, model.health.savesWeight {
+            text += " Your weight is also saved to Apple Health."
+        }
+        return text
     }
 
     private func measurementField(_ title: String, text: Binding<String>, unit: String, last: String?) -> some View {

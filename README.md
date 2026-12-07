@@ -46,8 +46,8 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 |---|---|
 | `project.yml` | XcodeGen spec: targets, settings, schemes |
 | `Sinew/App` | App entry point, tab navigation and shared app state (`AppModel`) |
-| `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms |
-| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
+| `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms, Health |
+| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, Apple Health (`HealthModel`, `HealthKitSource`), location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
@@ -133,6 +133,22 @@ On any check-in you can ask for AI notes (spec section 3.7). It's opt-in every t
 - **Eating-risk screen**: a simple rule set (`EatingRiskScreen`, mirrored on the server) looks for a very low BMI, a low BMI with a fat-loss goal, or losing more than 1.5% of body weight a week. If it finds any, the notes avoid size, weight and food entirely, measurements aren't sent to the AI, a support link is shown (Beat in the UK, Bodywhys in Ireland, the Butterfly Foundation in Australia, otherwise findahelpline.com), and the coach won't set a new fat-loss goal. It's a cautious screen, not a diagnosis.
 
 AI review uses the same server and token as the coach.
+
+## Apple Health
+
+Connect Apple Health under **Profile → Apple Health** (spec section 3.10). Apple asks about each type of data, and Sinew works without any of them.
+
+- **Today** shows steps, active energy, the 7-day step average, and workouts from other apps in the last three days.
+- **Readiness**: last night's sleep, resting heart rate and heart rate variability are compared with your own last 30 days, once there's a week of data. A change only counts if it's bigger than your normal day-to-day swing. If two or more are worse than usual, Today suggests going a little lighter. It's a nudge, never a diagnosis.
+- **Check-ins** pre-fill your weight from Health if you weighed yourself in the last week, and can save their weight to Health (off by default).
+- **Eating-risk screen**: Health weights count alongside check-in weights.
+- Sleep recorded by several devices for the same night is counted once.
+
+Health data stays on the phone: it's never sent to the Sinew server or the AI. The baselines, readiness rules and sleep merging are plain code in SinewKit (`Health/`), tested on Linux; the app reads Health through a protocol, so its tests use a fake.
+
+Not built yet: saving Sinew sessions as workouts (they'll appear in the Fitness app and count towards your rings), which needs session logging, and the Apple Watch app.
+
+To use it on a real iPhone, the HealthKit capability must be allowed for your Apple team, which happens automatically with automatic signing. The simulator has the Health app too, so you can add sample data there.
 
 ## Progression engine
 

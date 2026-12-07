@@ -30,6 +30,12 @@ targets:
       - path: Sinew
     dependencies:
       - package: SinewKit
+      - sdk: HealthKit.framework
+    entitlements:
+      path: Sinew/Sinew.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew
@@ -46,6 +52,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
         INFOPLIST_KEY_NSCameraUsageDescription: "Sinew uses the camera for your progress photos. They're stored only on your phone."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Sinew reads your steps, sleep, heart rate, weight and workouts to show your activity and compare today with your usual. Health data stays on your phone."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Sinew saves the weight from your check-ins to Apple Health, if you turn that on."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Sinew uses your location to recognise which of your saved gyms you're at. Your location stays on your phone."
 
   SinewTests:
