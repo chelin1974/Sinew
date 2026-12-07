@@ -67,7 +67,7 @@ struct BundledLibraryTests {
         let preset = try #require(library.preset("bodyweight-only"))
         let gym = Gym(name: "Park", preset: preset)
         let available = library.available(at: gym)
-        #expect(available.allSatisfy(\.isBodyweight))
+        #expect(available.allSatisfy { $0.isBodyweight })
         for pattern in [MovementPattern.squat, .lunge, .horizontalPush, .hinge, .coreAntiExtension] {
             #expect(available.contains { $0.pattern == pattern }, "No bodyweight \(pattern) exercise")
         }
