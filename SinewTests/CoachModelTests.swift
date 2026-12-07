@@ -118,7 +118,7 @@ struct CoachModelTests {
         let model = makeModel(service, gyms: [gym])
         await send("The cable machine is broken", to: model)
         let entry = try #require(lastCoachEntry(model))
-        #expect(entry.proposals.first?.summary == "Cable stack at Main gym is out of use for now")
+        #expect(entry.proposals.first?.summary == "Cable machine at Main gym is out of use for now")
 
         model.coach.confirm("t1", in: entry.id)
         #expect(model.gymStore.gyms.first?.isAvailable("cable-stack") == false)
