@@ -1,0 +1,84 @@
+import Foundation
+import Testing
+@testable import SinewKit
+
+@Suite("Gym equipment availability")
+struct GymTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func availableEquipmentIsAvailable() {
+        let gym = Gym(name: "Main", equipment: ["barbell": .available])
+        #expect(gym.isAvailable("barbell", at: now))
+    }
+
+    @Test func equipmentNotInInventoryIsUnavailable() {
+        let gym = Gym(name: "Hotel")
+        #expect(!gym.isAvailable("leg-press", at: now))
+    }
+
+    @Test func absentEquipmentIsUnavailable() {
+        let gym = Gym(name: "Office", equipment: ["leg-press": .absent])
+        #expect(!gym.isAvailable("leg-press", at: now))
+    }
+
+    @Test func temporarilyUnavailableWithoutExpiryStaysUnavailable() {
+        let gym = Gym(name: "Main", equipment: ["cable-stack": .temporarilyUnavailable(until: nil)])
+        #expect(!gym.isAvailable("cable-stack", at: now))
+    }
+
+    @Test func temporarilyUnavailableComesBackAfterExpiry() {
+        let until = now.addingTimeInterval(3600)
+        let gym = Gym(name: "Main", equipment: ["cable-stack": .temporarilyUnavailable(until: until)])
+        #expect(!gym.isAvailable("cable-stack", at: now))
+        #expect(gym.isAvailable("cable-stack", at: until))
+    }
+
+    @Test func hasAllRequiresEveryItem() {
+        let gym = Gym(name: "Main", equipment: ["barbell": .available, "squat-rack": .absent])
+        #expect(gym.hasAll(["barbell"], at: now))
+        #expect(!gym.hasAll(["barbell", "squat-rack"], at: now))
+    }
+
+    @Test func roundTripsThroughJSON() throws {
+        let gym = Gym(
+            name: "Main",
+            equipment: [
+                "barbell": .available,
+                "cable-stack": .temporarilyUnavailable(until: now),
+                "leg-press": .absent,
+            ]
+        )
+        let data = try JSONEncoder().encode(gym)
+        let decoded = try JSONDecoder().decode(Gym.self, from: data)
+        #expect(decoded == gym)
+    }
+}
+
+@Suite("Health conditions")
+struct HealthConditionTests {
+    @Test(arguments: [(-3, 0), (0, 0), (4, 4), (10, 10), (15, 10)])
+    func severityIsClampedToPainScale(input: Int, expected: Int) {
+        let condition = HealthCondition(kind: .injury, region: .shoulder, description: "test", severity: input)
+        #expect(condition.severity == expected)
+    }
+
+    @Test func newConditionDefaultsToAcuteAndUnknownClearance() {
+        let condition = HealthCondition(kind: .injury, region: .ankle, side: .left, description: "sprain", severity: 3)
+        #expect(condition.status == .acute)
+        #expect(condition.clearance == .unknown)
+    }
+}
+
+@Suite("Goals")
+struct GoalTests {
+    @Test(arguments: Goal.allCases)
+    func everyGoalHasADisplayName(goal: Goal) {
+        #expect(!goal.displayName.isEmpty)
+    }
+
+    @Test func equipmentDictionaryEncodesAsJSONObject() throws {
+        let data = try JSONEncoder().encode(["barbell": EquipmentStatus.absent] as [EquipmentID: EquipmentStatus])
+        let object = try JSONSerialization.jsonObject(with: data)
+        #expect(object is [String: Any])
+    }
+}
