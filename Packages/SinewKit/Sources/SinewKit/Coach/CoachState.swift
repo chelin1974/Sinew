@@ -7,17 +7,21 @@ public struct CoachState: Sendable, Hashable {
     public var gyms: [Gym]
     /// Today's one-off change, if any.
     public var sessionAdjustment: SessionAdjustment?
+    /// The eating-risk screen found something, so a fat-loss goal can't be set.
+    public var supportiveMode: Bool
 
     public init(
         profile: TrainingProfile = TrainingProfile(),
         conditions: [HealthCondition] = [],
         gyms: [Gym] = [],
-        sessionAdjustment: SessionAdjustment? = nil
+        sessionAdjustment: SessionAdjustment? = nil,
+        supportiveMode: Bool = false
     ) {
         self.profile = profile
         self.conditions = conditions
         self.gyms = gyms
         self.sessionAdjustment = sessionAdjustment
+        self.supportiveMode = supportiveMode
     }
 }
 
@@ -37,6 +41,8 @@ public enum CoachActionError: Error, Equatable, Sendable {
     case untilWithoutUnavailable
     case emptyDescription
     case targetDateInThePast
+    /// See `EatingRiskScreen`.
+    case fatLossNotOffered
 }
 
 extension CoachAction {
@@ -72,6 +78,9 @@ extension CoachAction {
             guard !update.goals.isEmpty else { throw .noGoals }
             guard Set(update.goals).count == update.goals.count else { throw .duplicateGoals }
             if let date = update.targetDate, date < today { throw .targetDateInThePast }
+            if state.supportiveMode, update.goals.contains(.fatLoss), !state.profile.goals.contains(.fatLoss) {
+                throw .fatLossNotOffered
+            }
         }
     }
 

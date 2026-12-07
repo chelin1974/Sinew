@@ -287,7 +287,7 @@ The AI's system prompt also tells it to escalate (suggest seeing a professional)
 ### 6.2 Backend
 
 - **TypeScript on Node.js**, using the official Anthropic TypeScript SDK (`@anthropic-ai/sdk`).
-- **Postgres** for user data, plans, logs and conditions. **Object storage** (S3-compatible, encrypted at rest) only for photos sent for AI review, deleted after analysis.
+- **Postgres** for user data, plans, logs and conditions. Photos sent for AI review are analysed in memory and never stored on the server, so no object storage is needed for them.
 - Modules:
   - `auth`: verifies Sign in with Apple tokens and issues session JWTs.
   - `safety`: the red-flag gate and the engine boundaries.
@@ -362,7 +362,7 @@ ChatMessage       id, user_id, role, content, actions[], created_at
 
 - **Data minimisation**: collect only what the training actually uses. Birth year instead of full date of birth.
 - **Health data** is special-category data under GDPR. That means explicit consent, a clear privacy policy, data export, and full account deletion that also deletes server data and any uploaded photos.
-- **Photos** stay on the device by default and are encrypted at rest. Uploads for AI review are opt-in per check-in, sent over TLS, stored temporarily, and deleted after analysis (target: within 24 hours, logged).
+- **Photos** stay on the device by default and are encrypted at rest. Uploads for AI review are opt-in per check-in, sent over TLS, analysed in memory, and never stored or logged on the server; only the written notes are kept, on the phone.
 - **HealthKit**: follow Apple's rules; HealthKit data is never used for advertising and is never sold.
 - **App Store**: health and fitness apps get extra review; include the medical disclaimer, and avoid claims of diagnosing or treating.
 - **Security**: encryption at rest and in transit, least-privilege access, no health data in logs, and secrets in a managed secret store.

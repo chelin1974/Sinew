@@ -197,6 +197,7 @@ final class CoachModel {
         case .unknownEquipment: "Sinew doesn't know that piece of equipment."
         case .notToday: "That change was for a different day."
         case .untilInThePast, .targetDateInThePast: "That date has already passed."
+        case .fatLossNotOffered: "Sinew isn't setting fat-loss goals for you right now. Your recent check-ins suggest focusing on strength and energy instead."
         default: "That change couldn't be saved."
         }
     }

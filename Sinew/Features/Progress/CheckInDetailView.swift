@@ -52,6 +52,8 @@ struct CheckInDetailView: View {
                 }
             }
 
+            PhotoReviewSection(checkIn: checkIn)
+
             Section {
                 Button("Delete check-in", role: .destructive) {
                     isConfirmingDelete = true

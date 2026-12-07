@@ -6,6 +6,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { z } from "zod";
 import { silentLogger, type Logger } from "./coach/coach.js";
 import { coachRequest, type CoachRequest, type CoachResponse } from "./coach/schema.js";
+import { ReviewFailedError } from "./photos/review.js";
+import {
+  MAX_PHOTO_REVIEW_BODY_BYTES,
+  photoReviewRequest,
+  type PhotoReview,
+  type PhotoReviewRequest,
+} from "./photos/schema.js";
 
 export const MAX_BODY_BYTES = 128 * 1024;
 
@@ -13,8 +20,13 @@ export interface CoachService {
   respond(request: CoachRequest): Promise<CoachResponse>;
 }
 
+export interface PhotoReviewService {
+  review(request: PhotoReviewRequest): Promise<PhotoReview>;
+}
+
 export interface ServerOptions {
   coach: CoachService;
+  photos: PhotoReviewService;
   /** The bearer token the app must send. */
   token: string;
   logger?: Logger;
@@ -62,6 +74,21 @@ export function createAPIServer(options: ServerOptions): Server {
       return send(response, 200, await options.coach.respond(body.data));
     }
 
+    if (url.pathname === "/v1/photos/review") {
+      if (request.method !== "POST") throw methodNotAllowed();
+      authorise(request);
+      const body = photoReviewRequest.safeParse(await readJSON(request, MAX_PHOTO_REVIEW_BODY_BYTES));
+      if (!body.success) {
+        // Don't echo the error: it could include the start of a photo.
+        throw new HTTPError(400, "invalid_request", describeIssues(body.error));
+      }
+      try {
+        return send(response, 200, await options.photos.review(body.data));
+      } catch (error) {
+        throw asReviewError(error);
+      }
+    }
+
     throw new HTTPError(404, "not_found", "No such endpoint.");
   }
 
@@ -79,16 +106,16 @@ function digest(value: string): Buffer {
   return createHash("sha256").update(value).digest();
 }
 
-async function readJSON(request: IncomingMessage): Promise<unknown> {
+async function readJSON(request: IncomingMessage, limit = MAX_BODY_BYTES): Promise<unknown> {
   const declared = Number(request.headers["content-length"] ?? 0);
-  if (declared > MAX_BODY_BYTES) throw tooLarge();
+  if (declared > limit) throw tooLarge(limit);
 
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     const buffer = chunk as Buffer;
     size += buffer.length;
-    if (size > MAX_BODY_BYTES) throw tooLarge();
+    if (size > limit) throw tooLarge(limit);
     chunks.push(buffer);
   }
   try {
@@ -123,10 +150,27 @@ function toHTTPError(error: unknown): HTTPError {
   return new HTTPError(500, "internal", "Something went wrong.");
 }
 
+/** The photo route's own codes, so the app can tell the reviewer and the coach apart. */
+function asReviewError(error: unknown): unknown {
+  if (error instanceof Anthropic.RateLimitError) {
+    return new HTTPError(503, "review_busy", "Photo reviews are busy. Try again in a moment.");
+  }
+  if (error instanceof Anthropic.APIError || error instanceof ReviewFailedError) {
+    return new HTTPError(502, "review_unavailable", "The photo review couldn't be done just now. Try again shortly.");
+  }
+  return error;
+}
+
+/** Where each problem is, without the values. */
+function describeIssues(error: z.ZodError): string {
+  return error.issues.map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`).join("; ");
+}
+
 function describe(error: unknown): string {
   if (error instanceof Anthropic.APIError) return `${error.name} ${error.status ?? ""}`.trim();
+  if (error instanceof ReviewFailedError) return error.reason;
   return error instanceof Error ? error.name : "unknown";
 }
 
 const methodNotAllowed = () => new HTTPError(405, "method_not_allowed", "Method not allowed.");
-const tooLarge = () => new HTTPError(413, "too_large", `Requests can be up to ${MAX_BODY_BYTES} bytes.`);
+const tooLarge = (limit: number) => new HTTPError(413, "too_large", `Requests can be up to ${limit} bytes.`);

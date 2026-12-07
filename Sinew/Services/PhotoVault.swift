@@ -94,6 +94,13 @@ final class PhotoVault {
         return checkIn
     }
 
+    /// Keeps AI notes with a check-in, or removes them with nil.
+    func setReview(_ review: StoredPhotoReview?, for id: UUID) {
+        guard let index = checkIns.firstIndex(where: { $0.id == id }) else { return }
+        checkIns[index].review = review
+        save()
+    }
+
     func updateMeasurements(_ measurements: BodyMeasurements, for id: UUID) throws(VaultError) {
         guard measurements.isValid else { throw .invalidMeasurements }
         guard let index = checkIns.firstIndex(where: { $0.id == id }) else { return }
@@ -127,6 +134,11 @@ final class PhotoVault {
     func image(_ checkInID: UUID, _ pose: PhotoPose) -> UIImage? {
         guard let data = read(checkInID, pose) else { return nil }
         return UIImage(data: data)
+    }
+
+    /// The stored JPEG, decrypted. Only for sending to AI review; never written anywhere else.
+    func photoData(_ checkInID: UUID, _ pose: PhotoPose) -> Data? {
+        read(checkInID, pose)
     }
 
     /// A small version for lists, cached in memory.
@@ -195,8 +207,21 @@ final class PhotoVault {
         resized(image, maxPixelSize: maxPixelSize).jpegData(compressionQuality: jpegQuality)
     }
 
+    /// A smaller JPEG for AI review: at most `PhotoReviewRequest.maxDimension` pixels on the
+    /// longest side and under `PhotoReviewRequest.maxPhotoBytes`. Safe to call off the main actor.
+    nonisolated static func reviewJPEG(from data: Data) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        let small = resized(image, maxPixelSize: CGFloat(PhotoReviewRequest.maxDimension))
+        for quality in [0.8, 0.65, 0.5, 0.35] as [CGFloat] {
+            if let jpeg = small.jpegData(compressionQuality: quality), jpeg.count <= PhotoReviewRequest.maxPhotoBytes {
+                return jpeg
+            }
+        }
+        return nil
+    }
+
     /// `image` drawn upright with its longest side at most `maxPixelSize` pixels.
-    static func resized(_ image: UIImage, maxPixelSize: CGFloat) -> UIImage {
+    nonisolated static func resized(_ image: UIImage, maxPixelSize: CGFloat) -> UIImage {
         let pixelWidth = image.size.width * image.scale
         let pixelHeight = image.size.height * image.scale
         let longest = max(pixelWidth, pixelHeight)

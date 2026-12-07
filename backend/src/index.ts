@@ -2,6 +2,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { Coach, type Logger } from "./coach/coach.js";
+import { PhotoReviewer } from "./photos/review.js";
 import { RedFlagGate } from "./redFlags.js";
 import { createAPIServer } from "./server.js";
 import { loadEquipmentIDs } from "./shared.js";
@@ -26,6 +27,8 @@ const port = Number(process.env.PORT ?? 8787);
 
 // Credentials come from ANTHROPIC_API_KEY or an `ant auth login` profile.
 const client = new Anthropic({ timeout: 60_000, maxRetries: 2 });
+// Vision requests with up to six photos take longer.
+const photoClient = client.withOptions({ timeout: 120_000 });
 
 const coach = new Coach({
   messages: { create: (params) => client.messages.create(params) },
@@ -34,7 +37,12 @@ const coach = new Coach({
   logger,
 });
 
-const server = createAPIServer({ coach, token, logger });
+const photos = new PhotoReviewer({
+  messages: { create: (params) => photoClient.messages.create(params) },
+  logger,
+});
+
+const server = createAPIServer({ coach, photos, token, logger });
 server.listen(port, host, () => {
   logger.info("server.listening", { host, port });
 });

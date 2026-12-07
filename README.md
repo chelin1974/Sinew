@@ -45,13 +45,13 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `project.yml` | XcodeGen spec: targets, settings, schemes |
 | `Sinew/App` | App entry point, tab navigation and shared app state (`AppModel`) |
 | `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms |
-| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, location (`LocationService`) and the coach API client (`CoachClient`) |
+| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
-| `backend` | The Sinew API (TypeScript on Node.js): the coach chat endpoint, which calls Claude. |
-| `contract` | Example requests and responses, and red-flag test cases, shared by the app's and the backend's tests. |
+| `backend` | The Sinew API (TypeScript on Node.js): the coach chat and photo review endpoints, which call Claude. |
+| `contract` | Example requests and responses, plus red-flag and eating-risk test cases, shared by the app's and the backend's tests. |
 
 ## Tests
 
@@ -120,7 +120,17 @@ The Progress tab runs regular photo check-ins (spec section 3.7).
 - **Schedule and reminders**: every 4 weeks by default (2–8). Reminders are off until you turn them on. The notification says only "Time for a progress check-in", in case others can see your lock screen.
 - **Privacy**: photos are stored only on the phone, in a folder with complete file protection (unreadable while the phone is locked) that's left out of iCloud and computer backups. Photos are re-encoded when saved, which drops metadata such as location, and they're never added to your photo library. The app shows a blurred cover in the app switcher.
 
-The opt-in AI review of check-ins (spec section 3.7) isn't built yet.
+### AI notes on a check-in
+
+On any check-in you can ask for AI notes (spec section 3.7). It's opt-in every time: a consent screen shows exactly which photos are sent, which earlier check-in they're compared with, and how they're handled, and nothing leaves the phone until you tap Send.
+
+- **What's sent**: this check-in's photos, the same poses from an earlier check-in (the latest one at least two weeks before, so there's time for change), your goals, any weight and waist you entered, and optionally your height. Photos are downscaled to 1280 px and re-encoded first. No name, email, account ID or location.
+- **On the server**: the photos are held in memory for the request, sent to Claude with vision, and never written to disk or logged. Only the written notes come back, and they're kept with the check-in on the phone. (Anthropic's API handles the request under its own data retention terms.)
+- **What the notes say**: specific, encouraging notes on visible changes, area by area, and how they tie to training. If the photos are too different to compare fairly (lighting, pose, distance, clothing), it says so and gives tips instead of guessing.
+- **Guardrails**: the prompt forbids body-fat or BMI numbers, comments on looks, weight-loss pressure unless fat loss is your goal, and any medical comment (it flags "see a professional" instead of describing anything). The server then checks every sentence against banned-content rules (`backend/src/photos/guard.ts`); if anything slips through it asks once more, then drops whatever still breaks a rule.
+- **Eating-risk screen**: a simple rule set (`EatingRiskScreen`, mirrored on the server) looks for a very low BMI, a low BMI with a fat-loss goal, or losing more than 1.5% of body weight a week. If it finds any, the notes avoid size, weight and food entirely, measurements aren't sent to the AI, a support link is shown (Beat in the UK, Bodywhys in Ireland, the Butterfly Foundation in Australia, otherwise findahelpline.com), and the coach won't set a new fat-loss goal. It's a cautious screen, not a diagnosis.
+
+AI review uses the same server and token as the coach.
 
 ## Progression engine
 

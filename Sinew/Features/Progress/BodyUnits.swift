@@ -14,6 +14,7 @@ struct BodyUnits {
 
     var weightUnit: String { metric ? "kg" : "lb" }
     var waistUnit: String { metric ? "cm" : "in" }
+    var heightUnit: String { metric ? "cm" : "in" }
 
     func displayWeight(_ kg: Double) -> Double { metric ? kg : kg * Self.poundsPerKilogram }
     func displayWaist(_ cm: Double) -> Double { metric ? cm : cm / Self.centimetresPerInch }
@@ -33,6 +34,10 @@ struct BodyUnits {
     func parseWaist(_ text: String) -> Double? {
         parse(text).map { metric ? $0 : $0 * Self.centimetresPerInch }
     }
+
+    /// Height is entered in centimetres or inches.
+    func parseHeight(_ text: String) -> Double? { parseWaist(text) }
+    func displayHeight(_ cm: Double) -> Double { displayWaist(cm) }
 
     /// The value as the user would type it, for editing.
     func inputText(_ value: Double?) -> String {

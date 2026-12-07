@@ -37,25 +37,47 @@ struct HTTPCoachClient: CoachService {
     var session: URLSession = .shared
 
     func send(_ request: CoachRequest) async throws -> CoachResponse {
-        var urlRequest = URLRequest(url: baseURL.appending(path: "v1/coach/messages"))
-        urlRequest.httpMethod = "POST"
-        urlRequest.timeoutInterval = 90
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
-        urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        urlRequest.httpBody = try JSONEncoder().encode(request)
-
-        let (data, response) = try await session.data(for: urlRequest)
-        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw CoachServiceError.invalidResponse }
+        let (status, data) = try await SinewAPI.post(
+            baseURL.appending(path: "v1/coach/messages"), body: request, token: token, timeout: 90, session: session
+        )
+        guard let status else { throw CoachServiceError.invalidResponse }
         guard status == 200 else {
-            let body = try? JSONDecoder().decode(CoachErrorBody.self, from: data)
-            throw CoachServiceError.server(status: status, code: body?.error)
+            throw CoachServiceError.server(status: status, code: SinewAPI.errorCode(in: data))
         }
         do {
             return try JSONDecoder().decode(CoachResponse.self, from: data)
         } catch {
             throw CoachServiceError.invalidResponse
         }
+    }
+}
+
+/// The parts of a Sinew API call that every endpoint shares.
+enum SinewAPI {
+    /// POSTs `body` as JSON with the bearer token. Returns the status (nil if the response
+    /// wasn't HTTP) and the body. Throws only for transport errors.
+    static func post(
+        _ url: URL,
+        body: some Encodable,
+        token: String,
+        timeout: TimeInterval,
+        session: URLSession
+    ) async throws -> (status: Int?, data: Data) {
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "POST"
+        urlRequest.timeoutInterval = timeout
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+        urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        urlRequest.httpBody = try JSONEncoder().encode(body)
+
+        let (data, response) = try await session.data(for: urlRequest)
+        return ((response as? HTTPURLResponse)?.statusCode, data)
+    }
+
+    /// The `error` code in an error response, if it has one.
+    static func errorCode(in data: Data) -> String? {
+        (try? JSONDecoder().decode(CoachErrorBody.self, from: data))?.error
     }
 }
 
@@ -91,6 +113,7 @@ struct CoachServerSettings: Equatable {
     }
 
     var client: HTTPCoachClient { HTTPCoachClient(baseURL: url, token: token) }
+    var photoReviewClient: HTTPPhotoReviewClient { HTTPPhotoReviewClient(baseURL: url, token: token) }
 }
 
 /// Generic passwords in this app's keychain, readable after the first unlock.
