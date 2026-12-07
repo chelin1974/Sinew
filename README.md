@@ -48,6 +48,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
+| `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). |
 
 ## Tests
 
@@ -59,5 +60,13 @@ cd Packages/SinewKit && swift test
 ```
 
 CI runs both on every pull request.
+
+## Exercise library
+
+The AI planner may only choose exercises from the curated library (spec section 6.4). Each exercise has a short summary of how to do it, the muscles and muscle groups it targets, required equipment, difficulty, how much it loads each joint, easier and harder variations, coaching cues, common mistakes and, for therapeutic exercises, the body region, rehab stage and a default dose.
+
+The library is checked when it loads: unknown equipment, broken links between exercises, or missing summaries or cues make the tests fail.
+
+All content is marked `draft`. **Rehab content must be reviewed by a licensed physiotherapist before launch.**
 
 > Sinew is a fitness app, not a medical device. It does not diagnose or treat injuries or illnesses.

@@ -11,7 +11,10 @@ let package = Package(
         .library(name: "SinewKit", targets: ["SinewKit"]),
     ],
     targets: [
-        .target(name: "SinewKit"),
+        .target(
+            name: "SinewKit",
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "SinewKitTests", dependencies: ["SinewKit"]),
     ]
 )

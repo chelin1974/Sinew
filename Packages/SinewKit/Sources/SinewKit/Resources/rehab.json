@@ -1,0 +1,1023 @@
+{
+  "exercises": [
+    {
+      "id": "supine-pelvic-tilt",
+      "name": "Supine pelvic tilt",
+      "summary": "Lying on your back with knees bent, gently flatten your lower back into the floor and then let it arch slightly. A very gentle way to move a sore lower back.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "lowerBack"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie on your back, knees bent, feet flat",
+        "Gently tilt your pelvis to flatten your lower back",
+        "Relax back to neutral and repeat slowly"
+      ],
+      "commonMistakes": [
+        "Pushing with the legs",
+        "Holding your breath"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 10–15 slow reps in a pain-free range"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "mcgill-curl-up",
+      "name": "McGill curl-up",
+      "summary": "Lying on your back with one knee bent and hands under your lower back, lift your head and shoulders slightly and hold. Trains the abs without bending the spine much.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Hands under the arch of your lower back, one knee bent",
+        "Brace your core and lift your head and shoulders a few centimetres as one unit",
+        "Hold, then lower"
+      ],
+      "commonMistakes": [
+        "Tucking the chin",
+        "Flattening the lower back into the hands"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "isometric",
+          "dosage": "3–5 × 8–10 s holds; swap the bent leg halfway"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "quad-set",
+      "name": "Quad set",
+      "summary": "Sitting with your leg straight, tighten the muscle on the front of your thigh to press the back of your knee down, and hold. Wakes up the quads early after a knee injury.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [
+        "straight-leg-raise"
+      ],
+      "cues": [
+        "Sit with your leg straight and a rolled towel under your knee",
+        "Tighten your thigh to press the knee into the towel",
+        "Hold for 5 seconds, then relax"
+      ],
+      "commonMistakes": [
+        "Holding your breath",
+        "Lifting the heel instead of tightening the thigh"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "isometric",
+          "dosage": "3 × 10 × 5 s holds"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "straight-leg-raise",
+      "name": "Straight-leg raise",
+      "summary": "Lying on your back with one knee bent, tighten the other thigh and lift that straight leg to the height of the bent knee. Builds quad strength without bending the knee.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "hipFlexors"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "hip": "low"
+      },
+      "regressions": [
+        "quad-set"
+      ],
+      "progressions": [],
+      "cues": [
+        "Lie on your back, one knee bent",
+        "Tighten the straight leg's thigh first",
+        "Lift it to the height of the other knee, then lower slowly"
+      ],
+      "commonMistakes": [
+        "Knee bending as you lift",
+        "Arching the lower back"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "isometric",
+          "dosage": "3 × 10–15 slow reps"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "heel-slide",
+      "name": "Heel slide",
+      "summary": "Lying on your back, slowly slide your heel towards your buttocks to bend the knee, then slide it back out. Restores knee bending gently.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "hamstrings",
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie on your back with legs straight",
+        "Slide one heel towards you as far as is comfortable",
+        "Slide it back out slowly"
+      ],
+      "commonMistakes": [
+        "Forcing past discomfort"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "rangeOfMotion",
+          "dosage": "2–3 × 10–15 slow reps in a comfortable range"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "wall-sit",
+      "name": "Wall sit",
+      "summary": "Lean your back against a wall and slide down until your knees are bent, then hold. A knee-friendly way to load the quads, often used for tendon pain.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Back flat against the wall, feet forward",
+        "Slide down to a depth that is pain-free (start shallow)",
+        "Hold, then slide back up"
+      ],
+      "commonMistakes": [
+        "Going deeper than is comfortable",
+        "Knees drifting in"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "isometric",
+          "dosage": "5 × 30–45 s holds at a pain-free depth"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "banded-terminal-knee-extension",
+      "name": "Banded terminal knee extension",
+      "summary": "With a band behind your knee, straighten the knee fully against the band's pull. Strengthens the last part of knee straightening.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "resistance-band"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Loop a band behind your knee and anchor it in front of you",
+        "Start with the knee slightly bent",
+        "Straighten the knee fully, squeeze, then release"
+      ],
+      "commonMistakes": [
+        "Moving the hips instead of the knee"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "loading",
+          "dosage": "3 × 15–20"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "lateral-step-down",
+      "name": "Lateral step-down",
+      "summary": "Standing side-on on a low step, slowly lower the outside heel to the floor and press back up. Builds knee control and single-leg strength.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "abductors"
+      ],
+      "equipment": [
+        "box"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Stand on a low step on one leg",
+        "Slowly lower the other heel towards the floor",
+        "Keep your knee in line with your toes and push back up"
+      ],
+      "commonMistakes": [
+        "Knee caving in",
+        "Dropping quickly"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "loading",
+          "dosage": "3 × 8–12 each side; start with a low step"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pendulum",
+      "name": "Pendulum",
+      "summary": "Leaning forward with one arm hanging, let it swing gently in small circles. Loosens a stiff or painful shoulder without using the shoulder muscles.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "rotatorCuff"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Support yourself with your good hand on a table",
+        "Let the sore arm hang loose",
+        "Sway your body so the arm swings in small circles"
+      ],
+      "commonMistakes": [
+        "Using the shoulder muscles to swing the arm"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "rangeOfMotion",
+          "dosage": "1–2 minutes each direction"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "isometric-external-rotation",
+      "name": "Isometric shoulder external rotation",
+      "summary": "Standing in a doorway with your elbow bent at your side, press the back of your hand outwards into the frame and hold. Strengthens the rotator cuff without moving the joint.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "rotatorCuff"
+      ],
+      "secondaryMuscles": [
+        "rearDelts"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "band-external-rotation"
+      ],
+      "cues": [
+        "Elbow bent at 90 degrees, tucked at your side",
+        "Press the back of your hand into a door frame",
+        "Hold at a gentle, pain-free effort"
+      ],
+      "commonMistakes": [
+        "Pushing too hard",
+        "Elbow drifting from your side"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "isometric",
+          "dosage": "5 × 30–45 s holds at a pain-free effort"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "band-external-rotation",
+      "name": "Band external rotation",
+      "summary": "With your elbow tucked at your side, rotate your forearm outwards against a band. Strengthens the rotator cuff.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "rotatorCuff"
+      ],
+      "secondaryMuscles": [
+        "rearDelts"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [
+        "isometric-external-rotation"
+      ],
+      "progressions": [
+        "side-lying-external-rotation"
+      ],
+      "cues": [
+        "Elbow bent at 90 degrees with a towel under your arm",
+        "Rotate your forearm out against the band",
+        "Return slowly"
+      ],
+      "commonMistakes": [
+        "Elbow leaving your side",
+        "Using a band that is too strong"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "loading",
+          "dosage": "3 × 12–15"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "side-lying-external-rotation",
+      "name": "Side-lying dumbbell external rotation",
+      "summary": "Lying on your side, rotate a light dumbbell up with your elbow bent and pinned to your side. Builds rotator cuff strength.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "rotatorCuff"
+      ],
+      "secondaryMuscles": [
+        "rearDelts"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [
+        "band-external-rotation"
+      ],
+      "progressions": [],
+      "cues": [
+        "Lie on your side with a towel under your top elbow",
+        "Elbow bent at 90 degrees",
+        "Rotate the dumbbell up, then lower slowly"
+      ],
+      "commonMistakes": [
+        "Rolling the body back",
+        "Using too heavy a weight"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "loading",
+          "dosage": "3 × 10–15 with a light dumbbell"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "scapular-wall-slide",
+      "name": "Scapular wall slide",
+      "summary": "With your forearms on a wall, slide your arms up and back down while keeping your shoulder blades controlled. Improves overhead movement and shoulder blade control.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "traps",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "rotatorCuff"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Forearms on the wall, elbows at shoulder height",
+        "Slide your arms up as far as is comfortable",
+        "Slide back down, keeping your ribs down"
+      ],
+      "commonMistakes": [
+        "Shrugging",
+        "Arching the back"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "rangeOfMotion",
+          "dosage": "2–3 × 10–12"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "ankle-alphabet",
+      "name": "Ankle alphabet",
+      "summary": "Sitting with your foot off the floor, trace the letters of the alphabet with your toes. Restores ankle movement in all directions.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves",
+        "tibialis"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit with your leg out and your foot off the floor",
+        "Draw each letter with your big toe",
+        "Move only at the ankle"
+      ],
+      "commonMistakes": [
+        "Moving the whole leg"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "rangeOfMotion",
+          "dosage": "1–2 full alphabets, 2–3 times a day"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "knee-to-wall",
+      "name": "Knee-to-wall ankle mobilisation",
+      "summary": "Facing a wall in a half-kneeling or standing split stance, push your knee forward towards the wall without lifting your heel. Improves ankle bend.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "ankle": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Front foot a few centimetres from the wall",
+        "Drive your knee towards the wall, heel down",
+        "Move your foot back as it gets easier"
+      ],
+      "commonMistakes": [
+        "Heel lifting",
+        "Knee caving in"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 10–15 each side"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "towel-calf-stretch",
+      "name": "Towel calf stretch",
+      "summary": "Sitting with your leg straight, loop a towel round the ball of your foot and gently pull your toes towards you. Stretches the calf after an ankle or foot injury.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit with your leg straight",
+        "Loop a towel round the ball of your foot",
+        "Pull gently and hold"
+      ],
+      "commonMistakes": [
+        "Bouncing",
+        "Pulling hard into pain"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "rangeOfMotion",
+          "dosage": "3 × 30 s holds"
+        },
+        {
+          "region": "foot",
+          "stage": "rangeOfMotion",
+          "dosage": "3 × 30 s holds"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "banded-ankle-eversion",
+      "name": "Banded ankle eversion",
+      "summary": "With a band around your foot, turn the sole of your foot outwards against the band. Strengthens the muscles that protect against ankle sprains.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [
+        "tibialis"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "ankle": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit with a band looped round your foot and anchored to the inside",
+        "Turn the sole of your foot outwards",
+        "Return slowly"
+      ],
+      "commonMistakes": [
+        "Rotating the whole leg"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "loading",
+          "dosage": "3 × 15"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "single-leg-balance",
+      "name": "Single-leg balance",
+      "summary": "Stand on one leg and hold your balance. Retrains the ankle's balance reflexes after a sprain and helps prevent falls.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "abductors",
+        "tibialis"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "ankle": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Stand on one leg near something you can hold",
+        "Keep a soft knee",
+        "Make it harder by closing your eyes or standing on a cushion"
+      ],
+      "commonMistakes": [
+        "Locking the knee",
+        "Holding on the whole time"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "loading",
+          "dosage": "3 × 30 s each side"
+        },
+        {
+          "region": "knee",
+          "stage": "returnToSport",
+          "dosage": "3 × 30 s each side"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "single-leg-calf-raise",
+      "name": "Single-leg calf raise",
+      "summary": "Standing on one leg, rise onto the ball of your foot and lower slowly. Rebuilds calf and ankle strength for running and jumping.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "ankle": "moderate"
+      },
+      "regressions": [
+        "bodyweight-calf-raise"
+      ],
+      "progressions": [],
+      "cues": [
+        "Stand on one leg, holding on for balance",
+        "Rise as high as you can",
+        "Lower over 3 seconds"
+      ],
+      "commonMistakes": [
+        "Bending the knee",
+        "Bouncing"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "returnToSport",
+          "dosage": "3 × 10–15 each side, slow lowering"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "side-lying-clamshell",
+      "name": "Side-lying clamshell",
+      "summary": "Lying on your side with knees bent, open your top knee like a clamshell while keeping your feet together. Strengthens the outer hip.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "glutes",
+        "abductors"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie on your side, knees bent, feet together",
+        "Lift your top knee without rolling back",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Rolling the pelvis back"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "hip",
+          "stage": "loading",
+          "dosage": "3 × 12–15; add a mini band when easy"
+        },
+        {
+          "region": "knee",
+          "stage": "loading",
+          "dosage": "3 × 12–15"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "side-lying-hip-abduction",
+      "name": "Side-lying hip abduction",
+      "summary": "Lying on your side with your bottom knee bent, lift your straight top leg up and slightly back. Strengthens the outer hip.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "abductors",
+        "glutes"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie on your side, bottom knee bent",
+        "Lift your top leg, toes pointing forward",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Rolling the hips back",
+        "Lifting too high"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "hip",
+          "stage": "loading",
+          "dosage": "3 × 12–15"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "chin-tuck",
+      "name": "Chin tuck",
+      "summary": "Sitting or standing tall, gently draw your chin straight back to make a double chin, then relax. Eases neck stiffness from sitting.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "neck"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit tall, eyes level",
+        "Glide your chin straight back",
+        "Hold for a few seconds, then relax"
+      ],
+      "commonMistakes": [
+        "Tipping the head down"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "neck",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 10 with a 3 s hold"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "neck-isometric",
+      "name": "Neck isometric holds",
+      "summary": "Press your head gently into your hand in each direction without letting it move. Strengthens the neck without moving it.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "neck"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "neck": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Place your hand on your forehead",
+        "Press gently into your hand without moving your head",
+        "Repeat to the sides and back"
+      ],
+      "commonMistakes": [
+        "Pressing hard"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "neck",
+          "stage": "isometric",
+          "dosage": "5 s × 5 holds in each direction at a gentle effort"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "wrist-extensor-isometric",
+      "name": "Wrist extensor isometric",
+      "summary": "With your forearm supported and palm down, hold a light dumbbell still with the wrist level. Often used early for tennis elbow pain.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "low",
+        "wrist": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "eccentric-wrist-extension"
+      ],
+      "cues": [
+        "Forearm on a table, palm down, wrist over the edge",
+        "Hold a light dumbbell with the wrist level",
+        "Hold steady"
+      ],
+      "commonMistakes": [
+        "Weight too heavy",
+        "Gripping very hard"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "elbow",
+          "stage": "isometric",
+          "dosage": "5 × 30–45 s holds"
+        },
+        {
+          "region": "wrist",
+          "stage": "isometric",
+          "dosage": "5 × 30–45 s holds"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "eccentric-wrist-extension",
+      "name": "Eccentric wrist extension",
+      "summary": "With your forearm supported and palm down, slowly lower a light dumbbell by bending your wrist down, then use your other hand to help it back up. A common loading exercise for tennis elbow.",
+      "aliases": [],
+      "pattern": "rehab",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "low",
+        "wrist": "low"
+      },
+      "regressions": [
+        "wrist-extensor-isometric"
+      ],
+      "progressions": [],
+      "cues": [
+        "Forearm on a table, palm down",
+        "Use your other hand to lift the dumbbell up",
+        "Lower it slowly over 3–4 seconds"
+      ],
+      "commonMistakes": [
+        "Lifting with the sore side",
+        "Lowering fast"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "elbow",
+          "stage": "loading",
+          "dosage": "3 × 15, slow lowering"
+        },
+        {
+          "region": "wrist",
+          "stage": "loading",
+          "dosage": "3 × 15, slow lowering"
+        }
+      ],
+      "reviewStatus": "draft"
+    }
+  ]
+}

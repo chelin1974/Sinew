@@ -1,0 +1,238 @@
+{
+  "equipment": [
+    {
+      "id": "barbell",
+      "name": "Barbell",
+      "category": "freeWeight"
+    },
+    {
+      "id": "ez-bar",
+      "name": "EZ curl bar",
+      "category": "freeWeight"
+    },
+    {
+      "id": "trap-bar",
+      "name": "Trap bar",
+      "category": "freeWeight"
+    },
+    {
+      "id": "dumbbells",
+      "name": "Dumbbells",
+      "category": "freeWeight"
+    },
+    {
+      "id": "kettlebell",
+      "name": "Kettlebell",
+      "category": "freeWeight"
+    },
+    {
+      "id": "landmine",
+      "name": "Landmine attachment",
+      "category": "freeWeight"
+    },
+    {
+      "id": "squat-rack",
+      "name": "Squat rack or power rack",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "bench-press-station",
+      "name": "Bench press station",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "flat-bench",
+      "name": "Flat bench",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "adjustable-bench",
+      "name": "Adjustable bench",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "back-extension-bench",
+      "name": "Back extension bench",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "box",
+      "name": "Plyo box or step",
+      "category": "rackAndBench"
+    },
+    {
+      "id": "smith-machine",
+      "name": "Smith machine",
+      "category": "machine"
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg press",
+      "category": "machine"
+    },
+    {
+      "id": "hack-squat-machine",
+      "name": "Hack squat machine",
+      "category": "machine"
+    },
+    {
+      "id": "leg-extension-machine",
+      "name": "Leg extension machine",
+      "category": "machine"
+    },
+    {
+      "id": "leg-curl-machine",
+      "name": "Leg curl machine",
+      "category": "machine"
+    },
+    {
+      "id": "calf-raise-machine",
+      "name": "Calf raise machine",
+      "category": "machine"
+    },
+    {
+      "id": "chest-press-machine",
+      "name": "Chest press machine",
+      "category": "machine"
+    },
+    {
+      "id": "shoulder-press-machine",
+      "name": "Shoulder press machine",
+      "category": "machine"
+    },
+    {
+      "id": "pec-deck",
+      "name": "Pec deck",
+      "category": "machine"
+    },
+    {
+      "id": "seated-row-machine",
+      "name": "Seated row machine",
+      "category": "machine"
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat pulldown",
+      "category": "machine"
+    },
+    {
+      "id": "cable-stack",
+      "name": "Cable machine",
+      "category": "cable"
+    },
+    {
+      "id": "pull-up-bar",
+      "name": "Pull-up bar",
+      "category": "bodyweightStation"
+    },
+    {
+      "id": "dip-station",
+      "name": "Dip station",
+      "category": "bodyweightStation"
+    },
+    {
+      "id": "resistance-band",
+      "name": "Resistance band",
+      "category": "accessory"
+    },
+    {
+      "id": "mini-band",
+      "name": "Mini band",
+      "category": "accessory"
+    },
+    {
+      "id": "ab-wheel",
+      "name": "Ab wheel",
+      "category": "accessory"
+    },
+    {
+      "id": "foam-roller",
+      "name": "Foam roller",
+      "category": "accessory"
+    },
+    {
+      "id": "treadmill",
+      "name": "Treadmill",
+      "category": "cardio"
+    },
+    {
+      "id": "stationary-bike",
+      "name": "Stationary bike",
+      "category": "cardio"
+    },
+    {
+      "id": "rowing-machine",
+      "name": "Rowing machine",
+      "category": "cardio"
+    }
+  ],
+  "presets": [
+    {
+      "id": "commercial-gym",
+      "name": "Commercial gym",
+      "equipment": [
+        "barbell",
+        "ez-bar",
+        "trap-bar",
+        "dumbbells",
+        "kettlebell",
+        "landmine",
+        "squat-rack",
+        "bench-press-station",
+        "flat-bench",
+        "adjustable-bench",
+        "back-extension-bench",
+        "box",
+        "smith-machine",
+        "leg-press",
+        "hack-squat-machine",
+        "leg-extension-machine",
+        "leg-curl-machine",
+        "calf-raise-machine",
+        "chest-press-machine",
+        "shoulder-press-machine",
+        "pec-deck",
+        "seated-row-machine",
+        "lat-pulldown",
+        "cable-stack",
+        "pull-up-bar",
+        "dip-station",
+        "resistance-band",
+        "mini-band",
+        "ab-wheel",
+        "foam-roller",
+        "treadmill",
+        "stationary-bike",
+        "rowing-machine"
+      ]
+    },
+    {
+      "id": "hotel-gym",
+      "name": "Hotel gym",
+      "equipment": [
+        "dumbbells",
+        "adjustable-bench",
+        "flat-bench",
+        "cable-stack",
+        "treadmill",
+        "stationary-bike",
+        "box"
+      ]
+    },
+    {
+      "id": "home-dumbbells",
+      "name": "Home with dumbbells",
+      "equipment": [
+        "dumbbells",
+        "adjustable-bench",
+        "resistance-band",
+        "mini-band"
+      ]
+    },
+    {
+      "id": "bodyweight-only",
+      "name": "Bodyweight only",
+      "equipment": []
+    }
+  ]
+}

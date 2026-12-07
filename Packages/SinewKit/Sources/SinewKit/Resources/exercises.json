@@ -1,0 +1,2834 @@
+{
+  "exercises": [
+    {
+      "id": "box-squat",
+      "name": "Box squat",
+      "summary": "Sit back onto a box behind you and stand up again. The box sets a safe, repeatable depth, which makes it a good way to learn the squat or rebuild after a knee problem.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "box"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "low",
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "bodyweight-squat"
+      ],
+      "cues": [
+        "Stand just in front of the box, feet shoulder-width apart",
+        "Sit back and down until you lightly touch the box",
+        "Drive through your whole foot to stand"
+      ],
+      "commonMistakes": [
+        "Dropping onto the box",
+        "Knees collapsing inwards"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "knee",
+          "stage": "loading",
+          "dosage": "3 × 8–12 at a pain-free box height; lower the box as pain allows"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "bodyweight-squat",
+      "name": "Bodyweight squat",
+      "summary": "Bend your hips and knees to sit down as if into a chair, then stand back up. The basic squat pattern for building leg strength without weights.",
+      "aliases": [
+        "Air squat"
+      ],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "abs"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "low",
+        "hip": "low"
+      },
+      "regressions": [
+        "box-squat"
+      ],
+      "progressions": [
+        "goblet-squat"
+      ],
+      "cues": [
+        "Feet shoulder-width apart, toes slightly out",
+        "Push your hips back and bend your knees together",
+        "Keep your chest up and heels down"
+      ],
+      "commonMistakes": [
+        "Heels lifting",
+        "Knees caving in",
+        "Rounding the lower back at the bottom"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "goblet-squat",
+      "name": "Goblet squat",
+      "summary": "Hold a dumbbell at your chest and squat down between your heels, then stand up. The weight in front helps you stay upright, so it's an easy squat to learn well.",
+      "aliases": [
+        "Kettlebell goblet squat"
+      ],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "abs",
+        "upperBack"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate",
+        "lowerBack": "low"
+      },
+      "regressions": [
+        "bodyweight-squat"
+      ],
+      "progressions": [
+        "barbell-back-squat",
+        "barbell-front-squat"
+      ],
+      "cues": [
+        "Hold one dumbbell vertically against your chest",
+        "Sit down between your heels with elbows inside your knees",
+        "Stand tall and squeeze your glutes at the top"
+      ],
+      "commonMistakes": [
+        "Letting the weight pull your chest forward",
+        "Knees caving in"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-back-squat",
+      "name": "Barbell back squat",
+      "summary": "With a barbell across your upper back, squat down until your thighs are at least parallel to the floor, then drive back up. A key lift for building strength in the whole lower body.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "lowerBack",
+        "abs"
+      ],
+      "equipment": [
+        "barbell",
+        "squat-rack"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "knee": "high",
+        "hip": "high",
+        "lowerBack": "moderate",
+        "shoulder": "low"
+      },
+      "regressions": [
+        "goblet-squat",
+        "smith-machine-squat"
+      ],
+      "progressions": [],
+      "cues": [
+        "Bar on your upper back, hands just outside your shoulders",
+        "Brace your core before each rep",
+        "Break at hips and knees together and squat to at least parallel if you can keep a neutral back",
+        "Drive up through the middle of your feet"
+      ],
+      "commonMistakes": [
+        "Hips shooting up first",
+        "Losing the brace at the bottom",
+        "Heels lifting"
+      ],
+      "cautions": [
+        "Use safety bars set just below your lowest point"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-front-squat",
+      "name": "Barbell front squat",
+      "summary": "Hold a barbell on the front of your shoulders and squat down with an upright torso, then stand up. It works the quads hard with less load on the lower back than a back squat.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "upperBack",
+        "abs"
+      ],
+      "equipment": [
+        "barbell",
+        "squat-rack"
+      ],
+      "difficulty": "advanced",
+      "jointLoads": {
+        "knee": "high",
+        "hip": "moderate",
+        "lowerBack": "moderate",
+        "wrist": "moderate"
+      },
+      "regressions": [
+        "goblet-squat"
+      ],
+      "progressions": [],
+      "cues": [
+        "Bar rests on your front shoulders, elbows high",
+        "Stay upright and sit straight down",
+        "Keep elbows up as you stand"
+      ],
+      "commonMistakes": [
+        "Elbows dropping and the bar rolling forward",
+        "Rounding the upper back"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "smith-machine-squat",
+      "name": "Smith machine squat",
+      "summary": "Squat with a bar fixed in a guided track. The machine keeps the bar steady, so you can focus on your legs.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "smith-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate",
+        "lowerBack": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "barbell-back-squat"
+      ],
+      "cues": [
+        "Set the bar at shoulder height and step under it",
+        "Place your feet slightly in front of the bar",
+        "Squat to a comfortable depth and drive up"
+      ],
+      "commonMistakes": [
+        "Feet directly under the bar, which pushes the knees far forward"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg press",
+      "summary": "Sit in the machine and push the platform away with your feet, then lower it under control. Trains the legs heavily without needing balance or loading the spine.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "leg-press"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Feet hip-width apart in the middle of the platform",
+        "Lower until your knees are around 90 degrees, keeping your lower back on the pad",
+        "Press through your whole foot without locking your knees"
+      ],
+      "commonMistakes": [
+        "Lower back lifting off the pad at the bottom",
+        "Locking the knees out hard"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "hack-squat",
+      "name": "Hack squat",
+      "summary": "Squat on an angled machine with your back supported against a pad. A quad-focused squat that lets you train hard with good stability.",
+      "aliases": [],
+      "pattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "equipment": [
+        "hack-squat-machine"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "knee": "high",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "leg-press"
+      ],
+      "progressions": [],
+      "cues": [
+        "Shoulders under the pads, back flat against the backrest",
+        "Lower under control to a comfortable depth",
+        "Drive up through the middle of your feet"
+      ],
+      "commonMistakes": [
+        "Heels lifting",
+        "Bouncing out of the bottom"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute bridge",
+      "summary": "Lie on your back with knees bent and lift your hips until your body is straight from shoulders to knees. Strengthens the glutes and is gentle on the back and knees.",
+      "aliases": [],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings",
+        "abs"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "barbell-hip-thrust"
+      ],
+      "cues": [
+        "Lie on your back, knees bent, feet flat",
+        "Squeeze your glutes and lift your hips until your body is straight from shoulders to knees",
+        "Pause at the top, then lower slowly"
+      ],
+      "commonMistakes": [
+        "Arching the lower back instead of using the glutes",
+        "Pushing through the toes"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "loading",
+          "dosage": "3 × 10–15 with a 2 s pause at the top"
+        },
+        {
+          "region": "hip",
+          "stage": "loading",
+          "dosage": "3 × 10–15 with a 2 s pause at the top"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-hip-thrust",
+      "name": "Barbell hip thrust",
+      "summary": "With your upper back on a bench and a barbell across your hips, push your hips up to full extension. One of the best exercises for building glute strength.",
+      "aliases": [],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "barbell",
+        "flat-bench"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "hip": "moderate",
+        "lowerBack": "low"
+      },
+      "regressions": [
+        "glute-bridge"
+      ],
+      "progressions": [],
+      "cues": [
+        "Upper back on the bench, bar across your hips with a pad",
+        "Drive your hips up until your body is level from shoulders to knees",
+        "Tuck your chin and keep your ribs down"
+      ],
+      "commonMistakes": [
+        "Overarching the lower back at the top",
+        "Feet too far away so the hamstrings take over"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-romanian-deadlift",
+      "name": "Dumbbell Romanian deadlift",
+      "summary": "Holding dumbbells, push your hips back and lower them down your legs with a flat back, then stand up. Teaches the hip hinge and strengthens the hamstrings and glutes.",
+      "aliases": [
+        "Dumbbell RDL"
+      ],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "lowerBack",
+        "forearms"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [],
+      "progressions": [
+        "barbell-romanian-deadlift"
+      ],
+      "cues": [
+        "Soft knees, push your hips back",
+        "Slide the dumbbells down the front of your legs",
+        "Stop when you feel a strong hamstring stretch, then drive your hips forward"
+      ],
+      "commonMistakes": [
+        "Rounding the back",
+        "Turning it into a squat by bending the knees too much"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-romanian-deadlift",
+      "name": "Barbell Romanian deadlift",
+      "summary": "Holding a barbell, hinge at the hips to lower it to mid-shin with a flat back, then drive your hips forward to stand. Builds the hamstrings and glutes.",
+      "aliases": [
+        "RDL"
+      ],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "lowerBack",
+        "forearms",
+        "upperBack"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "dumbbell-romanian-deadlift"
+      ],
+      "progressions": [
+        "barbell-deadlift"
+      ],
+      "cues": [
+        "Start standing with the bar, soft knees",
+        "Push your hips back and keep the bar close to your legs",
+        "Stand up by squeezing your glutes"
+      ],
+      "commonMistakes": [
+        "Rounding the back",
+        "Letting the bar drift away from the legs"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-deadlift",
+      "name": "Barbell deadlift",
+      "summary": "Lift a barbell from the floor to standing by pushing through your legs and extending your hips, with a flat back throughout. A full-body strength lift for the back of the body.",
+      "aliases": [],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings",
+        "lowerBack"
+      ],
+      "secondaryMuscles": [
+        "quads",
+        "upperBack",
+        "traps",
+        "forearms"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "lowerBack": "high",
+        "hip": "high",
+        "knee": "moderate"
+      },
+      "regressions": [
+        "trap-bar-deadlift",
+        "barbell-romanian-deadlift"
+      ],
+      "progressions": [],
+      "cues": [
+        "Bar over the middle of your feet, shins close",
+        "Brace, pull the slack out of the bar, then push the floor away",
+        "Lock out by squeezing your glutes, not leaning back"
+      ],
+      "commonMistakes": [
+        "Rounding the lower back",
+        "Jerking the bar off the floor",
+        "Leaning back at the top"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "trap-bar-deadlift",
+      "name": "Trap bar deadlift",
+      "summary": "Stand inside a hexagonal bar and lift it from the floor to standing. More upright than a barbell deadlift, so it's easier on the lower back and easier to learn.",
+      "aliases": [
+        "Hex bar deadlift"
+      ],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes",
+        "quads",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "lowerBack",
+        "traps",
+        "forearms"
+      ],
+      "equipment": [
+        "trap-bar"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "hip": "high",
+        "knee": "moderate"
+      },
+      "regressions": [
+        "dumbbell-romanian-deadlift"
+      ],
+      "progressions": [
+        "barbell-deadlift"
+      ],
+      "cues": [
+        "Stand in the middle of the bar",
+        "Hips down, chest up, brace",
+        "Push the floor away and stand tall"
+      ],
+      "commonMistakes": [
+        "Rounding the back",
+        "Hips rising before the bar moves"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "kettlebell-swing",
+      "name": "Kettlebell swing",
+      "summary": "Swing a kettlebell from between your legs to chest height by snapping your hips forward. Builds powerful hips and conditioning.",
+      "aliases": [],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "lowerBack",
+        "abs",
+        "forearms"
+      ],
+      "equipment": [
+        "kettlebell"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "dumbbell-romanian-deadlift"
+      ],
+      "progressions": [],
+      "cues": [
+        "Hike the bell back between your legs like a football snap",
+        "Snap your hips forward to float it to chest height",
+        "Let it fall back and hinge again"
+      ],
+      "commonMistakes": [
+        "Squatting instead of hinging",
+        "Lifting with the arms",
+        "Leaning back at the top"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "back-extension",
+      "name": "Back extension",
+      "summary": "Lying face down on a back extension bench, lower your upper body and lift it back up to a straight line. Strengthens the lower back, glutes and hamstrings.",
+      "aliases": [
+        "45-degree hyperextension"
+      ],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lowerBack",
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "back-extension-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Pad just below your hip bones",
+        "Lower with a long spine",
+        "Rise until your body is in a straight line, no further"
+      ],
+      "commonMistakes": [
+        "Hyperextending at the top",
+        "Swinging"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cable-pull-through",
+      "name": "Cable pull-through",
+      "summary": "Facing away from a low cable, hinge at the hips and then drive them forward to pull the rope through your legs. A gentle way to learn the hip hinge and train the glutes.",
+      "aliases": [],
+      "pattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "lowerBack": "low",
+        "hip": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Face away from a low cable, rope between your legs",
+        "Push your hips back with soft knees",
+        "Drive your hips forward and squeeze your glutes"
+      ],
+      "commonMistakes": [
+        "Pulling with the arms",
+        "Squatting down"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "split-squat",
+      "name": "Split squat",
+      "summary": "In a long staggered stance, lower your back knee towards the floor and stand back up. Builds leg strength one side at a time and improves balance.",
+      "aliases": [],
+      "pattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [],
+      "progressions": [
+        "dumbbell-reverse-lunge",
+        "bulgarian-split-squat"
+      ],
+      "cues": [
+        "Long stance, back heel up",
+        "Lower straight down until your back knee nearly touches the floor",
+        "Push through your front foot"
+      ],
+      "commonMistakes": [
+        "Stance too short",
+        "Front knee caving in"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-reverse-lunge",
+      "name": "Dumbbell reverse lunge",
+      "summary": "Holding dumbbells, step backwards into a lunge and return to standing. Stepping back is usually easier on the knees than stepping forward.",
+      "aliases": [],
+      "pattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "split-squat"
+      ],
+      "progressions": [
+        "dumbbell-walking-lunge"
+      ],
+      "cues": [
+        "Step back and lower your back knee towards the floor",
+        "Keep most of your weight on the front foot",
+        "Drive through the front heel to return"
+      ],
+      "commonMistakes": [
+        "Pushing off the back foot",
+        "Front knee caving in"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-walking-lunge",
+      "name": "Dumbbell walking lunge",
+      "summary": "Holding dumbbells, take long lunging steps forward across the floor. Trains leg strength, balance and endurance.",
+      "aliases": [],
+      "pattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings",
+        "calves"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate",
+        "ankle": "low"
+      },
+      "regressions": [
+        "dumbbell-reverse-lunge"
+      ],
+      "progressions": [],
+      "cues": [
+        "Take a long step and lower your back knee",
+        "Push through your front foot into the next step",
+        "Stay tall"
+      ],
+      "commonMistakes": [
+        "Short steps that overload the knee",
+        "Losing balance side to side"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "name": "Bulgarian split squat",
+      "summary": "With your back foot raised on a bench, squat down on your front leg. A demanding single-leg exercise for the quads and glutes.",
+      "aliases": [
+        "Rear-foot-elevated split squat"
+      ],
+      "pattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "dumbbells",
+        "flat-bench"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "knee": "high",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "split-squat"
+      ],
+      "progressions": [],
+      "cues": [
+        "Rear foot on the bench, laces down",
+        "Lower straight down, front knee tracking over your toes",
+        "Drive through your front foot"
+      ],
+      "commonMistakes": [
+        "Front foot too close to the bench",
+        "Bouncing off the back leg"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-step-up",
+      "name": "Dumbbell step-up",
+      "summary": "Holding dumbbells, step up onto a box with one foot and stand tall, then step down slowly. Builds single-leg strength that carries over to stairs and hiking.",
+      "aliases": [],
+      "pattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "dumbbells",
+        "box"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate",
+        "hip": "moderate"
+      },
+      "regressions": [
+        "split-squat"
+      ],
+      "progressions": [],
+      "cues": [
+        "Whole foot on the box",
+        "Drive through the top foot to stand up",
+        "Lower slowly, don't drop"
+      ],
+      "commonMistakes": [
+        "Pushing off the bottom leg",
+        "Box too high"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "incline-push-up",
+      "name": "Incline push-up",
+      "summary": "Do a push-up with your hands on a bench. Raising your hands makes it easier than a floor push-up, so it's a good starting point.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts",
+        "abs"
+      ],
+      "equipment": [
+        "flat-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low",
+        "wrist": "moderate"
+      },
+      "regressions": [],
+      "progressions": [
+        "push-up"
+      ],
+      "cues": [
+        "Hands on the bench just wider than your shoulders",
+        "Body in a straight line from head to heels",
+        "Lower your chest to the bench, elbows at about 45 degrees"
+      ],
+      "commonMistakes": [
+        "Sagging hips",
+        "Elbows flared out wide"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "push-up",
+      "name": "Push-up",
+      "summary": "From a plank on your hands, lower your chest to just above the floor and push back up. A classic upper-body exercise you can do anywhere.",
+      "aliases": [
+        "Press-up"
+      ],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts",
+        "abs"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "wrist": "moderate",
+        "elbow": "low"
+      },
+      "regressions": [
+        "incline-push-up"
+      ],
+      "progressions": [
+        "dips"
+      ],
+      "cues": [
+        "Hands just wider than your shoulders",
+        "Squeeze your glutes to keep your body straight",
+        "Lower until your chest is just above the floor"
+      ],
+      "commonMistakes": [
+        "Sagging hips",
+        "Flaring elbows",
+        "Half reps"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-bench-press",
+      "name": "Dumbbell bench press",
+      "summary": "Lying on a bench, press two dumbbells up from your chest. Each arm works independently, which suits the shoulders well.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts"
+      ],
+      "equipment": [
+        "dumbbells",
+        "flat-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "moderate",
+        "wrist": "low"
+      },
+      "regressions": [
+        "push-up"
+      ],
+      "progressions": [
+        "barbell-bench-press"
+      ],
+      "cues": [
+        "Feet flat, shoulder blades pulled back and down",
+        "Lower the dumbbells to the sides of your chest",
+        "Press up and slightly in"
+      ],
+      "commonMistakes": [
+        "Elbows flared at 90 degrees",
+        "Bouncing at the bottom"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-bench-press",
+      "name": "Barbell bench press",
+      "summary": "Lying on a bench, lower a barbell to your chest and press it back up. A main strength lift for the chest, shoulders and triceps.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts"
+      ],
+      "equipment": [
+        "barbell",
+        "bench-press-station"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "shoulder": "high",
+        "elbow": "moderate",
+        "wrist": "moderate"
+      },
+      "regressions": [
+        "dumbbell-bench-press",
+        "machine-chest-press"
+      ],
+      "progressions": [],
+      "cues": [
+        "Eyes under the bar, shoulder blades pinched",
+        "Lower the bar to your lower chest",
+        "Press back up over your shoulders"
+      ],
+      "commonMistakes": [
+        "Bouncing the bar off the chest",
+        "Hips lifting off the bench",
+        "Elbows flared wide"
+      ],
+      "cautions": [
+        "Use a spotter or safety arms for heavy sets"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "incline-dumbbell-press",
+      "name": "Incline dumbbell press",
+      "summary": "On a bench set at an incline, press dumbbells up from your upper chest. Puts more emphasis on the upper chest and front shoulders.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "frontDelts"
+      ],
+      "secondaryMuscles": [
+        "triceps"
+      ],
+      "equipment": [
+        "dumbbells",
+        "adjustable-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "moderate"
+      },
+      "regressions": [
+        "dumbbell-bench-press"
+      ],
+      "progressions": [],
+      "cues": [
+        "Bench at 30–45 degrees",
+        "Lower the dumbbells to your upper chest",
+        "Press up over your shoulders"
+      ],
+      "commonMistakes": [
+        "Bench too steep so it becomes a shoulder press",
+        "Arching off the bench"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "machine-chest-press",
+      "name": "Machine chest press",
+      "summary": "Sitting in a machine, push the handles forward from your chest. A stable, easy-to-learn pressing exercise.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts"
+      ],
+      "equipment": [
+        "chest-press-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "dumbbell-bench-press"
+      ],
+      "cues": [
+        "Handles at mid-chest height",
+        "Shoulder blades back against the pad",
+        "Press without locking your elbows hard"
+      ],
+      "commonMistakes": [
+        "Seat too low or too high",
+        "Shoulders rolling forward"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pec-deck-fly",
+      "name": "Pec deck fly",
+      "summary": "Sitting in the machine, bring the handles together in front of you in a wide arc. Isolates the chest.",
+      "aliases": [
+        "Machine fly"
+      ],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "frontDelts"
+      ],
+      "equipment": [
+        "pec-deck"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Slight bend in your elbows",
+        "Bring the handles together in a wide arc",
+        "Control the stretch on the way back"
+      ],
+      "commonMistakes": [
+        "Going too deep into the stretch",
+        "Using momentum"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dips",
+      "name": "Parallel bar dips",
+      "summary": "Supporting yourself on parallel bars, lower your body by bending your elbows and press back up. A demanding bodyweight exercise for the chest and triceps.",
+      "aliases": [],
+      "pattern": "horizontalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "frontDelts"
+      ],
+      "equipment": [
+        "dip-station"
+      ],
+      "difficulty": "advanced",
+      "jointLoads": {
+        "shoulder": "high",
+        "elbow": "moderate",
+        "wrist": "moderate"
+      },
+      "regressions": [
+        "push-up"
+      ],
+      "progressions": [],
+      "cues": [
+        "Start with arms straight, shoulders down",
+        "Lean slightly forward and lower until your shoulders are level with your elbows",
+        "Press back up"
+      ],
+      "commonMistakes": [
+        "Going too deep",
+        "Shoulders shrugging up to the ears"
+      ],
+      "cautions": [
+        "Avoid with front-of-shoulder pain"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "landmine-press",
+      "name": "Landmine press",
+      "summary": "Press the end of a barbell anchored in a landmine up and forward from your shoulder. The angled path is usually kinder to the shoulders than pressing straight overhead.",
+      "aliases": [],
+      "pattern": "verticalPush",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "frontDelts",
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "triceps",
+        "abs"
+      ],
+      "equipment": [
+        "barbell",
+        "landmine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "seated-dumbbell-shoulder-press"
+      ],
+      "cues": [
+        "Hold the end of the bar at shoulder height",
+        "Press up and forward along the bar's arc",
+        "Keep your ribs down"
+      ],
+      "commonMistakes": [
+        "Leaning back",
+        "Shrugging"
+      ],
+      "cautions": [
+        "A shoulder-friendlier option when overhead pressing hurts"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "seated-dumbbell-shoulder-press",
+      "name": "Seated dumbbell shoulder press",
+      "summary": "Sitting on an upright bench, press dumbbells from shoulder height to overhead. Builds shoulder strength with back support.",
+      "aliases": [],
+      "pattern": "verticalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "frontDelts",
+        "sideDelts"
+      ],
+      "secondaryMuscles": [
+        "triceps"
+      ],
+      "equipment": [
+        "dumbbells",
+        "adjustable-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "high",
+        "elbow": "moderate"
+      },
+      "regressions": [
+        "landmine-press",
+        "machine-shoulder-press"
+      ],
+      "progressions": [
+        "barbell-overhead-press"
+      ],
+      "cues": [
+        "Bench upright, back against the pad",
+        "Start with the dumbbells at ear height",
+        "Press up without clashing them at the top"
+      ],
+      "commonMistakes": [
+        "Arching the back off the pad",
+        "Lowering too far behind the head"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "machine-shoulder-press",
+      "name": "Machine shoulder press",
+      "summary": "Sitting in a machine, press the handles from shoulder height to overhead. A stable way to train the shoulders.",
+      "aliases": [],
+      "pattern": "verticalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "frontDelts",
+        "sideDelts"
+      ],
+      "secondaryMuscles": [
+        "triceps"
+      ],
+      "equipment": [
+        "shoulder-press-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "high",
+        "elbow": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "seated-dumbbell-shoulder-press"
+      ],
+      "cues": [
+        "Handles at shoulder height",
+        "Press up without shrugging",
+        "Lower under control"
+      ],
+      "commonMistakes": [
+        "Seat too low",
+        "Arching the back"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-overhead-press",
+      "name": "Barbell overhead press",
+      "summary": "Standing, press a barbell from your shoulders to overhead. Builds shoulder and arm strength and works the core to keep you steady.",
+      "aliases": [
+        "Military press",
+        "OHP"
+      ],
+      "pattern": "verticalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "frontDelts",
+        "sideDelts",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "upperBack",
+        "abs"
+      ],
+      "equipment": [
+        "barbell",
+        "squat-rack"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "shoulder": "high",
+        "lowerBack": "moderate",
+        "elbow": "moderate",
+        "wrist": "moderate"
+      },
+      "regressions": [
+        "seated-dumbbell-shoulder-press",
+        "landmine-press"
+      ],
+      "progressions": [],
+      "cues": [
+        "Bar on your front shoulders, grip just outside them",
+        "Squeeze your glutes and brace",
+        "Press straight up and move your head through at the top"
+      ],
+      "commonMistakes": [
+        "Leaning back",
+        "Pressing the bar forward around the face"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pike-push-up",
+      "name": "Pike push-up",
+      "summary": "With your hips high in an upside-down V, lower your head towards the floor and push back up. A bodyweight way to train the shoulders overhead.",
+      "aliases": [],
+      "pattern": "verticalPush",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "frontDelts",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "upperBack"
+      ],
+      "equipment": [],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "shoulder": "high",
+        "wrist": "moderate"
+      },
+      "regressions": [
+        "push-up"
+      ],
+      "progressions": [],
+      "cues": [
+        "Hips high, body in an upside-down V",
+        "Lower the top of your head towards the floor in front of your hands",
+        "Press back up"
+      ],
+      "commonMistakes": [
+        "Hips dropping so it turns into a push-up"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "one-arm-dumbbell-row",
+      "name": "One-arm dumbbell row",
+      "summary": "With one hand and knee on a bench, row a dumbbell up towards your hip. Builds the back one side at a time.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "lats",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps"
+      ],
+      "equipment": [
+        "dumbbells",
+        "flat-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low",
+        "lowerBack": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "One hand and knee on the bench, back flat",
+        "Pull the dumbbell towards your hip",
+        "Lower until your arm is straight"
+      ],
+      "commonMistakes": [
+        "Twisting the torso",
+        "Shrugging"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "chest-supported-dumbbell-row",
+      "name": "Chest-supported dumbbell row",
+      "summary": "Lying face down on an incline bench, row dumbbells up towards you. The bench supports your body, so the lower back gets a rest.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "upperBack",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps"
+      ],
+      "equipment": [
+        "dumbbells",
+        "adjustable-bench"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie face down on an incline bench",
+        "Pull the dumbbells up and back, squeezing your shoulder blades",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Lifting the chest off the pad",
+        "Shrugging"
+      ],
+      "cautions": [
+        "Good when the lower back needs a break"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "seated-cable-row",
+      "name": "Seated cable row",
+      "summary": "Sitting at a cable station, pull the handle to your stomach and let it return slowly. Builds the middle back and lats.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps"
+      ],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low",
+        "lowerBack": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit tall with a slight bend in your knees",
+        "Pull the handle to your lower ribs",
+        "Let your shoulder blades move forward on the return"
+      ],
+      "commonMistakes": [
+        "Rocking back and forth",
+        "Rounding the back"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "machine-row",
+      "name": "Machine row",
+      "summary": "Sitting with your chest against a pad, pull the handles back towards you. A stable rowing exercise for the upper back.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "upperBack",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps"
+      ],
+      "equipment": [
+        "seated-row-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Chest against the pad",
+        "Pull your elbows back past your body",
+        "Control the return"
+      ],
+      "commonMistakes": [
+        "Using momentum",
+        "Shrugging"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "barbell-bent-over-row",
+      "name": "Barbell bent-over row",
+      "summary": "Bent forward at the hips, row a barbell up to your lower ribs. A heavy back exercise that also trains you to hold a strong hip hinge.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "upperBack",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps",
+        "lowerBack"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "lowerBack": "high",
+        "shoulder": "low"
+      },
+      "regressions": [
+        "chest-supported-dumbbell-row",
+        "one-arm-dumbbell-row"
+      ],
+      "progressions": [],
+      "cues": [
+        "Hinge until your torso is about 45 degrees",
+        "Pull the bar to your lower ribs",
+        "Hold your back position still"
+      ],
+      "commonMistakes": [
+        "Standing up as you row",
+        "Rounding the back"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "inverted-row",
+      "name": "Inverted row",
+      "summary": "Hanging under a bar in a rack with your body straight, pull your chest up to the bar. A bodyweight row you can make easier or harder by changing your body angle.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "upperBack",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "rearDelts",
+        "biceps",
+        "abs"
+      ],
+      "equipment": [
+        "barbell",
+        "squat-rack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "chin-up"
+      ],
+      "cues": [
+        "Hang under a racked bar, body straight",
+        "Pull your chest to the bar",
+        "Walk your feet back to make it harder"
+      ],
+      "commonMistakes": [
+        "Hips sagging",
+        "Half reps"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "face-pull",
+      "name": "Face pull",
+      "summary": "Pull a rope on a cable towards your face with your elbows high. Strengthens the rear shoulders and rotator cuff for healthier shoulders.",
+      "aliases": [],
+      "pattern": "horizontalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "rearDelts",
+        "rotatorCuff"
+      ],
+      "secondaryMuscles": [
+        "upperBack",
+        "traps"
+      ],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Rope at face height",
+        "Pull towards your eyes, hands apart, elbows high",
+        "Finish with your thumbs pointing back"
+      ],
+      "commonMistakes": [
+        "Using too much weight",
+        "Leaning back"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "loading",
+          "dosage": "3 × 12–15 with light weight"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "band-pull-apart",
+      "name": "Band pull-apart",
+      "summary": "Holding a band in front of you with straight arms, pull it apart until it touches your chest. A simple exercise for the upper back and shoulder health.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "rearDelts",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "rotatorCuff"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Hold the band at shoulder height, arms straight",
+        "Pull it apart until it touches your chest",
+        "Return slowly"
+      ],
+      "commonMistakes": [
+        "Shrugging",
+        "Bending the elbows"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "shoulder",
+          "stage": "loading",
+          "dosage": "2–3 × 15–20 with a light band"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat pulldown",
+      "summary": "Sitting at a machine, pull a wide bar down to your upper chest. Builds the lats and works towards your first pull-up.",
+      "aliases": [],
+      "pattern": "verticalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "upperBack",
+        "rearDelts"
+      ],
+      "equipment": [
+        "lat-pulldown"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "band-assisted-pull-up"
+      ],
+      "cues": [
+        "Grip just wider than your shoulders",
+        "Pull the bar to your upper chest, leading with your elbows",
+        "Let your arms straighten fully at the top"
+      ],
+      "commonMistakes": [
+        "Leaning far back",
+        "Pulling behind the neck"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "straight-arm-pulldown",
+      "name": "Straight-arm pulldown",
+      "summary": "Standing at a cable, sweep a bar down from overhead to your thighs with nearly straight arms. Isolates the lats.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Arms nearly straight, slight hinge",
+        "Sweep the bar down to your thighs",
+        "Control it back up"
+      ],
+      "commonMistakes": [
+        "Bending the elbows",
+        "Using body sway"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "band-assisted-pull-up",
+      "name": "Band-assisted pull-up",
+      "summary": "Do a pull-up with a resistance band under your knee or foot to take some of your weight. A step towards unassisted pull-ups.",
+      "aliases": [],
+      "pattern": "verticalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "upperBack"
+      ],
+      "equipment": [
+        "pull-up-bar",
+        "resistance-band"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "moderate"
+      },
+      "regressions": [
+        "lat-pulldown"
+      ],
+      "progressions": [
+        "pull-up",
+        "chin-up"
+      ],
+      "cues": [
+        "Loop the band over the bar and put a knee or foot in it",
+        "Pull your chest towards the bar",
+        "Lower all the way down"
+      ],
+      "commonMistakes": [
+        "Bouncing out of the band",
+        "Half reps"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "chin-up",
+      "name": "Chin-up",
+      "summary": "Hanging from a bar with palms facing you, pull yourself up until your chin is over the bar. Works the back and biceps.",
+      "aliases": [],
+      "pattern": "verticalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats",
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "upperBack"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "difficulty": "intermediate",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "moderate"
+      },
+      "regressions": [
+        "band-assisted-pull-up",
+        "inverted-row"
+      ],
+      "progressions": [
+        "pull-up"
+      ],
+      "cues": [
+        "Palms facing you, shoulder-width grip",
+        "Pull until your chin clears the bar",
+        "Lower all the way under control"
+      ],
+      "commonMistakes": [
+        "Kipping",
+        "Not lowering fully"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pull-up",
+      "name": "Pull-up",
+      "summary": "Hanging from a bar with palms facing away, pull yourself up until your chin is over the bar. A top bodyweight exercise for back strength.",
+      "aliases": [],
+      "pattern": "verticalPull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "upperBack",
+        "rearDelts"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "difficulty": "advanced",
+      "jointLoads": {
+        "shoulder": "moderate",
+        "elbow": "moderate"
+      },
+      "regressions": [
+        "band-assisted-pull-up",
+        "chin-up"
+      ],
+      "progressions": [],
+      "cues": [
+        "Palms facing away, just wider than shoulders",
+        "Pull your chest towards the bar",
+        "Lower to a full hang"
+      ],
+      "commonMistakes": [
+        "Kipping",
+        "Chin poking forward"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "farmers-carry",
+      "name": "Farmer's carry",
+      "summary": "Walk while holding a heavy dumbbell in each hand. Builds grip, upper back and core strength.",
+      "aliases": [
+        "Farmer's walk"
+      ],
+      "pattern": "carry",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "forearms",
+        "traps"
+      ],
+      "secondaryMuscles": [
+        "abs",
+        "glutes"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low",
+        "lowerBack": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Heavy dumbbell in each hand",
+        "Stand tall and walk with short, quick steps",
+        "Keep your shoulders down and back"
+      ],
+      "commonMistakes": [
+        "Leaning or swaying",
+        "Shrugging"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "suitcase-carry",
+      "name": "Suitcase carry",
+      "summary": "Walk while holding a heavy dumbbell in one hand, without leaning. Trains the side of your core to keep you upright.",
+      "aliases": [],
+      "pattern": "carry",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "obliques",
+        "forearms"
+      ],
+      "secondaryMuscles": [
+        "abs",
+        "glutes",
+        "traps"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "lowerBack": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "One dumbbell in one hand",
+        "Walk without leaning towards the weight",
+        "Switch hands each round"
+      ],
+      "commonMistakes": [
+        "Leaning to one side"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead bug",
+      "summary": "Lying on your back with arms and legs up, slowly lower the opposite arm and leg while keeping your lower back flat. Teaches core control and is easy on the back.",
+      "aliases": [],
+      "pattern": "coreAntiExtension",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hipFlexors"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [
+        "front-plank"
+      ],
+      "cues": [
+        "Lie on your back, arms up, knees over hips",
+        "Press your lower back into the floor",
+        "Slowly lower the opposite arm and leg, then switch"
+      ],
+      "commonMistakes": [
+        "Lower back lifting off the floor",
+        "Rushing"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "isometric",
+          "dosage": "3 × 6–8 slow reps each side"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "front-plank",
+      "name": "Front plank",
+      "summary": "Hold a straight body position on your forearms and toes. Builds core strength and endurance.",
+      "aliases": [],
+      "pattern": "coreAntiExtension",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques",
+        "glutes"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "low",
+        "lowerBack": "low"
+      },
+      "regressions": [
+        "dead-bug"
+      ],
+      "progressions": [
+        "ab-wheel-rollout"
+      ],
+      "cues": [
+        "Forearms under your shoulders",
+        "Squeeze your glutes and brace",
+        "Hold a straight line from head to heels"
+      ],
+      "commonMistakes": [
+        "Hips sagging",
+        "Hips piked high"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "ab-wheel-rollout",
+      "name": "Ab wheel rollout",
+      "summary": "From your knees, roll an ab wheel forward as far as you can control and roll back. An advanced core exercise.",
+      "aliases": [],
+      "pattern": "coreAntiExtension",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "obliques"
+      ],
+      "equipment": [
+        "ab-wheel"
+      ],
+      "difficulty": "advanced",
+      "jointLoads": {
+        "lowerBack": "moderate",
+        "shoulder": "moderate"
+      },
+      "regressions": [
+        "front-plank"
+      ],
+      "progressions": [],
+      "cues": [
+        "Kneel with the wheel under your shoulders",
+        "Roll out slowly while keeping your back flat",
+        "Pull back with your abs"
+      ],
+      "commonMistakes": [
+        "Lower back sagging",
+        "Rolling out further than you can control"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "pallof-press",
+      "name": "Pallof press",
+      "summary": "Standing side-on to a cable, press the handle straight out and resist being twisted. Trains the core to resist rotation.",
+      "aliases": [],
+      "pattern": "coreAntiRotation",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "obliques",
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Stand side-on to a cable at chest height",
+        "Press the handle straight out and hold",
+        "Don't let the cable twist you"
+      ],
+      "commonMistakes": [
+        "Standing too close",
+        "Rotating towards the cable"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "side-plank",
+      "name": "Side plank",
+      "summary": "Hold your body in a straight line on one forearm and the side of your feet. Strengthens the side of the core.",
+      "aliases": [],
+      "pattern": "coreAntiRotation",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abs",
+        "glutes",
+        "abductors"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Elbow under your shoulder, feet stacked",
+        "Lift your hips into a straight line",
+        "Hold without rolling forward"
+      ],
+      "commonMistakes": [
+        "Hips dropping",
+        "Rolling forwards"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "isometric",
+          "dosage": "3 × 10–20 s each side"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird dog",
+      "summary": "On hands and knees, reach one arm and the opposite leg out long and hold. Trains core stability and is a staple for back care.",
+      "aliases": [],
+      "pattern": "coreAntiRotation",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "abs",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "lowerBack",
+        "obliques"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "On hands and knees, back flat",
+        "Reach the opposite arm and leg out long",
+        "Hold for a breath, then switch"
+      ],
+      "commonMistakes": [
+        "Arching the back",
+        "Hips twisting"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "isometric",
+          "dosage": "3 × 6–8 each side with a 5 s hold"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-biceps-curl",
+      "name": "Dumbbell biceps curl",
+      "summary": "Curl dumbbells from your thighs to your shoulders. Builds the biceps.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Elbows by your sides",
+        "Curl up while turning your palms up",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Swinging the body",
+        "Elbows drifting forward"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "hammer-curl",
+      "name": "Hammer curl",
+      "summary": "Curl dumbbells with your palms facing each other. Works the biceps and forearms.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "low",
+        "wrist": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Palms facing each other",
+        "Curl up without swinging",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Swinging"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cable-triceps-pushdown",
+      "name": "Cable triceps pushdown",
+      "summary": "At a cable, push a bar or rope down until your arms are straight. Builds the triceps.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-stack"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Elbows pinned at your sides",
+        "Push down until your arms are straight",
+        "Control the way up"
+      ],
+      "commonMistakes": [
+        "Elbows moving forward",
+        "Leaning over the bar"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "overhead-dumbbell-triceps-extension",
+      "name": "Overhead dumbbell triceps extension",
+      "summary": "Holding a dumbbell overhead with both hands, lower it behind your head and extend back up. Works the long head of the triceps.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "elbow": "moderate",
+        "shoulder": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Hold one dumbbell overhead with both hands",
+        "Lower it behind your head, elbows pointing up",
+        "Extend back up"
+      ],
+      "commonMistakes": [
+        "Elbows flaring wide",
+        "Arching the back"
+      ],
+      "cautions": [
+        "Can bother stiff shoulders"
+      ],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "dumbbell-lateral-raise",
+      "name": "Dumbbell lateral raise",
+      "summary": "Raise dumbbells out to your sides to shoulder height. Builds the side of the shoulders.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "sideDelts"
+      ],
+      "secondaryMuscles": [
+        "traps"
+      ],
+      "equipment": [
+        "dumbbells"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "shoulder": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Slight bend in your elbows",
+        "Raise the dumbbells out to the side to shoulder height",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Shrugging",
+        "Swinging",
+        "Going above shoulder height"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg extension",
+      "summary": "Sitting in the machine, straighten your knees against a pad. Isolates the quads.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "leg-extension-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "moderate"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Pad on your lower shins, knee lined up with the machine's pivot",
+        "Extend until your legs are straight",
+        "Lower slowly"
+      ],
+      "commonMistakes": [
+        "Kicking the weight up",
+        "Seat in the wrong position"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "Lying leg curl",
+      "summary": "Lying face down on the machine, curl your heels towards your glutes. Isolates the hamstrings.",
+      "aliases": [
+        "Leg curl"
+      ],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "calves"
+      ],
+      "equipment": [
+        "leg-curl-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "knee": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Pad just above your heels",
+        "Curl your heels towards your glutes",
+        "Keep your hips on the pad"
+      ],
+      "commonMistakes": [
+        "Hips lifting",
+        "Rushing the lowering"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "bodyweight-calf-raise",
+      "name": "Bodyweight calf raise",
+      "summary": "Rise up onto the balls of your feet and lower slowly. Strengthens the calves and ankles.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "ankle": "low"
+      },
+      "regressions": [],
+      "progressions": [
+        "standing-calf-raise"
+      ],
+      "cues": [
+        "Stand tall, hold something for balance",
+        "Rise onto the balls of your feet",
+        "Lower slowly for a full stretch"
+      ],
+      "commonMistakes": [
+        "Bouncing",
+        "Short range"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "ankle",
+          "stage": "loading",
+          "dosage": "3 × 15 on both legs, 2 s up and 3 s down"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "Standing calf raise",
+      "summary": "On a calf raise machine, rise as high as you can on the balls of your feet and lower into a stretch. Builds the calves.",
+      "aliases": [],
+      "pattern": "isolation",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "calf-raise-machine"
+      ],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "ankle": "moderate"
+      },
+      "regressions": [
+        "bodyweight-calf-raise"
+      ],
+      "progressions": [],
+      "cues": [
+        "Balls of your feet on the edge of the platform",
+        "Rise as high as you can",
+        "Lower into a full stretch"
+      ],
+      "commonMistakes": [
+        "Bouncing",
+        "Bending the knees"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "cat-cow",
+      "name": "Cat-cow",
+      "summary": "On hands and knees, slowly round your back upwards and then let it sag. Gently mobilises the whole spine.",
+      "aliases": [],
+      "pattern": "mobility",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "lowerBack",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "On hands and knees",
+        "Round your back up slowly, then let it sag gently",
+        "Move with your breath"
+      ],
+      "commonMistakes": [
+        "Forcing the range"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "lowerBack",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 8–10 slow reps in a comfortable range"
+        }
+      ],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "worlds-greatest-stretch",
+      "name": "World's greatest stretch",
+      "summary": "From a deep lunge, rotate your upper body and reach one arm to the ceiling. Opens up the hips, hamstrings and upper back in one move.",
+      "aliases": [],
+      "pattern": "mobility",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "hipFlexors",
+        "hamstrings",
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Step into a long lunge, hand inside your front foot",
+        "Rotate and reach your other arm to the ceiling",
+        "Straighten your front leg for a hamstring stretch"
+      ],
+      "commonMistakes": [
+        "Rushing through it"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "hip-90-90",
+      "name": "90/90 hip switch",
+      "summary": "Sitting with both knees bent at 90 degrees, rotate your legs from side to side. Improves hip rotation.",
+      "aliases": [],
+      "pattern": "mobility",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "primaryMuscles": [
+        "glutes",
+        "hipFlexors"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "abductors"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {
+        "hip": "low"
+      },
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Sit with both knees bent at 90 degrees, one leg in front and one to the side",
+        "Rotate your knees to the other side",
+        "Sit tall"
+      ],
+      "commonMistakes": [
+        "Leaning back on the hands the whole time"
+      ],
+      "cautions": [],
+      "rehab": [],
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "thoracic-open-book",
+      "name": "Thoracic open book",
+      "summary": "Lying on your side, open your top arm across your body like opening a book. Improves upper back rotation.",
+      "aliases": [],
+      "pattern": "mobility",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "primaryMuscles": [
+        "upperBack"
+      ],
+      "secondaryMuscles": [
+        "chest"
+      ],
+      "equipment": [],
+      "difficulty": "beginner",
+      "jointLoads": {},
+      "regressions": [],
+      "progressions": [],
+      "cues": [
+        "Lie on your side, knees bent, arms together in front",
+        "Open the top arm across to the other side, following it with your eyes",
+        "Keep your knees together"
+      ],
+      "commonMistakes": [
+        "Knees separating"
+      ],
+      "cautions": [],
+      "rehab": [
+        {
+          "region": "upperBack",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 8 each side"
+        },
+        {
+          "region": "neck",
+          "stage": "rangeOfMotion",
+          "dosage": "2 × 8 each side"
+        }
+      ],
+      "reviewStatus": "draft"
+    }
+  ]
+}
