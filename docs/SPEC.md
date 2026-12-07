@@ -154,7 +154,7 @@ Each exercise has a demo (video or animation), coaching cues, and common mistake
 - **Logging**: weight, reps and RIR (how many more reps they could have done) per set, with big buttons, the previous session's numbers pre-filled, and a rest timer.
 - **Adapting within a session**: if logged reps or RIR are far from target, Sinew adjusts the load for the remaining sets.
 - **Adapting between sessions**: the progression engine (section 4) updates loads and volume from logged performance, readiness trends and pain reports.
-- Apple Watch companion: later (see the roadmap).
+- Apple Watch: see section 3.10.
 
 ### 3.7 Progress photos
 
@@ -182,6 +182,35 @@ Each exercise has a demo (video or animation), coaching cues, and common mistake
 - Photo check-in due.
 - "How's the shoulder?" follow-ups for active conditions every few days.
 - No streak shaming. Missed sessions are rescheduled, not punished.
+
+### 3.10 Apple Health, Fitness and Apple Watch
+
+**Apple Health (HealthKit), opt-in.** Permission is asked per data type, when a feature first needs it, and Sinew works fully without it.
+
+| | Data | Used for |
+|---|---|---|
+| Read | Steps, active energy, heart rate | Dashboard: daily activity alongside training. |
+| Read | Resting heart rate, heart rate variability, sleep | Readiness: compared with the user's own 30-day baseline, never with population norms. Pre-fills the readiness check (section 3.6) instead of replacing it. |
+| Read | Workouts from other apps (runs, rides, classes) | The progression engine counts them as training load, so a hard run the day before lowers leg volume. |
+| Read | Body weight | Pre-fills check-in measurements, and feeds the eating-risk screen (section 3.7) when there's no recent check-in. |
+| Write | Sinew sessions as strength workouts, with duration, active energy and average heart rate | Shows up in Apple Health and the **Fitness app**, and counts towards the Activity rings. |
+| Write | Body weight from check-ins (a separate opt-in) | Keeps Health up to date. |
+
+**Apple Watch companion app.**
+
+- **During a session**: starts a workout on the watch (HealthKit workout session), mirrored with the iPhone so either can start, pause or end it. Shows live heart rate, elapsed time and active energy; the current exercise with its target sets, reps and load; and the rest timer, with a haptic tap when rest is over.
+- **Logging from the wrist**: reps and RIR with the Digital Crown, confirmed with one tap. This needs the session player (section 3.6, roadmap phase 1).
+- **The workout is saved by the watch** with heart rate and energy, so it closes the rings and appears in Fitness, exactly as Apple's own Workout app does.
+- **All-day steps and heart rate**: the watch already measures these and saves them to Apple Health. Sinew reads them from Health rather than running its own background measurement, which would drain the battery. A watch face complication shows today's planned session and steps.
+- **No medical alerts.** Sinew doesn't warn about heart rate; Apple's own high and low heart rate notifications do that. In a session, heart rate is shown as effort only (for example "zone 3"), with zones from the user's own maximum or an age estimate.
+
+**Privacy.** Health data stays on the phone and the watch. It's never sent to the Sinew server or the AI, except that the coach may get a coarse readiness summary (for example "slept less than usual") when the user turns that on. Follows Apple's HealthKit rules (section 8).
+
+**Engineering.**
+
+- HealthKit sits behind a protocol so the app's tests use a fake, and SinewKit holds the baseline and training-load logic as plain, Linux-tested code.
+- A watchOS target in `project.yml`, sharing SinewKit. CI builds and tests it in the watch simulator.
+- Sensors, mirroring and ring credit only work on real devices, so each release is checked on an iPhone and an Apple Watch.
 
 ---
 
@@ -385,7 +414,7 @@ ChatMessage       id, user_id, role, content, actions[], created_at
 ### Phase 2: Adaptive coach
 - Coach chat with typed actions.
 - Multiple gyms, location-based gym suggestion.
-- Readiness check-ins and HealthKit.
+- Readiness check-ins.
 - Illness pause and gradual return.
 - Progress dashboard.
 
@@ -393,8 +422,13 @@ ChatMessage       id, user_id, role, content, actions[], created_at
 - Guided capture, encrypted vault, comparisons, reminders.
 - Opt-in AI photo review.
 
-### Phase 4: Polish and expansion
-- Apple Watch companion (logging and rest timer from the wrist).
+### Phase 4: Apple Health and Apple Watch (next)
+- HealthKit: read steps, heart rate, resting heart rate, HRV, sleep, body weight and other workouts; write Sinew sessions and check-in weight. Section 3.10.
+- Readiness baselines and dashboard activity from Health.
+- Apple Watch app: workout sessions mirrored with the iPhone, live heart rate, rest timer, saving to Health and Fitness, and a complication.
+- Logging sets from the wrist, once the session player (phase 1) exists.
+
+### Phase 5: Polish and expansion
 - Widgets and Live Activities for the current session.
 - A bigger library and professional review of rehab content.
 - Nutrition guidance (exploratory).
