@@ -8,6 +8,7 @@ options:
   bundleIdPrefix: com.chelin1974
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: en
 
@@ -31,6 +32,7 @@ targets:
     dependencies:
       - package: SinewKit
       - sdk: HealthKit.framework
+      - target: SinewWatch  # embedded in Sinew.app/Watch
     entitlements:
       path: Sinew/Sinew.entitlements
       properties:
@@ -56,6 +58,38 @@ targets:
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Sinew saves the weight from your check-ins to Apple Health, if you turn that on."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Sinew uses your location to recognise which of your saved gyms you're at. Your location stays on your phone."
 
+  SinewWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: SinewWatch
+    dependencies:
+      - package: SinewKit
+      - sdk: HealthKit.framework
+    entitlements:
+      path: SinewWatch/SinewWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: SinewWatch/Info.plist
+      properties:
+        WKApplication: true
+        WKBackgroundModes: [workout-processing]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew.watchkitapp
+        PRODUCT_NAME: SinewWatch
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Sinew
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.chelin1974.sinew
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Sinew reads your heart rate, steps and energy to show them during and outside a workout."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Sinew saves your workouts, with their heart rate and energy, to Apple Health so they count towards your Activity rings."
+
   SinewTests:
     type: bundle.unit-test
     platform: iOS
@@ -69,6 +103,12 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
+  SinewWatch:
+    build:
+      targets:
+        SinewWatch: all
+    run:
+      config: Debug
   Sinew:
     build:
       targets:
