@@ -50,6 +50,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, Apple Health (`HealthModel`, `HealthKitSource`), location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
+| `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), rest timer, today's steps and heart rate |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
 | `backend` | The Sinew API (TypeScript on Node.js): the coach chat and photo review endpoints, which call Claude. |
@@ -146,9 +147,22 @@ Connect Apple Health under **Profile → Apple Health** (spec section 3.10). App
 
 Health data stays on the phone: it's never sent to the Sinew server or the AI. The baselines, readiness rules and sleep merging are plain code in SinewKit (`Health/`), tested on Linux; the app reads Health through a protocol, so its tests use a fake.
 
-Not built yet: saving Sinew sessions as workouts (they'll appear in the Fitness app and count towards your rings), which needs session logging, and the Apple Watch app.
+Not built yet: saving Sinew sessions logged on the iPhone as workouts, which needs session logging. Workouts started on the watch are saved already (below).
 
 To use it on a real iPhone, the HealthKit capability must be allowed for your Apple team, which happens automatically with automatic signing. The simulator has the Health app too, so you can add sample data there.
+
+## Apple Watch
+
+The watch app (`SinewWatch/`) is installed with the iPhone app (spec section 3.10).
+
+- **Start a strength workout** on the watch. It shows the time (not counting pauses), live heart rate and active energy, with pause, resume and end on the page above.
+- **Rest timer** on the page below: 1:00, 1:30, 2:00 or 3:00, with ±15 s while it runs. The watch taps your wrist when rest is over, even with the screen down.
+- **Saved to Apple Health** when you end it, with its heart rate and energy, so it appears in Fitness and counts towards your rings, as Apple's Workout app does. The iPhone app doesn't count these as "workouts from other apps".
+- **Home screen**: today's steps and your latest heart rate, read from Health. The watch already measures these all day; Sinew doesn't run its own measurement.
+
+The rest timer, formatting, workout summary and heart-rate zones are plain code in SinewKit (`Workout/`), tested on Linux. CI builds the watch app for the watch simulator; heart rate, energy and ring credit need a real watch.
+
+Not built yet: starting or mirroring the workout from the iPhone, logging sets from the wrist (needs the session player), heart-rate zones on screen (needs your age or maximum heart rate), and the complication.
 
 ## Progression engine
 

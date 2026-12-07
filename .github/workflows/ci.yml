@@ -56,6 +56,16 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Build the watch app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Sinew.xcodeproj \
+            -scheme SinewWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild-watch.log
+
       - name: Pick an iPhone simulator
         id: sim
         run: |

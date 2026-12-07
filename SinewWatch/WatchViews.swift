@@ -1,0 +1,224 @@
+import SinewKit
+import SwiftUI
+
+struct WatchRootView: View {
+    @Environment(WorkoutManager.self) private var workout
+
+    var body: some View {
+        NavigationStack {
+            switch workout.phase {
+            case .idle, .starting:
+                WatchHomeView()
+            case .running, .paused, .ending:
+                WorkoutPagesView()
+            case .finished(let summary):
+                WorkoutSummaryView(summary: summary)
+            case .failed(let message):
+                WorkoutFailedView(message: message)
+            }
+        }
+    }
+}
+
+/// Today's steps and heart rate, and the button to start a workout.
+struct WatchHomeView: View {
+    @Environment(WorkoutManager.self) private var workout
+    @Environment(WatchToday.self) private var today
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    Task { await workout.start() }
+                } label: {
+                    Label("Start strength workout", systemImage: "dumbbell.fill")
+                }
+                .disabled(workout.phase == .starting)
+            }
+            Section("Today") {
+                LabeledContent {
+                    Text(today.steps.map { "\(Int($0))" } ?? "—")
+                } label: {
+                    Label("Steps", systemImage: "figure.walk")
+                }
+                LabeledContent {
+                    Text(today.heartRate.map { "\(Int($0.rounded())) bpm" } ?? "—")
+                } label: {
+                    Label("Heart rate", systemImage: "heart.fill")
+                }
+                if let date = today.heartRateDate {
+                    Text(date, style: .relative)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Sinew")
+        .task { await today.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await today.refresh() } }
+        }
+    }
+}
+
+/// Swipe between live numbers, the rest timer and the controls.
+struct WorkoutPagesView: View {
+    @State private var page = 0
+
+    var body: some View {
+        TabView(selection: $page) {
+            WorkoutControlsView().tag(0)
+            LiveMetricsView().tag(1)
+            RestTimerView().tag(2)
+        }
+        .tabViewStyle(.verticalPage)
+        .onAppear { page = 1 }
+    }
+}
+
+struct LiveMetricsView: View {
+    @Environment(WorkoutManager.self) private var workout
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(WorkoutFormat.elapsed(workout.elapsed(at: context.date)))
+                    .font(.system(.title, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.yellow)
+                Label(
+                    workout.heartRate.map { "\(Int($0.rounded())) bpm" } ?? "— bpm",
+                    systemImage: "heart.fill"
+                )
+                .foregroundStyle(.red)
+                Label("\(Int(workout.activeEnergyKcal.rounded())) kcal", systemImage: "flame.fill")
+                    .foregroundStyle(.orange)
+                if let remaining = workout.rest.remaining(at: context.date) {
+                    Label("Rest \(WorkoutFormat.countdown(remaining))", systemImage: "timer")
+                        .foregroundStyle(.green)
+                }
+                if workout.phase == .paused {
+                    Text("Paused").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(.title3, design: .rounded).monospacedDigit())
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Strength")
+    }
+}
+
+struct RestTimerView: View {
+    @Environment(WorkoutManager.self) private var workout
+
+    var body: some View {
+        @Bindable var workout = workout
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if let remaining = workout.rest.remaining(at: context.date) {
+                VStack {
+                    ZStack {
+                        Circle().stroke(.green.opacity(0.25), lineWidth: 8)
+                        Circle()
+                            .trim(from: 0, to: 1 - (workout.rest.progress(at: context.date) ?? 0))
+                            .stroke(.green, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Text(WorkoutFormat.countdown(remaining))
+                            .font(.system(.title2, design: .rounded).monospacedDigit())
+                    }
+                    .padding(4)
+                    HStack {
+                        Button("−15") { workout.extendRest(by: -15) }
+                        Button("+15") { workout.extendRest(by: 15) }
+                        Button {
+                            workout.stopRest()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Skip rest")
+                    }
+                }
+            } else {
+                VStack {
+                    Picker("Rest", selection: $workout.restDuration) {
+                        ForEach(RestTimer.presets, id: \.self) { seconds in
+                            Text(WorkoutFormat.elapsed(seconds)).tag(seconds)
+                        }
+                    }
+                    Button {
+                        workout.startRest(at: context.date)
+                    } label: {
+                        Label("Start rest", systemImage: "timer")
+                    }
+                    .tint(.green)
+                }
+            }
+        }
+        .navigationTitle("Rest")
+    }
+}
+
+struct WorkoutControlsView: View {
+    @Environment(WorkoutManager.self) private var workout
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if workout.phase == .paused {
+                Button {
+                    workout.resume()
+                } label: {
+                    Label("Resume", systemImage: "play.fill")
+                }
+                .tint(.green)
+            } else {
+                Button {
+                    workout.pause()
+                } label: {
+                    Label("Pause", systemImage: "pause.fill")
+                }
+                .tint(.yellow)
+                .disabled(workout.phase != .running)
+            }
+            Button(role: .destructive) {
+                workout.end()
+            } label: {
+                Label("End", systemImage: "xmark")
+            }
+            .disabled(workout.phase == .ending)
+        }
+    }
+}
+
+struct WorkoutSummaryView: View {
+    @Environment(WorkoutManager.self) private var workout
+    let summary: WorkoutSummary
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(summary.lines, id: \.self) { Text($0) }
+                Text("Saved to Apple Health.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Done") { workout.reset() }
+                    .padding(.top, 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Workout done")
+    }
+}
+
+struct WorkoutFailedView: View {
+    @Environment(WorkoutManager.self) private var workout
+    let message: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(message)
+                Button("OK") { workout.reset() }
+            }
+        }
+        .navigationTitle("Workout")
+    }
+}

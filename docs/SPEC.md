@@ -209,7 +209,7 @@ Each exercise has a demo (video or animation), coaching cues, and common mistake
 **Engineering.**
 
 - HealthKit sits behind a protocol so the app's tests use a fake, and SinewKit holds the baseline and training-load logic as plain, Linux-tested code.
-- A watchOS target in `project.yml`, sharing SinewKit. CI builds and tests it in the watch simulator.
+- A watchOS target in `project.yml`, sharing SinewKit. CI builds it for the watch simulator; its logic lives in SinewKit, which is tested on Linux.
 - Sensors, mirroring and ring credit only work on real devices, so each release is checked on an iPhone and an Apple Watch.
 
 ---
@@ -425,7 +425,7 @@ ChatMessage       id, user_id, role, content, actions[], created_at
 ### Phase 4: Apple Health and Apple Watch (next)
 - HealthKit: read steps, heart rate, resting heart rate, HRV, sleep, body weight and other workouts; write Sinew sessions and check-in weight. Section 3.10.
 - Readiness baselines and dashboard activity from Health.
-- Apple Watch app: workout sessions mirrored with the iPhone, live heart rate, rest timer, saving to Health and Fitness, and a complication.
+- Apple Watch app: workout sessions with live heart rate, rest timer and saving to Health and Fitness (done); mirroring with the iPhone, heart-rate zones and a complication (next).
 - Logging sets from the wrist, once the session player (phase 1) exists.
 
 ### Phase 5: Polish and expansion
