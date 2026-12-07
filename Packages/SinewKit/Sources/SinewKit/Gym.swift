@@ -34,11 +34,19 @@ public struct Gym: Identifiable, Codable, Sendable, Hashable {
     public let id: UUID
     public var name: String
     public var equipment: [EquipmentID: EquipmentStatus]
+    /// Where the gym is, if the user has saved it. Used to recognise the gym on arrival.
+    public var location: GymLocation?
 
-    public init(id: UUID = UUID(), name: String, equipment: [EquipmentID: EquipmentStatus] = [:]) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        equipment: [EquipmentID: EquipmentStatus] = [:],
+        location: GymLocation? = nil
+    ) {
         self.id = id
         self.name = name
         self.equipment = equipment
+        self.location = location
     }
 
     /// Whether `item` can be used at `date`. Equipment missing from the inventory counts as absent.

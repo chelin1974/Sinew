@@ -37,10 +37,11 @@ public struct GymPreset: Identifiable, Codable, Sendable, Hashable {
 
 extension Gym {
     /// A gym with every item in `preset` marked available.
-    public init(name: String, preset: GymPreset) {
-        self.init(
-            name: name,
-            equipment: Dictionary(uniqueKeysWithValues: preset.equipment.map { ($0, EquipmentStatus.available) })
-        )
+    public init(name: String, preset: GymPreset, location: GymLocation? = nil) {
+        var equipment: [EquipmentID: EquipmentStatus] = [:]
+        for item in preset.equipment {
+            equipment[item] = .available
+        }
+        self.init(name: name, equipment: equipment, location: location)
     }
 }
