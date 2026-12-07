@@ -16,6 +16,8 @@ final class AppModel {
     let coach: CoachModel
     let photoVault: PhotoVault
     @ObservationIgnored let reminders: CheckInReminders
+    /// Nil until a server is set up.
+    private(set) var photoReviewService: (any PhotoReviewService)?
 
     /// What to show for "where are you training today?".
     private(set) var gymSuggestion: GymSuggestion = .noGyms
@@ -35,6 +37,7 @@ final class AppModel {
         redFlagGate: RedFlagGate?,
         photoVault: PhotoVault,
         notifications: any NotificationScheduling,
+        photoReviewService: (any PhotoReviewService)? = nil,
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -43,6 +46,7 @@ final class AppModel {
         self.location = location
         self.calendar = calendar
         self.photoVault = photoVault
+        self.photoReviewService = photoReviewService
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
         coach = CoachModel(service: coachService, gate: redFlagGate)
         coach.host = self
@@ -50,15 +54,17 @@ final class AppModel {
 
     /// The real app: bundled library, data saved on disk, device location.
     static func live() -> AppModel {
-        AppModel(
+        let server = CoachServerSettings.load()
+        return AppModel(
             library: try? ExerciseLibrary.bundled(),
             gymStore: GymStore(fileURL: GymStore.defaultFileURL()),
             profileStore: ProfileStore(fileURL: ProfileStore.defaultFileURL()),
             location: LocationService(),
-            coachService: CoachServerSettings.load()?.client,
+            coachService: server?.client,
             redFlagGate: try? RedFlagGate.bundled(),
             photoVault: PhotoVault(directory: PhotoVault.defaultDirectory()),
-            notifications: SystemNotifications()
+            notifications: SystemNotifications(),
+            photoReviewService: server?.photoReviewClient
         )
     }
 
@@ -66,7 +72,9 @@ final class AppModel {
     static func preview(
         gyms: [Gym] = [],
         coachService: (any CoachService)? = nil,
-        notifications: (any NotificationScheduling)? = nil
+        notifications: (any NotificationScheduling)? = nil,
+        photoReviewService: (any PhotoReviewService)? = nil,
+        calendar: Calendar = .current
     ) -> AppModel {
         let store = GymStore(fileURL: nil)
         gyms.forEach(store.add)
@@ -78,7 +86,9 @@ final class AppModel {
             coachService: coachService,
             redFlagGate: try? RedFlagGate.bundled(),
             photoVault: PhotoVault(directory: nil),
-            notifications: notifications ?? SystemNotifications()
+            notifications: notifications ?? SystemNotifications(),
+            photoReviewService: photoReviewService,
+            calendar: calendar
         )
     }
 
@@ -179,12 +189,108 @@ final class AppModel {
         await reminders.reschedule(photoVault.schedule, lastCheckIn: photoVault.latest?.takenAt)
     }
 
+    // MARK: AI photo review
+
+    enum PhotoReviewFailure: Error, Equatable {
+        case notConfigured
+        case photosUnavailable
+        case service(String)
+
+        var message: String {
+            switch self {
+            case .notConfigured: "AI review needs a Sinew server. Set one up in Profile first."
+            case .photosUnavailable: "These photos couldn't be read."
+            case .service(let message): message
+            }
+        }
+    }
+
+    var canReviewPhotos: Bool { photoReviewService != nil }
+
+    /// The check-in a review of `id` would compare with.
+    func reviewBaseline(for id: UUID) -> PhotoCheckIn? {
+        guard let checkIn = photoVault.checkIn(id) else { return nil }
+        return CheckInComparison.reviewBaseline(for: checkIn, in: photoVault.checkIns, calendar: calendar)
+    }
+
+    /// Sends a check-in (and the one it's compared with) for AI notes, then keeps the notes
+    /// with the check-in. Only call this after the user has agreed for this check-in.
+    @discardableResult
+    func requestPhotoReview(for id: UUID, now: Date = Date()) async throws(PhotoReviewFailure) -> StoredPhotoReview {
+        guard let service = photoReviewService else { throw .notConfigured }
+        guard let checkIn = photoVault.checkIn(id) else { throw .photosUnavailable }
+        let baseline = reviewBaseline(for: id)
+
+        // Read on the main actor; downscale off it.
+        let currentData = checkIn.poses.compactMap { pose in photoVault.photoData(id, pose).map { (pose, $0) } }
+        let earlierData = baseline.map { earlier in
+            earlier.commonPoses(with: checkIn).compactMap { pose in photoVault.photoData(earlier.id, pose).map { (pose, $0) } }
+        } ?? []
+        let (current, earlier) = await Task.detached(priority: .userInitiated) {
+            (Self.reviewPhotos(currentData), Self.reviewPhotos(earlierData))
+        }.value
+        guard !current.isEmpty, baseline == nil || !earlier.isEmpty else { throw .photosUnavailable }
+
+        let profile = profileStore.profile
+        let request = PhotoReviewRequest(
+            current: PhotoReviewRequest.CheckIn(
+                takenOn: CalendarDay(checkIn.takenAt, calendar: calendar), photos: current, measurements: checkIn.measurements
+            ),
+            earlier: baseline.map {
+                PhotoReviewRequest.CheckIn(takenOn: CalendarDay($0.takenAt, calendar: calendar), photos: earlier, measurements: $0.measurements)
+            },
+            goals: profile.goals,
+            heightCm: profile.heightCm
+        )
+
+        let review: PhotoReview
+        do {
+            review = try await service.review(request)
+        } catch let error as PhotoReviewServiceError {
+            throw .service(error.message)
+        } catch {
+            throw .service("Couldn't reach the Sinew server. Check your connection and try again.")
+        }
+        let stored = StoredPhotoReview(review: review, reviewedAt: now, comparedWith: baseline?.id)
+        photoVault.setReview(stored, for: id)
+        return stored
+    }
+
+    func deletePhotoReview(for id: UUID) {
+        photoVault.setReview(nil, for: id)
+    }
+
+    private nonisolated static func reviewPhotos(_ photos: [(PhotoPose, Data)]) -> [PhotoReviewRequest.Photo] {
+        photos.compactMap { pose, data in
+            PhotoVault.reviewJPEG(from: data).map { PhotoReviewRequest.Photo(pose: pose, jpeg: $0) }
+        }
+    }
+
+    // MARK: Wellbeing
+
+    /// Signs of disordered-eating risk from the user's own numbers. See `EatingRiskScreen`.
+    var eatingRiskReasons: [EatingRiskScreen.Reason] {
+        EatingRiskScreen.assess(
+            goals: profileStore.profile.goals,
+            heightCm: profileStore.profile.heightCm,
+            checkIns: photoVault.checkIns,
+            calendar: calendar
+        )
+    }
+
+    func setHeight(_ heightCm: Double?) {
+        var profile = profileStore.profile
+        profile.heightCm = heightCm
+        profileStore.update(profile: profile, conditions: profileStore.conditions, sessionAdjustment: profileStore.sessionAdjustment)
+    }
+
     // MARK: Coach
 
     /// Connects the coach to a server, or disconnects it with nil.
     func updateCoachServer(_ settings: CoachServerSettings?) {
         CoachServerSettings.save(settings)
         coach.configure(service: settings?.client)
+        photoReviewService = settings?.photoReviewClient
     }
 
     var coachState: CoachState {
@@ -192,7 +298,8 @@ final class AppModel {
             profile: profileStore.profile,
             conditions: profileStore.conditions,
             gyms: gymStore.gyms,
-            sessionAdjustment: profileStore.sessionAdjustment
+            sessionAdjustment: profileStore.sessionAdjustment,
+            supportiveMode: !eatingRiskReasons.isEmpty
         )
     }
 

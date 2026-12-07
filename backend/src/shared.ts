@@ -15,6 +15,7 @@ export const GOALS = [
   "returnFromInjury",
   "sportSpecific",
 ] as const;
+export type Goal = (typeof GOALS)[number];
 
 export const BODY_REGIONS = [
   "neck",

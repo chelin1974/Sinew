@@ -66,16 +66,25 @@ public struct PhotoCheckIn: Identifiable, Codable, Sendable, Hashable {
     /// The poses photographed, in `PhotoPose.allCases` order.
     public private(set) var poses: [PhotoPose]
     public var measurements: BodyMeasurements
+    /// AI notes, if the user asked for a review.
+    public var review: StoredPhotoReview?
 
-    public init(id: UUID = UUID(), takenAt: Date, poses: some Sequence<PhotoPose>, measurements: BodyMeasurements = BodyMeasurements()) {
+    public init(
+        id: UUID = UUID(),
+        takenAt: Date,
+        poses: some Sequence<PhotoPose>,
+        measurements: BodyMeasurements = BodyMeasurements(),
+        review: StoredPhotoReview? = nil
+    ) {
         self.id = id
         self.takenAt = takenAt
         self.poses = Self.ordered(poses)
         self.measurements = measurements
+        self.review = review
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, takenAt, poses, measurements
+        case id, takenAt, poses, measurements, review
     }
 
     public init(from decoder: any Decoder) throws {
@@ -84,6 +93,7 @@ public struct PhotoCheckIn: Identifiable, Codable, Sendable, Hashable {
         takenAt = try container.decode(Date.self, forKey: .takenAt)
         poses = Self.ordered(try container.decode([PhotoPose].self, forKey: .poses))
         measurements = try container.decodeIfPresent(BodyMeasurements.self, forKey: .measurements) ?? BodyMeasurements()
+        review = try container.decodeIfPresent(StoredPhotoReview.self, forKey: .review)
     }
 
     public func has(_ pose: PhotoPose) -> Bool { poses.contains(pose) }
@@ -112,6 +122,23 @@ public enum CheckInComparison {
         guard let latest = sorted.last else { return nil }
         guard let first = sorted.dropLast().first(where: { !$0.commonPoses(with: latest).isEmpty }) else { return nil }
         return (first, latest)
+    }
+
+    /// The check-in an AI review of `checkIn` compares with: the latest earlier one at least
+    /// `minimumDays` before it with a pose in common, or failing that the earliest with one.
+    /// Nil for a first check-in.
+    public static func reviewBaseline(
+        for checkIn: PhotoCheckIn,
+        in checkIns: [PhotoCheckIn],
+        minimumDays: Int = 14,
+        calendar: Calendar = .current
+    ) -> PhotoCheckIn? {
+        let day = CalendarDay(checkIn.takenAt, calendar: calendar)
+        let candidates = checkIns
+            .filter { $0.id != checkIn.id && $0.takenAt < checkIn.takenAt && !$0.commonPoses(with: checkIn).isEmpty }
+            .sorted { $0.takenAt < $1.takenAt }
+        let spaced = candidates.last { CalendarDay($0.takenAt, calendar: calendar).days(until: day) >= minimumDays }
+        return spaced ?? candidates.first
     }
 
     /// Puts two check-ins in time order.

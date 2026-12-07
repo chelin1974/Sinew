@@ -49,6 +49,13 @@ public struct CalendarDay: Codable, Sendable, Hashable, Comparable, CustomString
         calendar.date(byAdding: .day, value: 1, to: startDate(in: calendar))!
     }
 
+    /// Whole days from this day to `other`; negative if `other` is earlier.
+    public func days(until other: CalendarDay) -> Int {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        return utc.dateComponents([.day], from: startDate(in: utc), to: other.startDate(in: utc)).day!
+    }
+
     public var description: String {
         String(format: "%04d-%02d-%02d", year, month, day)
     }

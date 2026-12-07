@@ -1,4 +1,4 @@
-# Coach API contract
+# API contract
 
 The iOS app and the backend share these files. Both test suites read them, so a change on one side that breaks the other fails CI.
 
@@ -8,10 +8,14 @@ The iOS app and the backend share these files. Both test suites read them, so a 
 | `coach-response.example.json` | A `200` reply with one proposal of every action type. |
 | `coach-red-flag-response.example.json` | A `200` response when the server's red-flag gate stops a message. |
 | `red-flag-cases.json` | Messages and the red flags they must raise. Both gates run every case. |
+| `photo-review-request.example.json` | A `POST /v1/photos/review` request body, with tiny stand-in JPEGs. |
+| `photo-review-response.example.json` | A `200` review with notes. |
+| `photo-review-unclear-response.example.json` | A `200` review when the photos couldn't be compared. |
+| `eating-risk-cases.json` | Weights, heights and goals, and what the eating-risk screen must find. The app and the server both run every case. |
 
 The red-flag rules themselves are in `Packages/SinewKit/Sources/SinewKit/Resources/red-flags.json`. The app bundles that file and the backend reads it from there.
 
-## Endpoint
+## Coach chat
 
 `POST /v1/coach/messages`, with `Authorization: Bearer <token>` and a JSON body.
 
@@ -30,3 +34,22 @@ The red-flag rules themselves are in `Packages/SinewKit/Sources/SinewKit/Resourc
 - Dates are calendar days, `YYYY-MM-DD`, in the user's time zone. There are no timestamps.
 - IDs of conditions and gyms are UUIDs created on the phone.
 - Nothing that identifies the user is sent: no name, email, account ID or location.
+
+## Photo review
+
+`POST /v1/photos/review`, with the same token. Bodies can be up to about 12 MB.
+
+- `current` and the optional `earlier` check-in: `taken_on` (a calendar day; `earlier` must be before `current`), `photos` (1–3, each a `pose` of `front`, `side` or `back` at most once, and `jpeg` as base64, at most 1,500,000 bytes decoded and 1280 px on the longest side), and optional `weight_kg` and `waist_cm`.
+- `goals`, and an optional `height_cm` used only for the eating-risk screen.
+
+| Status | Body |
+|---|---|
+| 200 | `{"outcome": "reviewed" or "unclear", "summary", "observations": [{"area", "note"}], "suggestions", "photo_issues", "see_a_professional", "supportive"}` |
+| 400 | `{"error": "invalid_request", ...}`. The message names the problem but never echoes values. |
+| 401, 413 | As for the coach. |
+| 502 | `{"error": "review_unavailable", ...}` |
+| 503 | `{"error": "review_busy", ...}` |
+
+`supportive` is true when the server's eating-risk screen found something. A refusal from the model comes back as an `unclear` review with no notes.
+
+Photos are never stored or logged on the server.

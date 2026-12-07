@@ -1,0 +1,170 @@
+[
+  {
+    "name": "healthy BMI, fat-loss goal",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": 175,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 75
+    },
+    "earlier": null,
+    "reasons": []
+  },
+  {
+    "name": "BMI under 17.5, any goal",
+    "goals": [
+      "strength"
+    ],
+    "height_cm": 175,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 52
+    },
+    "earlier": null,
+    "reasons": [
+      "veryLowWeight"
+    ]
+  },
+  {
+    "name": "BMI under 18.5 with fat loss",
+    "goals": [
+      "muscleGain",
+      "fatLoss"
+    ],
+    "height_cm": 170,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 52.5
+    },
+    "earlier": null,
+    "reasons": [
+      "lowWeightWithFatLossGoal"
+    ]
+  },
+  {
+    "name": "BMI under 18.5 without fat loss",
+    "goals": [
+      "muscleGain"
+    ],
+    "height_cm": 170,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 52.5
+    },
+    "earlier": null,
+    "reasons": []
+  },
+  {
+    "name": "no height: BMI rules skipped",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": null,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 40
+    },
+    "earlier": null,
+    "reasons": []
+  },
+  {
+    "name": "implausible height ignored",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": 300,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 60
+    },
+    "earlier": null,
+    "reasons": []
+  },
+  {
+    "name": "rapid loss over four weeks",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": null,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 72
+    },
+    "earlier": {
+      "day": "2026-11-03",
+      "weight_kg": 78
+    },
+    "reasons": [
+      "rapidWeightLoss"
+    ]
+  },
+  {
+    "name": "steady loss over four weeks",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": 180,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 76
+    },
+    "earlier": {
+      "day": "2026-11-03",
+      "weight_kg": 78
+    },
+    "reasons": []
+  },
+  {
+    "name": "big drop over one week is too short to judge",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": null,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 75
+    },
+    "earlier": {
+      "day": "2026-11-24",
+      "weight_kg": 78
+    },
+    "reasons": []
+  },
+  {
+    "name": "weight gain",
+    "goals": [
+      "muscleGain"
+    ],
+    "height_cm": 180,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 82
+    },
+    "earlier": {
+      "day": "2026-11-03",
+      "weight_kg": 78
+    },
+    "reasons": []
+  },
+  {
+    "name": "low BMI and rapid loss",
+    "goals": [
+      "fatLoss"
+    ],
+    "height_cm": 165,
+    "latest": {
+      "day": "2026-12-01",
+      "weight_kg": 49
+    },
+    "earlier": {
+      "day": "2026-11-03",
+      "weight_kg": 54
+    },
+    "reasons": [
+      "lowWeightWithFatLossGoal",
+      "rapidWeightLoss"
+    ]
+  }
+]

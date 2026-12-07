@@ -2,7 +2,7 @@
   "name": "sinew-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Sinew backend: the coach chat API.",
+  "description": "Sinew backend: the coach chat and photo review API.",
   "type": "module",
   "engines": {
     "node": ">=22"
