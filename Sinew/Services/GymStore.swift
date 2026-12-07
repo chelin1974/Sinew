@@ -11,7 +11,7 @@ final class GymStore {
     private(set) var gyms: [Gym] = []
     private(set) var lastUsedGymID: UUID?
 
-    @ObservationIgnored private let fileURL: URL?
+    @ObservationIgnored private let file: PersistedFile<Snapshot>
 
     private struct Snapshot: Codable {
         var gyms: [Gym]
@@ -20,15 +20,16 @@ final class GymStore {
 
     /// - Parameter fileURL: Where to save. `nil` keeps everything in memory (previews and tests).
     init(fileURL: URL?) {
-        self.fileURL = fileURL
-        load()
+        file = PersistedFile(url: fileURL)
+        if let snapshot = file.load() {
+            gyms = snapshot.gyms
+            lastUsedGymID = snapshot.lastUsedGymID
+        }
     }
 
     /// The default location: `gyms.json` in Application Support.
     nonisolated static func defaultFileURL() -> URL? {
-        try? FileManager.default
-            .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("gyms.json")
+        PersistedFile<Snapshot>.applicationSupport("gyms.json")
     }
 
     func gym(_ id: UUID?) -> Gym? {
@@ -61,27 +62,7 @@ final class GymStore {
 
     // MARK: Persistence
 
-    private func load() {
-        guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
-        do {
-            let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
-            gyms = snapshot.gyms
-            lastUsedGymID = snapshot.lastUsedGymID
-        } catch {
-            // Keep the unreadable file for diagnosis rather than overwriting it on the next save.
-            let backup = fileURL.appendingPathExtension("unreadable")
-            try? FileManager.default.removeItem(at: backup)
-            try? FileManager.default.moveItem(at: fileURL, to: backup)
-        }
-    }
-
     private func save() {
-        guard let fileURL else { return }
-        do {
-            let data = try JSONEncoder().encode(Snapshot(gyms: gyms, lastUsedGymID: lastUsedGymID))
-            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch {
-            assertionFailure("Could not save gyms: \(error)")
-        }
+        file.save(Snapshot(gyms: gyms, lastUsedGymID: lastUsedGymID))
     }
 }

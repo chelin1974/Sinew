@@ -1,0 +1,11 @@
+{
+  "status": "red_flag",
+  "flags": [
+    {
+      "id": "chest-pain",
+      "title": "Chest pain or pressure",
+      "urgency": "emergency",
+      "advice": "Stop exercising now. Chest pain, pressure or tightness can be a sign of a heart problem. If it's severe, spreading to your arm, jaw or back, or comes with sweating, sickness or breathlessness, call your local emergency number. Otherwise see a doctor today before you train again."
+    }
+  ]
+}

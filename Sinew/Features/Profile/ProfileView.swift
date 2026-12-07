@@ -10,10 +10,17 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Goals") {
-                    ForEach(Goal.allCases, id: \.self) { goal in
+                Section {
+                    ForEach(model.profileStore.profile.goals, id: \.self) { goal in
                         Text(goal.displayName)
                     }
+                    if let event = model.profileStore.profile.targetEvent {
+                        LabeledContent("Training for", value: targetText(event: event))
+                    }
+                } header: {
+                    Text("Goals")
+                } footer: {
+                    Text("Tell your coach if your goals change.")
                 }
 
                 Section {
@@ -44,10 +51,33 @@ struct ProfileView: View {
                     Text("Save a gym's location and Sinew will recognise it when you open the app.")
                 }
 
-                Section("Health") {
-                    Text("No injuries or conditions recorded")
-                        .foregroundStyle(.secondary)
+                Section {
+                    let conditions = model.profileStore.conditions
+                    if conditions.isEmpty {
+                        Text("No injuries or conditions recorded")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(conditions) { condition in
+                        ConditionRow(condition: condition)
+                    }
+                    .onDelete { offsets in
+                        offsets.map { conditions[$0].id }.forEach(model.profileStore.deleteCondition)
+                    }
+                } header: {
+                    Text("Health")
+                } footer: {
+                    Text("Tell your coach about an injury or illness and it'll appear here once you confirm it.")
                 }
+
+                #if DEBUG
+                Section {
+                    NavigationLink("Coach server") {
+                        CoachServerView()
+                    }
+                } header: {
+                    Text("Developer")
+                }
+                #endif
 
                 Section {
                     Text("Sinew is a fitness app, not a medical device. It does not diagnose or treat injuries or illnesses.")
@@ -62,6 +92,39 @@ struct ProfileView: View {
             .sheet(item: $editingGym) { gym in
                 GymFormView(mode: .edit(gym))
             }
+        }
+    }
+
+    private func targetText(event: String) -> String {
+        guard let date = model.profileStore.profile.targetDate else { return event }
+        return "\(event), \(date.startDate().formatted(date: .abbreviated, time: .omitted))"
+    }
+}
+
+/// A health condition in the profile list.
+private struct ConditionRow: View {
+    let condition: HealthCondition
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text("Pain \(condition.severity)/10 · \(condition.status.displayName)")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text(condition.description)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
+    }
+
+    private var title: String {
+        guard let region = condition.region else { return condition.kind.displayName }
+        switch condition.side {
+        case .left: return "Left \(region.displayName.lowercased())"
+        case .right: return "Right \(region.displayName.lowercased())"
+        case .both: return "Both \(region.pluralDisplayName.lowercased())"
+        case .notApplicable: return region.displayName
         }
     }
 }

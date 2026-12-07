@@ -14,6 +14,22 @@ struct TodayView: View {
                     gymRow
                 }
 
+                if let adjustment = model.profileStore.adjustment(on: model.today) {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(model.summary(of: .adjustSession(adjustment)))
+                            Text(adjustment.reason)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Button("Back to the normal plan") {
+                            model.profileStore.clearSessionAdjustment()
+                        }
+                    } header: {
+                        Text("Change for today")
+                    }
+                }
+
                 Section {
                     ContentUnavailableView(
                         "No session yet",

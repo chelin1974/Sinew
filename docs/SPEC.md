@@ -113,8 +113,10 @@ How the plan adapts:
 - severe swelling or deformity after a fall
 - fever with exercise intolerance
 - surgery in the last 6 weeks without clearance
+- palpitations or an irregular heartbeat
+- thoughts of self-harm (shows crisis advice instead)
 
-The check runs in deterministic code on every health input, before any AI step (see section 5). Pregnancy and some chronic conditions (heart disease, uncontrolled blood pressure, diabetes on insulin) ask for confirmation of medical clearance and then use conservative defaults.
+The check runs in deterministic code on every health input, before any AI step (see section 5). The rules are a shared file (`red-flags.json`) that the app and the backend both load, with shared test cases. They err on the side of caution, so a message that only mentions a symptom in passing can be stopped too: the advice screen says so, and the user can rephrase. A stopped message is never sent to the AI. Pregnancy and some chronic conditions (heart disease, uncontrolled blood pressure, diabetes on insulin) ask for confirmation of medical clearance and then use conservative defaults.
 
 ### 3.4 Gyms and equipment
 

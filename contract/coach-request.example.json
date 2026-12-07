@@ -1,0 +1,50 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "text": "The cable machine is broken today",
+      "proposals": []
+    },
+    {
+      "role": "coach",
+      "text": "Thanks for letting me know. I'll swap your cable rows for dumbbell rows today.",
+      "proposals": [
+        { "summary": "Cable stack at Main gym is out of use until 2026-12-07", "decision": "confirmed" }
+      ]
+    },
+    {
+      "role": "user",
+      "text": "Also my left shoulder hurts when I press overhead, about a 4 out of 10",
+      "proposals": []
+    }
+  ],
+  "context": {
+    "today": "2026-12-07",
+    "goals": ["strength", "generalHealth"],
+    "target_event": "Hike in the Alps",
+    "target_date": "2027-02-01",
+    "conditions": [
+      {
+        "id": "6F9A1C2E-3B4D-4E5F-8A7B-9C0D1E2F3A4B",
+        "kind": "injury",
+        "region": "knee",
+        "side": "right",
+        "description": "Ache below the kneecap after running",
+        "severity": 2,
+        "status": "recovering",
+        "clearance": "unknown",
+        "aggravating_movements": ["lunge"]
+      }
+    ],
+    "gyms": [
+      {
+        "id": "0B1C2D3E-4F50-4617-8293-A4B5C6D7E8F9",
+        "name": "Main gym",
+        "is_current": true,
+        "equipment": ["barbell", "cable-stack", "dumbbells", "flat-bench", "squat-rack"],
+        "unavailable": ["cable-stack"]
+      }
+    ],
+    "session_adjustment": null
+  }
+}
