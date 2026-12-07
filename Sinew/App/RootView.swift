@@ -6,6 +6,8 @@ struct RootView: View {
         case today, plan, coach, progress, profile
     }
 
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selection: Tab = .today
 
     var body: some View {
@@ -30,6 +32,26 @@ struct RootView: View {
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag(Tab.profile)
         }
+        // Hide health data and photos from the app switcher's snapshot.
+        .overlay {
+            if scenePhase != .active {
+                PrivacyCover()
+            }
+        }
+        .task { await model.rescheduleCheckInReminder() }
+    }
+}
+
+/// Covers the app while it's in the background or the app switcher.
+private struct PrivacyCover: View {
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.regularMaterial)
+            Image(systemName: "lock.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+        }
+        .ignoresSafeArea()
     }
 }
 

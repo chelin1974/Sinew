@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SinewKit
+import UIKit
 
 /// App-wide state shared through the SwiftUI environment.
 @MainActor
@@ -13,6 +14,8 @@ final class AppModel {
     let profileStore: ProfileStore
     let location: LocationService
     let coach: CoachModel
+    let photoVault: PhotoVault
+    @ObservationIgnored let reminders: CheckInReminders
 
     /// What to show for "where are you training today?".
     private(set) var gymSuggestion: GymSuggestion = .noGyms
@@ -30,6 +33,8 @@ final class AppModel {
         location: LocationService,
         coachService: (any CoachService)?,
         redFlagGate: RedFlagGate?,
+        photoVault: PhotoVault,
+        notifications: any NotificationScheduling,
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -37,6 +42,8 @@ final class AppModel {
         self.profileStore = profileStore
         self.location = location
         self.calendar = calendar
+        self.photoVault = photoVault
+        reminders = CheckInReminders(notifications: notifications, calendar: calendar)
         coach = CoachModel(service: coachService, gate: redFlagGate)
         coach.host = self
     }
@@ -49,12 +56,18 @@ final class AppModel {
             profileStore: ProfileStore(fileURL: ProfileStore.defaultFileURL()),
             location: LocationService(),
             coachService: CoachServerSettings.load()?.client,
-            redFlagGate: try? RedFlagGate.bundled()
+            redFlagGate: try? RedFlagGate.bundled(),
+            photoVault: PhotoVault(directory: PhotoVault.defaultDirectory()),
+            notifications: SystemNotifications()
         )
     }
 
     /// Previews and tests: everything in memory.
-    static func preview(gyms: [Gym] = [], coachService: (any CoachService)? = nil) -> AppModel {
+    static func preview(
+        gyms: [Gym] = [],
+        coachService: (any CoachService)? = nil,
+        notifications: (any NotificationScheduling)? = nil
+    ) -> AppModel {
         let store = GymStore(fileURL: nil)
         gyms.forEach(store.add)
         return AppModel(
@@ -63,7 +76,9 @@ final class AppModel {
             profileStore: ProfileStore(fileURL: nil),
             location: LocationService(),
             coachService: coachService,
-            redFlagGate: try? RedFlagGate.bundled()
+            redFlagGate: try? RedFlagGate.bundled(),
+            photoVault: PhotoVault(directory: nil),
+            notifications: notifications ?? SystemNotifications()
         )
     }
 
@@ -124,6 +139,44 @@ final class AppModel {
             return .inaccurate(metres: Int(fix.accuracy.rounded()))
         }
         return .captured(GymLocation(coordinate: fix.coordinate))
+    }
+
+    // MARK: Progress photos
+
+    /// Saves a check-in and moves the reminder on to the next one.
+    @discardableResult
+    func saveCheckIn(photos: [PhotoPose: UIImage], measurements: BodyMeasurements) async throws(PhotoVault.VaultError) -> PhotoCheckIn {
+        let checkIn = try photoVault.add(photos: photos, measurements: measurements)
+        await rescheduleCheckInReminder()
+        return checkIn
+    }
+
+    func deleteCheckIn(_ id: UUID) async {
+        photoVault.delete(id)
+        await rescheduleCheckInReminder()
+    }
+
+    func setCheckInInterval(weeks: Int) async {
+        photoVault.updateSchedule { $0.setInterval(weeks: weeks) }
+        await rescheduleCheckInReminder()
+    }
+
+    /// Turns check-in reminders on or off. Turning them on asks for notification permission;
+    /// returns false, leaving them off, if it's refused.
+    @discardableResult
+    func setCheckInRemindersEnabled(_ enabled: Bool) async -> Bool {
+        if enabled, !(await reminders.requestPermission()) {
+            photoVault.updateSchedule { $0.remindersEnabled = false }
+            await rescheduleCheckInReminder()
+            return false
+        }
+        photoVault.updateSchedule { $0.remindersEnabled = enabled }
+        await rescheduleCheckInReminder()
+        return true
+    }
+
+    func rescheduleCheckInReminder() async {
+        await reminders.reschedule(photoVault.schedule, lastCheckIn: photoVault.latest?.takenAt)
     }
 
     // MARK: Coach

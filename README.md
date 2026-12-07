@@ -45,7 +45,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `project.yml` | XcodeGen spec: targets, settings, schemes |
 | `Sinew/App` | App entry point, tab navigation and shared app state (`AppModel`) |
 | `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms |
-| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), location (`LocationService`) and the coach API client (`CoachClient`) |
+| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, location (`LocationService`) and the coach API client (`CoachClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
@@ -110,6 +110,17 @@ npm run dev
 It listens on `http://127.0.0.1:8787`. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example on a host or through a tunnel, and enter that address instead.
 
 The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
+
+## Progress photos
+
+The Progress tab runs regular photo check-ins (spec section 3.7).
+
+- **Guided capture**: front, side and back photos. The camera shows a body outline to stand inside, a faint copy of your last photo of the same pose to line up with, and a 5 or 10 second self-timer. You can skip a pose, or pick a photo from your library (which is also how it works in the simulator, which has no camera). Weight and waist are optional, in kg and cm or lb and in depending on your region.
+- **Comparison**: any two check-ins, side by side or with a slider, with the time between them and the change in weight and waist.
+- **Schedule and reminders**: every 4 weeks by default (2–8). Reminders are off until you turn them on. The notification says only "Time for a progress check-in", in case others can see your lock screen.
+- **Privacy**: photos are stored only on the phone, in a folder with complete file protection (unreadable while the phone is locked) that's left out of iCloud and computer backups. Photos are re-encoded when saved, which drops metadata such as location, and they're never added to your photo library. The app shows a blurred cover in the app switcher.
+
+The opt-in AI review of check-ins (spec section 3.7) isn't built yet.
 
 ## Progression engine
 
