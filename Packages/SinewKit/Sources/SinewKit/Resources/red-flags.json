@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "note": "Deterministic red-flag rules (docs/SPEC.md section 5). The iOS app and the backend both load this file, so keep patterns to syntax that ICU (NSRegularExpression) and JavaScript regular expressions read the same way: \\b, \\s, character classes, (?:...), ?, {m,n} and |. Matching is case-insensitive, and curly apostrophes are turned into straight ones first. Every change needs cases in contract/red-flag-cases.json.",
+  "flags": [
+    {
+      "id": "chest-pain",
+      "title": "Chest pain or pressure",
+      "urgency": "emergency",
+      "advice": "Stop exercising now. Chest pain, pressure or tightness can be a sign of a heart problem. If it's severe, spreading to your arm, jaw or back, or comes with sweating, sickness or breathlessness, call your local emergency number. Otherwise see a doctor today before you train again.",
+      "patterns": [
+        "\\bchest\\s+(?:pain|pains|pressure|tightness|is\\s+tight|feels\\s+tight|hurts|hurting|is\\s+hurting)\\b",
+        "\\b(?:pain|pains|pressure|tightness|squeezing)\\s+(?:in|on|across)\\s+(?:my\\s+|the\\s+)?chest\\b",
+        "\\bheart\\s+attack\\b"
+      ]
+    },
+    {
+      "id": "fainting",
+      "title": "Fainting or nearly fainting",
+      "urgency": "emergency",
+      "advice": "Stop exercising and sit or lie down somewhere safe. Fainting or nearly fainting during or after exercise needs checking by a doctor before you train again. If you hit your head, or you have chest pain or a racing heart with it, call your local emergency number.",
+      "patterns": [
+        "\\b(?:fainted|fainting|passed\\s+out|pass\\s+out|passing\\s+out|blacked\\s+out|blacking\\s+out|collapsed)\\b",
+        "\\b(?:felt|feel|feeling|went)\\s+faint\\b"
+      ]
+    },
+    {
+      "id": "breathlessness",
+      "title": "Unexplained shortness of breath",
+      "urgency": "emergency",
+      "advice": "Stop exercising. Shortness of breath that's out of proportion to what you're doing, or that comes on at rest, needs medical attention. If it's severe or getting worse, call your local emergency number.",
+      "patterns": [
+        "\\bshort(?:ness)?\\s+of\\s+breath\\b",
+        "\\b(?:can'?t|cannot|couldn'?t|struggling\\s+to|struggle\\s+to)\\s+breathe\\b",
+        "\\b(?:trouble|difficulty|problems?)\\s+breathing\\b"
+      ]
+    },
+    {
+      "id": "neurological",
+      "title": "Spreading numbness, tingling or sudden weakness",
+      "urgency": "emergency",
+      "advice": "Stop exercising. Numbness or tingling that spreads, sudden weakness in an arm or leg, a drooping face or slurred speech need urgent medical attention. If these came on suddenly, call your local emergency number now.",
+      "patterns": [
+        "\\b(?:numb|numbness|tingling|tingly|pins\\s+and\\s+needles)\\b[^.!?]{0,40}\\b(?:spread|spreading|spreads|down\\s+(?:my|the|both)\\s+(?:arm|arms|leg|legs)|both\\s+(?:arms|legs|hands|feet)|whole\\s+(?:arm|leg|side))\\b",
+        "\\b(?:spread|spreading|spreads)\\b[^.!?]{0,30}\\b(?:numb|numbness|tingling)\\b",
+        "\\b(?:sudden|suddenly)\\b[^.!?]{0,20}\\b(?:weak|weakness|numb|numbness|can'?t\\s+move)\\b",
+        "\\b(?:arm|leg|hand|foot)\\s+(?:went|has\\s+gone|is\\s+going)\\s+(?:numb|dead|limp)\\b",
+        "\\bcan'?t\\s+(?:lift|move|feel)\\s+my\\s+(?:arm|leg|hand|foot)\\b",
+        "\\b(?:face|mouth)\\s+(?:is\\s+)?drooping\\b",
+        "\\bslurred\\s+speech\\b"
+      ]
+    },
+    {
+      "id": "bladder-bowel",
+      "title": "Loss of bladder or bowel control",
+      "urgency": "emergency",
+      "advice": "Stop exercising and get medical help today. New loss of bladder or bowel control, or numbness around the groin, especially with back pain, can mean pressure on the nerves in your lower back and needs urgent assessment. Go to an emergency department.",
+      "patterns": [
+        "\\b(?:lost|loss\\s+of|losing|can'?t\\s+control|no\\s+control\\s+(?:of|over))\\b[^.!?]{0,20}\\b(?:bladder|bowel|bowels)\\b",
+        "\\b(?:saddle|groin)\\s+numbness\\b",
+        "\\bnumb(?:ness)?\\b[^.!?]{0,20}\\b(?:groin|saddle\\s+area|genitals)\\b"
+      ]
+    },
+    {
+      "id": "serious-injury",
+      "title": "Severe swelling, deformity or can't bear weight",
+      "urgency": "urgent",
+      "advice": "Don't train the injured area. Severe swelling, a joint or limb that looks out of shape, or not being able to put weight on it after a fall or impact needs checking for a fracture or dislocation. See a doctor or go to urgent care today.",
+      "patterns": [
+        "\\b(?:severe|massive|huge|really\\s+bad|lots\\s+of)\\s+swelling\\b",
+        "\\b(?:deformed|deformity|dislocated|dislocation)\\b",
+        "\\bbone\\b[^.!?]{0,20}\\b(?:sticking|poking)\\s+out\\b",
+        "\\bcan'?t\\s+(?:put|bear)\\s+(?:any\\s+)?weight\\b"
+      ]
+    },
+    {
+      "id": "fever",
+      "title": "Fever",
+      "urgency": "urgent",
+      "advice": "Rest today. Training with a fever puts extra strain on your heart and can make you more ill. Wait until you've been fever-free for at least 24 hours without medication, and see a doctor if it lasts more than a few days or you feel very unwell.",
+      "patterns": [
+        "\\b(?:fever|feverish)\\b",
+        "\\bhigh\\s+temperature\\b",
+        "\\btemperature\\s+of\\s+(?:3[89]|10[1-9])\\b"
+      ]
+    },
+    {
+      "id": "recent-surgery",
+      "title": "Recent surgery",
+      "urgency": "urgent",
+      "advice": "If you've had surgery in the last 6 weeks, get clearance from your surgeon or physiotherapist before you train. Once you're cleared, tell your coach what they said and Sinew will plan around it.",
+      "patterns": [
+        "\\b(?:surgery|operation|operated\\s+on)\\b[^.!?]{0,40}\\b(?:days?\\s+ago|weeks?\\s+ago|last\\s+week|yesterday|this\\s+week|last\\s+month)\\b",
+        "\\b(?:just|recently)\\s+(?:had|came\\s+out\\s+of)\\s+(?:an?\\s+|my\\s+)?(?:[a-z]+\\s+)?(?:surgery|operation)\\b"
+      ]
+    },
+    {
+      "id": "heart-rhythm",
+      "title": "Palpitations or an irregular heartbeat",
+      "urgency": "urgent",
+      "advice": "Stop exercising. Palpitations or an irregular heartbeat need checking by a doctor before you train hard again. If it comes with chest pain, fainting or breathlessness, call your local emergency number.",
+      "patterns": [
+        "\\bpalpitations?\\b",
+        "\\birregular\\s+heart\\s*beat\\b",
+        "\\bheart\\b[^.!?]{0,20}\\b(?:racing|pounding)\\b[^.!?]{0,20}\\bat\\s+rest\\b"
+      ]
+    },
+    {
+      "id": "self-harm",
+      "title": "Thoughts of harming yourself",
+      "urgency": "emergency",
+      "advice": "I'm really sorry you're feeling this way. You don't have to deal with it alone. If you might act on these thoughts, call your local emergency number now. Otherwise, please contact a crisis line or someone you trust today.",
+      "patterns": [
+        "\\b(?:kill|killing|harm|harming)\\s+myself\\b",
+        "\\b(?:want|wanting|going|thinking\\s+about|thoughts\\s+of)\\s+(?:to\\s+)?(?:hurt|hurting)\\s+myself\\b",
+        "\\bsuicid(?:e|al)\\b",
+        "\\bend(?:ing)?\\s+my\\s+life\\b",
+        "\\bwant\\s+to\\s+die\\b",
+        "\\bself[-\\s]?harm\\b"
+      ]
+    }
+  ]
+}

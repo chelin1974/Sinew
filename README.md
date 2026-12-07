@@ -45,11 +45,13 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `project.yml` | XcodeGen spec: targets, settings, schemes |
 | `Sinew/App` | App entry point, tab navigation and shared app state (`AppModel`) |
 | `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms |
-| `Sinew/Services` | Device services: saved gyms (`GymStore`) and location (`LocationService`) |
+| `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), location (`LocationService`) and the coach API client (`CoachClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
-| `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). |
+| `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
+| `backend` | The Sinew API (TypeScript on Node.js): the coach chat endpoint, which calls Claude. |
+| `contract` | Example requests and responses, and red-flag test cases, shared by the app's and the backend's tests. |
 
 ## Tests
 
@@ -60,7 +62,54 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 cd Packages/SinewKit && swift test
 ```
 
-CI runs both on every pull request.
+- Backend:
+
+```bash
+cd backend && npm ci && npm test
+```
+
+CI runs all three on every pull request.
+
+## Coach chat
+
+The Coach tab is a chat with an AI coach (spec section 3.2). You can tell it about an injury or illness, a broken machine, a short day or a new goal, and ask it about your training. It replies and proposes typed changes, which you confirm or decline one by one. Nothing is saved until you confirm.
+
+| Change | What it does |
+|---|---|
+| Add or update a condition | Records an injury or illness (region, side, pain 0–10, movements that hurt) in your profile, or updates one. |
+| Equipment status | Marks a machine at one of your gyms as out of use (optionally until a date), missing, or back. |
+| Today's session | A one-off change for today: less time, lighter, a rest day, or leaving a body region out. |
+| Goals | New goals, most important first, and an event you're training for. |
+
+How it stays safe:
+
+- **Red-flag gate first.** Every message is checked against fixed rules (`red-flags.json`) for symptoms such as chest pain, fainting or spreading numbness, on the phone and again on the server, before any AI sees it. A match stops the message and shows advice to seek care.
+- **Typed actions only.** The coach can only propose the four kinds of change above, through strict tool schemas. The server checks every proposal against your actual conditions, gyms and the equipment catalogue, and the app checks again before saving.
+- **Minimal context.** The app sends your goals, open conditions, gyms (names and equipment, never locations) and the recent conversation. No name, email or account ID.
+
+The conversation is kept in memory only, so it's gone when the app quits.
+
+### Running the coach locally
+
+The app needs the backend running. You need Node.js 22 or later and Claude API access: run `ant auth login` (Anthropic's CLI) to sign in with your Claude Console account, or set `ANTHROPIC_API_KEY`.
+
+```bash
+cd backend && npm ci
+```
+
+```bash
+cp .env.example .env
+```
+
+Put a long random token in `.env` as `SINEW_API_TOKEN` (for example from `openssl rand -hex 32`), then start the server:
+
+```bash
+npm run dev
+```
+
+It listens on `http://127.0.0.1:8787`. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example on a host or through a tunnel, and enter that address instead.
+
+The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
 
 ## Progression engine
 

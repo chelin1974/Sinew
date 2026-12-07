@@ -14,6 +14,24 @@ public enum MovementPattern: String, Codable, Sendable, CaseIterable, Hashable {
     case isolation
     case mobility
     case rehab
+
+    public var displayName: String {
+        switch self {
+        case .squat: "Squat"
+        case .hinge: "Hinge"
+        case .lunge: "Lunge"
+        case .horizontalPush: "Horizontal push"
+        case .verticalPush: "Overhead press"
+        case .horizontalPull: "Row"
+        case .verticalPull: "Pull-down"
+        case .carry: "Carry"
+        case .coreAntiExtension: "Core anti-extension"
+        case .coreAntiRotation: "Core anti-rotation"
+        case .isolation: "Isolation"
+        case .mobility: "Mobility"
+        case .rehab: "Rehab"
+        }
+    }
 }
 
 /// Body regions that an injury can affect and that an exercise can load.
@@ -28,6 +46,30 @@ public enum BodyRegion: String, Codable, CodingKeyRepresentable, Sendable, CaseI
     case knee
     case ankle
     case foot
+
+    public var displayName: String {
+        switch self {
+        case .neck: "Neck"
+        case .shoulder: "Shoulder"
+        case .elbow: "Elbow"
+        case .wrist: "Wrist"
+        case .upperBack: "Upper back"
+        case .lowerBack: "Lower back"
+        case .hip: "Hip"
+        case .knee: "Knee"
+        case .ankle: "Ankle"
+        case .foot: "Foot"
+        }
+    }
+
+    /// For "both …", for example "both knees".
+    public var pluralDisplayName: String {
+        switch self {
+        case .neck, .upperBack, .lowerBack: displayName
+        case .foot: "Feet"
+        default: displayName + "s"
+        }
+    }
 }
 
 /// Which side of the body an injury is on.

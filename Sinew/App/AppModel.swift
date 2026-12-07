@@ -10,7 +10,9 @@ final class AppModel {
     /// which the SinewKit tests guard against.
     let library: ExerciseLibrary?
     let gymStore: GymStore
+    let profileStore: ProfileStore
     let location: LocationService
+    let coach: CoachModel
 
     /// What to show for "where are you training today?".
     private(set) var gymSuggestion: GymSuggestion = .noGyms
@@ -19,30 +21,55 @@ final class AppModel {
     private(set) var isDetectingGym = false
 
     @ObservationIgnored private let matcher = GymMatcher()
+    @ObservationIgnored private let calendar: Calendar
 
-    init(library: ExerciseLibrary?, gymStore: GymStore, location: LocationService) {
+    init(
+        library: ExerciseLibrary?,
+        gymStore: GymStore,
+        profileStore: ProfileStore,
+        location: LocationService,
+        coachService: (any CoachService)?,
+        redFlagGate: RedFlagGate?,
+        calendar: Calendar = .current
+    ) {
         self.library = library
         self.gymStore = gymStore
+        self.profileStore = profileStore
         self.location = location
+        self.calendar = calendar
+        coach = CoachModel(service: coachService, gate: redFlagGate)
+        coach.host = self
     }
 
-    /// The real app: bundled library, gyms saved on disk, device location.
+    /// The real app: bundled library, data saved on disk, device location.
     static func live() -> AppModel {
         AppModel(
             library: try? ExerciseLibrary.bundled(),
             gymStore: GymStore(fileURL: GymStore.defaultFileURL()),
-            location: LocationService()
+            profileStore: ProfileStore(fileURL: ProfileStore.defaultFileURL()),
+            location: LocationService(),
+            coachService: CoachServerSettings.load()?.client,
+            redFlagGate: try? RedFlagGate.bundled()
         )
     }
 
-    /// Previews: in-memory gyms.
-    static func preview(gyms: [Gym] = []) -> AppModel {
+    /// Previews and tests: everything in memory.
+    static func preview(gyms: [Gym] = [], coachService: (any CoachService)? = nil) -> AppModel {
         let store = GymStore(fileURL: nil)
         gyms.forEach(store.add)
-        return AppModel(library: try? ExerciseLibrary.bundled(), gymStore: store, location: LocationService())
+        return AppModel(
+            library: try? ExerciseLibrary.bundled(),
+            gymStore: store,
+            profileStore: ProfileStore(fileURL: nil),
+            location: LocationService(),
+            coachService: coachService,
+            redFlagGate: try? RedFlagGate.bundled()
+        )
     }
 
     var selectedGym: Gym? { gymStore.gym(selectedGymID) }
+
+    var today: CalendarDay { CalendarDay(Date(), calendar: calendar) }
 
     // MARK: Gym detection
 
@@ -97,5 +124,48 @@ final class AppModel {
             return .inaccurate(metres: Int(fix.accuracy.rounded()))
         }
         return .captured(GymLocation(coordinate: fix.coordinate))
+    }
+
+    // MARK: Coach
+
+    /// Connects the coach to a server, or disconnects it with nil.
+    func updateCoachServer(_ settings: CoachServerSettings?) {
+        CoachServerSettings.save(settings)
+        coach.configure(service: settings?.client)
+    }
+
+    var coachState: CoachState {
+        CoachState(
+            profile: profileStore.profile,
+            conditions: profileStore.conditions,
+            gyms: gymStore.gyms,
+            sessionAdjustment: profileStore.sessionAdjustment
+        )
+    }
+
+    func equipmentName(_ id: EquipmentID) -> String? {
+        library?.equipment(id)?.name
+    }
+}
+
+extension AppModel: CoachHost {
+    func coachContext(now: Date) -> CoachContext {
+        CoachContext(state: coachState, currentGymID: selectedGymID, now: now, calendar: calendar)
+    }
+
+    func summary(of action: CoachAction) -> String {
+        action.summary(in: coachState, equipmentName: equipmentName)
+    }
+
+    /// Applies a confirmed coach action and saves the result.
+    func apply(_ action: CoachAction, now: Date) throws(CoachActionError) {
+        var state = coachState
+        let equipment = library.map { Set($0.equipment.map(\.id)) }
+        try action.apply(to: &state, today: CalendarDay(now, calendar: calendar), equipment: equipment, calendar: calendar)
+
+        profileStore.update(profile: state.profile, conditions: state.conditions, sessionAdjustment: state.sessionAdjustment)
+        for gym in state.gyms where gym != gymStore.gym(gym.id) {
+            gymStore.update(gym)
+        }
     }
 }
