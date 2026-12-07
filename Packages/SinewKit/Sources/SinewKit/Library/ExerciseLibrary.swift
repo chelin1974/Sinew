@@ -77,14 +77,20 @@ public struct ExerciseLibrary: Sendable {
 
     /// Exercises with a rehab use for `region`, ordered by rehab stage.
     public func rehabExercises(for region: BodyRegion, upTo stage: RehabStage = .returnToSport) -> [Exercise] {
-        exercises
-            .compactMap { exercise -> (Exercise, RehabStage)? in
-                let stages = exercise.rehab.filter { $0.region == region && $0.stage <= stage }.map(\.stage)
-                guard let first = stages.min() else { return nil }
-                return (exercise, first)
+        var staged: [(exercise: Exercise, stage: RehabStage)] = []
+        for exercise in exercises {
+            let stages: [RehabStage] = exercise.rehab
+                .filter { $0.region == region && $0.stage <= stage }
+                .map(\.stage)
+            if let earliest = stages.min() {
+                staged.append((exercise: exercise, stage: earliest))
             }
-            .sorted { $0.1 == $1.1 ? $0.0.name < $1.0.name : $0.1 < $1.1 }
-            .map(\.0)
+        }
+        staged.sort { lhs, rhs in
+            if lhs.stage != rhs.stage { return lhs.stage < rhs.stage }
+            return lhs.exercise.name < rhs.exercise.name
+        }
+        return staged.map(\.exercise)
     }
 
     // MARK: Gyms and substitutes
@@ -109,21 +115,33 @@ public struct ExerciseLibrary: Sendable {
         guard let original = exercise(id) else { return [] }
         let originalMuscles = Set(original.primaryMuscles)
 
-        return exercises
-            .filter { candidate in
-                guard candidate.id != original.id,
-                      gym.hasAll(candidate.equipment, at: date),
-                      candidate.fits(loadLimits: loadLimits)
-                else { return false }
-                if original.pattern == .isolation {
-                    return !originalMuscles.isDisjoint(with: candidate.primaryMuscles)
-                }
-                return candidate.pattern == original.pattern
+        func isCandidate(_ candidate: Exercise) -> Bool {
+            guard candidate.id != original.id,
+                  gym.hasAll(candidate.equipment, at: date),
+                  candidate.fits(loadLimits: loadLimits)
+            else { return false }
+            if original.pattern == .isolation {
+                return !originalMuscles.isDisjoint(with: candidate.primaryMuscles)
             }
-            .map { ($0, Self.similarity(original, $0)) }
-            .sorted { $0.1 == $1.1 ? $0.0.name < $1.0.name : $0.1 > $1.1 }
-            .prefix(max(0, limit))
-            .map(\.0)
+            return candidate.pattern == original.pattern
+        }
+
+        let scored: [ScoredExercise] = exercises
+            .filter(isCandidate)
+            .map { ScoredExercise(exercise: $0, score: Self.similarity(original, $0)) }
+        let ranked: [ScoredExercise] = scored.sorted(by: ScoredExercise.isRankedBefore)
+        return ranked.prefix(max(0, limit)).map(\.exercise)
+    }
+
+    private struct ScoredExercise {
+        let exercise: Exercise
+        let score: Double
+
+        /// Higher score first; ties broken by name so results are stable.
+        static func isRankedBefore(_ lhs: ScoredExercise, _ rhs: ScoredExercise) -> Bool {
+            if lhs.score != rhs.score { return lhs.score > rhs.score }
+            return lhs.exercise.name < rhs.exercise.name
+        }
     }
 
     /// How good a replacement `candidate` is for `original`. Higher is better.
