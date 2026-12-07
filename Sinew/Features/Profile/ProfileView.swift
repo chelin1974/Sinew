@@ -4,6 +4,7 @@ import SinewKit
 /// Goals, health conditions, gyms and settings.
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
+    @Environment(AccountModel.self) private var account
     @State private var isAddingGym = false
     @State private var editingGym: Gym?
 
@@ -81,6 +82,14 @@ struct ProfileView: View {
                     }
                 }
 
+                Section {
+                    Button("Sign out", role: .destructive) {
+                        account.signOut()
+                    }
+                } header: {
+                    Text("Account")
+                }
+
                 #if DEBUG
                 Section {
                     NavigationLink("Coach server") {
@@ -144,4 +153,5 @@ private struct ConditionRow: View {
 #Preview {
     ProfileView()
         .environment(AppModel.preview(gyms: [Gym(name: "Main gym"), Gym(name: "Hotel")]))
+        .environment(AccountModel(store: InMemoryAccountStore(userID: "preview")))
 }
