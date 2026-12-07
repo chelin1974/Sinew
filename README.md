@@ -43,8 +43,9 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | Path | What it is |
 |---|---|
 | `project.yml` | XcodeGen spec: targets, settings, schemes |
-| `Sinew/App` | App entry point and tab navigation |
-| `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile |
+| `Sinew/App` | App entry point, tab navigation and shared app state (`AppModel`) |
+| `Sinew/Features` | One folder per feature: Today, Plan, Coach, Progress, Profile, Gyms |
+| `Sinew/Services` | Device services: saved gyms (`GymStore`) and location (`LocationService`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
@@ -68,5 +69,14 @@ The AI planner may only choose exercises from the curated library (spec section 
 The library is checked when it loads: unknown equipment, broken links between exercises, or missing summaries or cues make the tests fail.
 
 All content is marked `draft`. **Rehab content must be reviewed by a licensed physiotherapist before launch.**
+
+## Gym recognition
+
+When a saved gym has a location, Sinew checks where you are when you open the app and picks that gym for today's session.
+
+- Permission is "While using the app" only. Sinew asks only once you've saved a gym's location.
+- A gym matches within its radius (150 m by default), with a small allowance for GPS inaccuracy. Readings worse than 200 m are ignored.
+- If two saved gyms are too close to tell apart, or nothing matches, Sinew asks, with your last-used gym preselected.
+- Gym locations are stored only on the phone.
 
 > Sinew is a fitness app, not a medical device. It does not diagnose or treat injuries or illnesses.
