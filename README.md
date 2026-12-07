@@ -61,6 +61,17 @@ cd Packages/SinewKit && swift test
 
 CI runs both on every pull request.
 
+## Progression engine
+
+`Packages/SinewKit/Sources/SinewKit/Engine` decides *how much*: sets, reps, effort (reps in reserve), rest and load, using the rules in spec section 4. It is plain, deterministic code with no AI, so every rule is unit-tested.
+
+- Starting doses by goal, role, training age and age (older adults start lower and rest longer).
+- Double progression with equipment-specific load jumps; bodyweight work moves to harder variations.
+- Load changes between sets when a set is far too easy or too hard.
+- Readiness adjustments, deloads every 4–6 weeks (sooner if readiness drops), reduced loads after a break, and plateau detection.
+- Pain monitoring for rehab: progress, continue, regress or stop.
+- Safety boundaries that nothing can override: no loading an acute region except with its rehab exercises, joint-load limits and reduced volume for recovering regions, never raising load and sets in the same week, and nothing prescribed while training is paused.
+
 ## Exercise library
 
 The AI planner may only choose exercises from the curated library (spec section 6.4). Each exercise has a short summary of how to do it, the muscles and muscle groups it targets, required equipment, difficulty, how much it loads each joint, easier and harder variations, coaching cues, common mistakes and, for therapeutic exercises, the body region, rehab stage and a default dose.
