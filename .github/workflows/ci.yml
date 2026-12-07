@@ -10,19 +10,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  sinewkit-linux:
-    name: SinewKit (Linux)
-    runs-on: ubuntu-latest
-    container: swift:6.0
+  # All jobs run on our own Mac runner (with Xcode and Homebrew).
+  sinewkit:
+    name: SinewKit
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
+      - name: Show Swift version
+        run: swift --version
+
       - name: Test SinewKit
         working-directory: Packages/SinewKit
         run: swift test
 
   backend:
     name: Backend (Node)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: backend
@@ -40,7 +43,7 @@ jobs:
 
   ios:
     name: iOS app (simulator)
-    runs-on: macos-15
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +51,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: command -v xcodegen || brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
