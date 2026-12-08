@@ -71,6 +71,24 @@ struct ProfileView: View {
                 }
 
                 Section {
+                    let notes = model.coachNotes.notes
+                    if notes.isEmpty {
+                        Text("Nothing yet")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(notes) { note in
+                        Text(note.text)
+                    }
+                    .onDelete { offsets in
+                        offsets.map { notes[$0].id }.forEach(model.coachNotes.delete)
+                    }
+                } header: {
+                    Text("What the coach remembers")
+                } footer: {
+                    Text("The coach notes your preferences and routine as you chat, and sees these notes in every conversation. They're kept on this phone. Swipe to delete one.")
+                }
+
+                Section {
                     NavigationLink {
                         HealthSettingsView()
                     } label: {

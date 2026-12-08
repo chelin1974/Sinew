@@ -45,7 +45,7 @@ struct CoachModelTests {
 
     private func lastCoachEntry(_ model: AppModel) -> (id: CoachModel.Entry.ID, proposals: [CoachModel.ProposalItem])? {
         for entry in model.coach.entries.reversed() {
-            if case .coach(_, let proposals) = entry.content { return (entry.id, proposals) }
+            if case .coach(_, let proposals, _) = entry.content { return (entry.id, proposals) }
         }
         return nil
     }
@@ -199,6 +199,115 @@ struct CoachModelTests {
         let history = model.coach.history()
         #expect(history.count == CoachRequest.maxTurns)
         #expect(history.last?.text == "Ok 14")
+    }
+}
+
+@Suite("Coach memory")
+@MainActor
+struct CoachMemoryTests {
+    private func tempURL(_ name: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).json")
+    }
+
+    private func send(_ text: String, to model: AppModel) async {
+        model.coach.draft = text
+        await model.coach.send()
+    }
+
+    @Test func notesAreSavedAndShownWithoutAsking() async throws {
+        let service = FakeCoachService(
+            .success(.reply(text: "I'll remember that.", proposals: [], memory: [.save(text: "Trains before work")])),
+            .success(.reply(text: "Sure.", proposals: []))
+        )
+        let model = AppModel.preview(coachService: service)
+        await send("I train before work", to: model)
+
+        let note = try #require(model.coachNotes.notes.first)
+        #expect(note.text == "Trains before work")
+        #expect(model.coach.entries.last?.content == .coach("I'll remember that.", proposals: [], memory: [.saved(note)]))
+
+        await send("What should I do today?", to: model)
+        #expect(service.requests.last?.context.notes == [note], "the coach sees its notes next time")
+    }
+
+    @Test func forgettingANoteRemovesIt() async throws {
+        let model = AppModel.preview()
+        let outcome = model.coachNotes.apply(.save(text: "Dislikes burpees"))
+        guard case .saved(let note) = outcome else { Issue.record("not saved"); return }
+
+        let service = FakeCoachService(.success(.reply(text: "Burpees are back.", proposals: [], memory: [
+            .forget(noteID: note.id),
+            .forget(noteID: UUID()),
+        ])))
+        model.coach.configure(service: service)
+        await send("I actually like burpees now", to: model)
+
+        #expect(model.coachNotes.notes.isEmpty)
+        #expect(model.coach.entries.last?.content == .coach("Burpees are back.", proposals: [], memory: [.forgot(note)]),
+                "a note that wasn't there isn't shown")
+    }
+
+    @Test func notesPersist() {
+        let url = tempURL("coach-notes")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let store = CoachNotesStore(fileURL: url)
+        _ = store.apply(.save(text: "Prefers mornings"))
+        _ = store.apply(.save(text: "Dislikes burpees"))
+        let reloaded = CoachNotesStore(fileURL: url)
+        #expect(reloaded.notes.map(\.text) == ["Prefers mornings", "Dislikes burpees"])
+
+        reloaded.delete(reloaded.notes[0].id)
+        #expect(CoachNotesStore(fileURL: url).notes.map(\.text) == ["Dislikes burpees"])
+    }
+
+    @Test func conversationSurvivesRelaunch() async throws {
+        let url = tempURL("coach-conversation")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let proposal = CoachProposal(id: "t1", action: .addCondition(shoulder))
+        let service = FakeCoachService(
+            .success(.reply(text: "Want me to add it?", proposals: [proposal], memory: [])),
+            .failure(CoachServiceError.server(status: 503, code: "coach_busy"))
+        )
+
+        let first = CoachModel(service: service, gate: nil, conversationURL: url)
+        let host = AppModel.preview()
+        first.host = host
+        first.draft = "Shoulder hurts, 4/10"
+        await first.send()
+        first.draft = "Hello?"
+        await first.send()
+        #expect(first.canRetry)
+
+        let second = CoachModel(service: service, gate: nil, conversationURL: url)
+        #expect(second.entries.map(\.id) == first.entries.dropLast().map(\.id), "everything but the error comes back")
+        #expect(second.history().map(\.text) == ["Shoulder hurts, 4/10", "Want me to add it?", "Hello?"])
+        #expect(!second.canRetry)
+
+        // A proposal from before the relaunch can still be confirmed.
+        second.host = host
+        let entryID = try #require(second.entries.first { if case .coach = $0.content { true } else { false } }?.id)
+        second.confirm("t1", in: entryID)
+        #expect(host.profileStore.conditions.map(\.region) == [.shoulder])
+    }
+
+    @Test func newConversationClearsChatButKeepsNotes() async {
+        let url = tempURL("coach-conversation")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let service = FakeCoachService(.success(.reply(text: "Noted.", proposals: [], memory: [.save(text: "Likes rowing")])))
+        let model = AppModel(
+            library: nil, gymStore: GymStore(fileURL: nil), profileStore: ProfileStore(fileURL: nil),
+            location: LocationService(), coachService: service, redFlagGate: nil,
+            photoVault: PhotoVault(directory: nil), notifications: SystemNotifications(),
+            coachConversationURL: url
+        )
+        await send("I love rowing", to: model)
+        #expect(model.coach.hasConversation)
+
+        model.coach.startNewConversation()
+        #expect(model.coach.entries.isEmpty)
+        #expect(model.coachNotes.notes.map(\.text) == ["Likes rowing"])
+        #expect(CoachModel(service: nil, gate: nil, conversationURL: url).entries.isEmpty, "the cleared chat is saved")
     }
 }
 

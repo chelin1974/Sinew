@@ -16,6 +16,8 @@ final class AppModel {
     let coach: CoachModel
     let photoVault: PhotoVault
     let health: HealthModel
+    /// What the coach remembers about the user.
+    let coachNotes: CoachNotesStore
     @ObservationIgnored let reminders: CheckInReminders
     /// Nil until a server is set up.
     private(set) var photoReviewService: (any PhotoReviewService)?
@@ -41,6 +43,8 @@ final class AppModel {
         photoReviewService: (any PhotoReviewService)? = nil,
         healthSource: (any HealthDataSource)? = nil,
         healthDefaults: UserDefaults = .standard,
+        coachNotes: CoachNotesStore = CoachNotesStore(fileURL: nil),
+        coachConversationURL: URL? = nil,
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -52,7 +56,8 @@ final class AppModel {
         self.photoReviewService = photoReviewService
         health = HealthModel(source: healthSource, defaults: healthDefaults, calendar: calendar)
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
-        coach = CoachModel(service: coachService, gate: redFlagGate)
+        self.coachNotes = coachNotes
+        coach = CoachModel(service: coachService, gate: redFlagGate, conversationURL: coachConversationURL)
         coach.host = self
     }
 
@@ -69,7 +74,9 @@ final class AppModel {
             photoVault: PhotoVault(directory: PhotoVault.defaultDirectory()),
             notifications: SystemNotifications(),
             photoReviewService: server?.photoReviewClient,
-            healthSource: HealthKitSource()
+            healthSource: HealthKitSource(),
+            coachNotes: CoachNotesStore(fileURL: CoachNotesStore.defaultFileURL()),
+            coachConversationURL: CoachModel.defaultConversationURL()
         )
     }
 
@@ -321,7 +328,11 @@ final class AppModel {
 
 extension AppModel: CoachHost {
     func coachContext(now: Date) -> CoachContext {
-        CoachContext(state: coachState, currentGymID: selectedGymID, now: now, calendar: calendar)
+        CoachContext(state: coachState, currentGymID: selectedGymID, now: now, notes: coachNotes.notes, calendar: calendar)
+    }
+
+    func applyMemory(_ change: CoachMemoryChange) -> CoachMemoryChange.Outcome? {
+        coachNotes.apply(change)
     }
 
     func summary(of action: CoachAction) -> String {

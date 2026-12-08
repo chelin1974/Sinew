@@ -58,5 +58,9 @@
         "target_date": "2027-02-01"
       }
     }
+  ],
+  "memory": [
+    { "type": "save_note", "text": "Prefers dumbbells to barbells for pressing" },
+    { "type": "forget_note", "note_id": "2A3B4C5D-6E7F-4801-92A3-B4C5D6E7F809" }
   ]
 }

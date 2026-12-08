@@ -3,10 +3,14 @@
 
 import {
   ACTION_TYPES,
+  MEMORY_TOOLS,
+  memorySchemas,
   type ActionSchemas,
   type ActionType,
   type CoachAction,
   type CoachContext,
+  type MemoryChange,
+  type MemoryToolName,
 } from "./schema.js";
 
 export type ValidationResult = { ok: true; action: CoachAction } | { ok: false; reason: string };
@@ -68,4 +72,31 @@ export function validateToolCall(
 
 function sameID(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
+}
+
+export type MemoryValidationResult = { ok: true; change: MemoryChange } | { ok: false; reason: string };
+
+export const isMemoryTool = (name: string): name is MemoryToolName =>
+  (MEMORY_TOOLS as readonly string[]).includes(name);
+
+/** Checks a save_note or forget_note call against the user's notes. */
+export function validateMemoryCall(name: MemoryToolName, input: unknown, context: CoachContext): MemoryValidationResult {
+  switch (name) {
+    case "save_note": {
+      const parsed = memorySchemas.save_note.safeParse(input);
+      if (!parsed.success) return { ok: false, reason: "invalid_input:text" };
+      const text = parsed.data.text;
+      if (context.notes.some((note) => note.text.trim().toLowerCase() === text.toLowerCase())) {
+        return { ok: false, reason: "duplicate_note" };
+      }
+      return { ok: true, change: { type: "save_note", text } };
+    }
+    case "forget_note": {
+      const parsed = memorySchemas.forget_note.safeParse(input);
+      if (!parsed.success) return { ok: false, reason: "invalid_input:note_id" };
+      const note = context.notes.find((n) => sameID(n.id, parsed.data.note_id));
+      if (!note) return { ok: false, reason: "unknown_note" };
+      return { ok: true, change: { type: "forget_note", note_id: note.id } };
+    }
+  }
 }

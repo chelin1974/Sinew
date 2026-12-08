@@ -5,6 +5,7 @@ import SinewKit
 struct CoachView: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isComposing: Bool
+    @State private var isConfirmingNewConversation = false
 
     private static let suggestions = [
         "My left shoulder hurts when I press overhead",
@@ -46,6 +47,9 @@ struct CoachView: View {
                     .padding()
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Tapping the conversation puts the keyboard away, so the tab bar is reachable
+                // even when the chat is too short to drag.
+                .onTapGesture { isComposing = false }
                 .onChange(of: coach.entries.count) {
                     if let last = coach.entries.last?.id {
                         withAnimation { proxy.scrollTo(last, anchor: .bottom) }
@@ -59,6 +63,31 @@ struct CoachView: View {
                 composer(coach: coach)
             }
             .navigationTitle("Coach")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        isConfirmingNewConversation = true
+                    } label: {
+                        Label("New conversation", systemImage: "square.and.pencil")
+                    }
+                    .disabled(!coach.hasConversation || coach.isSending)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isComposing = false }
+                }
+            }
+            .confirmationDialog(
+                "Start a new conversation?",
+                isPresented: $isConfirmingNewConversation,
+                titleVisibility: .visible
+            ) {
+                Button("New conversation", role: .destructive) {
+                    coach.startNewConversation()
+                }
+            } message: {
+                Text("This conversation will be deleted. The coach keeps its notes about you; you can see them in Profile.")
+            }
             .sheet(item: $coach.redFlagAlert) { alert in
                 RedFlagView(flags: alert.flags)
             }
@@ -137,11 +166,14 @@ private struct EntryView: View {
                 }
             }
 
-        case .coach(let text, let proposals):
+        case .coach(let text, let proposals, let memory):
             VStack(alignment: .leading, spacing: 8) {
                 Text(text)
                     .padding(10)
                     .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 14))
+                ForEach(Array(memory.enumerated()), id: \.offset) { _, outcome in
+                    MemoryNotice(outcome: outcome)
+                }
                 ForEach(proposals) { item in
                     ProposalCard(item: item) {
                         model.coach.confirm(item.id, in: entry.id)
@@ -170,6 +202,25 @@ private struct EntryView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// A note the coach saved or forgot with a reply. These are saved without asking,
+/// so each one is shown where the user will see it.
+private struct MemoryNotice: View {
+    let outcome: CoachMemoryChange.Outcome
+
+    var body: some View {
+        Group {
+            switch outcome {
+            case .saved(let note):
+                Label("Noted: \(note.text)", systemImage: "bookmark")
+            case .forgot(let note):
+                Label("Forgot: \(note.text)", systemImage: "bookmark.slash")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }
 

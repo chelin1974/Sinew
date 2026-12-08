@@ -67,6 +67,8 @@ public struct CoachContext: Codable, Sendable, Hashable {
     public var conditions: [Condition]
     public var gyms: [GymSummary]
     public var sessionAdjustment: SessionAdjustment?
+    /// What the coach has noted about the user, oldest first.
+    public var notes: [CoachNote]
 
     public init(
         today: CalendarDay,
@@ -75,7 +77,8 @@ public struct CoachContext: Codable, Sendable, Hashable {
         targetDate: CalendarDay? = nil,
         conditions: [Condition] = [],
         gyms: [GymSummary] = [],
-        sessionAdjustment: SessionAdjustment? = nil
+        sessionAdjustment: SessionAdjustment? = nil,
+        notes: [CoachNote] = []
     ) {
         self.today = today
         self.goals = goals
@@ -84,10 +87,11 @@ public struct CoachContext: Codable, Sendable, Hashable {
         self.conditions = conditions
         self.gyms = gyms
         self.sessionAdjustment = sessionAdjustment
+        self.notes = notes
     }
 
     enum CodingKeys: String, CodingKey {
-        case today, goals, conditions, gyms
+        case today, goals, conditions, gyms, notes
         case targetEvent = "target_event"
         case targetDate = "target_date"
         case sessionAdjustment = "session_adjustment"
@@ -150,7 +154,7 @@ public struct CoachContext: Codable, Sendable, Hashable {
     }
 
     /// Builds the context from the app's state.
-    public init(state: CoachState, currentGymID: UUID?, now: Date, calendar: Calendar = .current) {
+    public init(state: CoachState, currentGymID: UUID?, now: Date, notes: [CoachNote] = [], calendar: Calendar = .current) {
         let today = CalendarDay(now, calendar: calendar)
         self.init(
             today: today,
@@ -159,20 +163,22 @@ public struct CoachContext: Codable, Sendable, Hashable {
             targetDate: state.profile.targetDate,
             conditions: state.conditions.filter { $0.status != .resolved }.map(Condition.init),
             gyms: state.gyms.map { GymSummary($0, isCurrent: $0.id == currentGymID, at: now) },
-            sessionAdjustment: state.sessionAdjustment?.day == today ? state.sessionAdjustment : nil
+            sessionAdjustment: state.sessionAdjustment?.day == today ? state.sessionAdjustment : nil,
+            notes: notes
         )
     }
 }
 
 /// The Sinew API's answer to a `CoachRequest`.
 public enum CoachResponse: Codable, Sendable, Hashable {
-    /// The coach's reply, with any changes for the user to confirm.
-    case reply(text: String, proposals: [CoachProposal])
+    /// The coach's reply, with any changes for the user to confirm and any changes
+    /// to its notes, which are applied without asking.
+    case reply(text: String, proposals: [CoachProposal], memory: [CoachMemoryChange] = [])
     /// The server's red-flag gate stopped the message before it reached the AI.
     case redFlag([RedFlag])
 
     private enum CodingKeys: String, CodingKey {
-        case status, reply, proposals, flags
+        case status, reply, proposals, memory, flags
     }
 
     private enum Status: String, Codable {
@@ -186,7 +192,9 @@ public enum CoachResponse: Codable, Sendable, Hashable {
         case .ok:
             self = .reply(
                 text: try container.decode(String.self, forKey: .reply),
-                proposals: try container.decode([CoachProposal].self, forKey: .proposals)
+                proposals: try container.decode([CoachProposal].self, forKey: .proposals),
+                // Older servers don't send memory changes.
+                memory: try container.decodeIfPresent([CoachMemoryChange].self, forKey: .memory) ?? []
             )
         case .redFlag:
             self = .redFlag(try container.decode([RedFlag].self, forKey: .flags))
@@ -196,10 +204,11 @@ public enum CoachResponse: Codable, Sendable, Hashable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case .reply(let text, let proposals):
+        case .reply(let text, let proposals, let memory):
             try container.encode(Status.ok, forKey: .status)
             try container.encode(text, forKey: .reply)
             try container.encode(proposals, forKey: .proposals)
+            try container.encode(memory, forKey: .memory)
         case .redFlag(let flags):
             try container.encode(Status.redFlag, forKey: .status)
             try container.encode(flags, forKey: .flags)

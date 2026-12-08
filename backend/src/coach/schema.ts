@@ -16,6 +16,11 @@ import {
 export const MAX_TURNS = 20;
 export const MAX_MESSAGE_LENGTH = 2000;
 export const MAX_PROPOSALS = 5;
+/** Notes the coach keeps about the user. Matches `CoachNote` in SinewKit. */
+export const MAX_NOTES = 30;
+export const MAX_NOTE_LENGTH = 200;
+/** Changes to its notes the coach can make in one reply. */
+export const MAX_MEMORY_CHANGES = 5;
 export const SESSION_MINUTES = { min: 10, max: 240 } as const;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -108,6 +113,27 @@ export interface CoachProposal {
   action: CoachAction;
 }
 
+// MARK: Reply (tool input)
+
+/** The tool the coach sends its message with when it also calls other tools. */
+export const REPLY_TOOL = "reply_to_user";
+export const replySchema = z.object({ text: z.string().trim().max(4000) });
+
+// MARK: Memory (tool inputs)
+
+// Changes to the coach's notes aren't proposals: the app applies them straight away.
+export const memorySchemas = {
+  save_note: z.object({ text: z.string().trim().min(1).max(MAX_NOTE_LENGTH) }),
+  forget_note: z.object({ note_id: uuidString }),
+};
+
+export type MemoryToolName = keyof typeof memorySchemas;
+export const MEMORY_TOOLS = ["save_note", "forget_note"] as const satisfies readonly MemoryToolName[];
+
+export type MemoryChange = {
+  [K in MemoryToolName]: { type: K } & z.output<(typeof memorySchemas)[K]>;
+}[MemoryToolName];
+
 // MARK: Request
 
 const proposalOutcome = z.object({
@@ -142,6 +168,12 @@ const contextGym = z.object({
   unavailable: z.array(equipmentID).max(200),
 });
 
+// The app caps notes at MAX_NOTE_LENGTH; allow a little slack for older or edited notes.
+const contextNote = z.object({
+  id: uuidString,
+  text: z.string().max(MAX_NOTE_LENGTH * 2),
+});
+
 const sessionAdjustment = z.object({
   day: calendarDay,
   max_minutes: z.number().int().nullish(),
@@ -158,6 +190,8 @@ export const coachContext = z.object({
   conditions: z.array(contextCondition).max(30),
   gyms: z.array(contextGym).max(20),
   session_adjustment: sessionAdjustment.nullish(),
+  // Older apps don't send notes.
+  notes: z.array(contextNote).max(MAX_NOTES).default([]),
 });
 
 export const coachRequest = z
@@ -187,5 +221,5 @@ export type CoachTurn = CoachRequest["messages"][number];
 // MARK: Response
 
 export type CoachResponse =
-  | { status: "ok"; reply: string; proposals: CoachProposal[] }
+  | { status: "ok"; reply: string; proposals: CoachProposal[]; memory: MemoryChange[] }
   | { status: "red_flag"; flags: { id: string; title: string; urgency: "emergency" | "urgent"; advice: string }[] };

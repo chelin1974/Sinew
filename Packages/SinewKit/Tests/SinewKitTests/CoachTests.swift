@@ -49,7 +49,7 @@ private func sampleState() -> CoachState {
 
 private func decodeResponse() throws -> [CoachProposal] {
     let response = try JSONDecoder().decode(CoachResponse.self, from: Contract.data("coach-response.example.json"))
-    guard case .reply(_, let proposals) = response else {
+    guard case .reply(_, let proposals, _) = response else {
         Issue.record("Expected a reply")
         return []
     }
@@ -146,6 +146,24 @@ struct CoachContractTests {
         #expect(request.context.conditions.first?.id == kneeID)
         #expect(request.context.gyms.first?.unavailable == ["cable-stack"])
         #expect(request.context.sessionAdjustment == nil)
+        #expect(request.context.notes.map(\.text) == ["Trains before work, so sessions need to finish by 7:30", "Dislikes burpees"])
+    }
+
+    @Test func decodesMemoryChanges() throws {
+        let response = try JSONDecoder().decode(CoachResponse.self, from: Contract.data("coach-response.example.json"))
+        guard case .reply(_, _, let memory) = response else { Issue.record("Expected a reply"); return }
+        #expect(memory == [
+            .save(text: "Prefers dumbbells to barbells for pressing"),
+            .forget(noteID: UUID(uuidString: "2A3B4C5D-6E7F-4801-92A3-B4C5D6E7F809")!),
+        ])
+        let again = try JSONDecoder().decode([CoachMemoryChange].self, from: JSONEncoder().encode(memory))
+        #expect(again == memory)
+    }
+
+    @Test func replyWithoutMemoryDecodes() throws {
+        let json = #"{"status": "ok", "reply": "Hi", "proposals": []}"#
+        let response = try JSONDecoder().decode(CoachResponse.self, from: Data(json.utf8))
+        #expect(response == .reply(text: "Hi", proposals: [], memory: []))
     }
 
     @Test func requestRoundTrips() throws {
@@ -212,6 +230,52 @@ struct CoachContractTests {
         #expect(context.gyms.first?.equipment == ["barbell", "cable-stack"], "absent equipment isn't listed")
         #expect(context.gyms.first?.unavailable == ["cable-stack"])
         #expect(context.sessionAdjustment == nil, "yesterday's adjustment isn't sent")
+    }
+}
+
+@Suite("Coach notes")
+struct CoachNoteTests {
+    @Test func savesTidiedNote() throws {
+        var notes: [CoachNote] = []
+        let outcome = CoachMemoryChange.save(text: "  Prefers mornings \n").apply(to: &notes)
+        #expect(notes.map(\.text) == ["Prefers mornings"])
+        #expect(outcome == .saved(try #require(notes.first)))
+    }
+
+    @Test func ignoresEmptyAndRepeatedNotes() {
+        var notes = [CoachNote(text: "Prefers mornings")]
+        #expect(CoachMemoryChange.save(text: "   ").apply(to: &notes) == nil)
+        #expect(CoachMemoryChange.save(text: "prefers MORNINGS").apply(to: &notes) == nil)
+        #expect(notes.count == 1)
+    }
+
+    @Test func cutsLongNotes() {
+        var notes: [CoachNote] = []
+        _ = CoachMemoryChange.save(text: String(repeating: "a", count: 500)).apply(to: &notes)
+        #expect(notes.first?.text.count == CoachNote.maxLength)
+    }
+
+    @Test func dropsOldestWhenFull() {
+        var notes = (1...CoachNote.maxCount).map { CoachNote(text: "Note \($0)") }
+        _ = CoachMemoryChange.save(text: "Newest").apply(to: &notes)
+        #expect(notes.count == CoachNote.maxCount)
+        #expect(notes.first?.text == "Note 2")
+        #expect(notes.last?.text == "Newest")
+    }
+
+    @Test func forgetsByID() {
+        let keep = CoachNote(text: "Keep")
+        let drop = CoachNote(text: "Drop")
+        var notes = [keep, drop]
+        #expect(CoachMemoryChange.forget(noteID: drop.id).apply(to: &notes) == .forgot(drop))
+        #expect(notes == [keep])
+        #expect(CoachMemoryChange.forget(noteID: drop.id).apply(to: &notes) == nil, "already forgotten")
+    }
+
+    @Test func contextCarriesNotes() {
+        let notes = [CoachNote(text: "Dislikes burpees")]
+        let context = CoachContext(state: sampleState(), currentGymID: nil, now: today.startDate(in: utc), notes: notes, calendar: utc)
+        #expect(context.notes == notes)
     }
 }
 

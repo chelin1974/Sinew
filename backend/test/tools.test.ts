@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_TYPES } from "../src/coach/schema.js";
-import { coachTools } from "../src/coach/tools.js";
+import { ACTION_TYPES, MEMORY_TOOLS } from "../src/coach/schema.js";
+import { coachTools, memoryTools, replyTool } from "../src/coach/tools.js";
 import { loadEquipmentIDs } from "../src/shared.js";
 
 const equipmentIDs = loadEquipmentIDs();
 const tools = coachTools(equipmentIDs);
+const noteTools = memoryTools();
 
 // Keywords strict tool schemas don't support (the SDK would strip them, so they'd be unchecked).
 const UNSUPPORTED = ["minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "pattern", "multipleOf"];
@@ -30,7 +31,12 @@ describe("coach tools", () => {
     expect(JSON.stringify(coachTools(equipmentIDs))).toEqual(JSON.stringify(tools));
   });
 
-  it.each(tools.map((tool) => [tool.name, tool] as const))("%s follows the strict schema rules", (_, tool) => {
+  it("has strict note tools that say they're saved without asking", () => {
+    expect(noteTools.map((tool) => tool.name)).toEqual([...MEMORY_TOOLS]);
+    expect(noteTools.every((tool) => tool.strict === true && tool.description?.includes("without asking"))).toBe(true);
+  });
+
+  it.each([...tools, ...noteTools, replyTool()].map((tool) => [tool.name, tool] as const))("%s follows the strict schema rules", (_, tool) => {
     walk(tool.input_schema, (node, path) => {
       if (node.type === "object") {
         expect(node.additionalProperties, path).toBe(false);

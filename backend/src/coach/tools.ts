@@ -15,7 +15,7 @@ import {
   GOALS,
   MOVEMENT_PATTERNS,
 } from "../shared.js";
-import type { ActionType } from "./schema.js";
+import { MEMORY_TOOLS, REPLY_TOOL, type ActionType, type MemoryToolName } from "./schema.js";
 
 type Schema = Record<string, unknown>;
 
@@ -41,7 +41,7 @@ const object = (properties: Record<string, Schema>): Anthropic.Tool.InputSchema 
 
 const confirmationNote =
   "The user sees this as a proposal and confirms or declines it; nothing is saved until they confirm. " +
-  "Say in your reply what you're proposing and why.";
+  "Say in your reply_to_user message what you're proposing and why.";
 
 export function coachTools(equipmentIDs: readonly string[]): Anthropic.Tool[] {
   const tools: Record<ActionType, Omit<Anthropic.Tool, "name">> = {
@@ -136,4 +136,56 @@ export function coachTools(equipmentIDs: readonly string[]): Anthropic.Tool[] {
   };
 
   return (Object.keys(tools) as ActionType[]).map((name) => ({ name, strict: true, ...tools[name] }));
+}
+
+const appliedNote =
+  "This is saved straight away, without asking the user; the app shows it under your reply. " +
+  "Mention it briefly in your reply_to_user message.";
+
+/** Tools for the coach's notes about the user. Unlike the action tools, these aren't proposals. */
+export function memoryTools(): Anthropic.Tool[] {
+  const tools: Record<MemoryToolName, Omit<Anthropic.Tool, "name">> = {
+    save_note: {
+      description:
+        "Remember something lasting about the user that will help you coach them in future conversations: " +
+        "a preference, their schedule, their experience, what motivates them, what has or hasn't worked. " +
+        "Write one short, self-contained fact in the third person, for example \"Prefers dumbbells to barbells for pressing\". " +
+        "Don't save anything another tool covers (conditions, goals, equipment, today's session), anything already in their notes, " +
+        "or anything on the list of things never to note in your instructions. " +
+        appliedNote,
+      input_schema: object({
+        text: { type: "string", description: "The note, in at most 200 characters." },
+      }),
+    },
+    forget_note: {
+      description:
+        "Forget one of the user's notes: when they ask you to, or when it's no longer true. " +
+        "To correct a note, forget the old one and save the new one. " +
+        appliedNote,
+      input_schema: object({
+        note_id: { type: "string", description: "The id of a note from the user's state." },
+      }),
+    },
+  };
+
+  return MEMORY_TOOLS.map((name) => ({ name, strict: true, ...tools[name] }));
+}
+
+/**
+ * The coach's message to the user, as a tool. On Claude Opus 5.5, text written alongside
+ * tool calls comes back as hidden progress notes rather than as text, so a reply that goes
+ * with proposals or notes is sent through this tool instead, word for word.
+ */
+export function replyTool(): Anthropic.Tool {
+  return {
+    name: REPLY_TOOL,
+    strict: true,
+    description:
+      "Send your message to the user. Use it whenever you call any other tool in a turn, and call it first: " +
+      "text you write alongside tool calls doesn't reach the user. When you don't call any other tool, " +
+      "just write your reply as normal text instead.",
+    input_schema: object({
+      text: { type: "string", description: "Your whole message to the user, following the style rules." },
+    }),
+  };
 }
