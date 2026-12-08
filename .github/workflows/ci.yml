@@ -24,22 +24,20 @@ jobs:
         run: swift test
 
   backend:
-    name: Backend (Node)
+    name: Backend (Java)
     runs-on: self-hosted
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-java@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+          distribution: corretto
+          java-version: 25
+          cache: maven
+      # Generates the Spring interfaces and models from contract/openapi.yaml, then runs the tests.
+      - run: ./mvnw -B verify
 
   ios:
     name: iOS app (simulator)

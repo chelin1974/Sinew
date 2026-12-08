@@ -2,8 +2,11 @@
 
 The iOS app and the backend share these files. Both test suites read them, so a change on one side that breaks the other fails CI.
 
+**`openapi.yaml` is the source of truth.** It defines every endpoint, field, limit and error. The backend's Spring interfaces and models are generated from it at build time, and so is the app's API client. To change the API, change the spec first; the build on each side then shows what has to follow. The notes below explain the parts a schema can't.
+
 | File | What it is |
 |---|---|
+| `openapi.yaml` | The API, in OpenAPI 3.0. |
 | `coach-request.example.json` | A `POST /v1/coach/messages` request body. |
 | `coach-response.example.json` | A `200` reply with one proposal of every action type. |
 | `coach-red-flag-response.example.json` | A `200` response when the server's red-flag gate stops a message. |

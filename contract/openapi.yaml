@@ -1,0 +1,792 @@
+openapi: 3.0.3
+info:
+  title: Sinew API
+  version: 1.0.0
+  description: |
+    The API between the Sinew iPhone app and its backend: the coach chat and photo review.
+
+    This file is the source of truth. The backend's Spring interfaces and models and the
+    app's API client are generated from it, and both test suites check the examples in
+    this folder against it.
+
+    Conventions:
+    - Keys are `snake_case`. Enum values use SinewKit's raw values, for example `verticalPush`,
+      `lowerBack` and `underCare`. Action types and equipment statuses are `snake_case`.
+    - Dates are calendar days, `YYYY-MM-DD`, in the user's time zone. There are no timestamps.
+    - IDs of conditions, gyms and notes are UUIDs created on the phone, compared case-insensitively.
+    - Nothing that identifies the user is sent: no name, email, account ID or location.
+    - Optional fields may be left out or sent as null.
+
+servers:
+  - url: http://localhost:8787
+    description: Local development
+
+tags:
+  - name: health
+  - name: coach
+  - name: photos
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      operationId: health
+      tags: [health]
+      summary: Whether the server is up.
+      security: []
+      responses:
+        "200":
+          description: The server is up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /v1/coach/messages:
+    post:
+      operationId: sendCoachMessage
+      tags: [coach]
+      summary: One turn of the coach chat.
+      description: |
+        The backend is stateless: each request carries the recent conversation and a summary of
+        the user's state. The newest message goes through the red-flag gate before the AI sees it.
+        Bodies can be up to 128 KB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachRequest"
+      responses:
+        "200":
+          description: The coach's reply, or the red flags that stopped the message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "502":
+          description: "The AI call failed (`coach_unavailable`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "503":
+          description: "Rate limited (`coach_busy`). Try again shortly."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+  /v1/photos/review:
+    post:
+      operationId: reviewPhotos
+      tags: [photos]
+      summary: AI notes on a progress photo check-in.
+      description: |
+        Compares the current check-in with an earlier one. Photos are held in memory for the
+        request and never stored or logged. Bodies can be up to about 12 MB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoReviewRequest"
+      responses:
+        "200":
+          description: The review.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhotoReview"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "502":
+          description: "The review couldn't be done (`review_unavailable`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "503":
+          description: "Rate limited (`review_busy`). Try again shortly."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The server's `SINEW_API_TOKEN`.
+
+  responses:
+    InvalidRequest:
+      description: "The body isn't valid (`invalid_request`). The message names the problem but never echoes values."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    Unauthorized:
+      description: "Missing or wrong API token (`unauthorized`)."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+    TooLarge:
+      description: "The body is too large (`too_large`)."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+
+  schemas:
+    # MARK: Common
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    ErrorBody:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: |
+            A machine-readable code: `invalid_request`, `unauthorized`, `not_found`,
+            `method_not_allowed`, `too_large`, `coach_unavailable`, `coach_busy`,
+            `review_unavailable`, `review_busy` or `internal`.
+        message:
+          type: string
+          description: What went wrong, for logs and developers.
+
+    CalendarDay:
+      type: string
+      format: date
+      description: A calendar day, `YYYY-MM-DD`, in the user's time zone.
+
+    Uuid:
+      type: string
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+
+    Goal:
+      type: string
+      enum: [strength, muscleGain, fatLoss, endurance, mobility, generalHealth, returnFromInjury, sportSpecific]
+
+    BodyRegion:
+      type: string
+      enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot]
+
+    BodySide:
+      type: string
+      enum: [left, right, both, notApplicable]
+
+    MovementPattern:
+      type: string
+      enum:
+        - squat
+        - hinge
+        - lunge
+        - horizontalPush
+        - verticalPush
+        - horizontalPull
+        - verticalPull
+        - carry
+        - coreAntiExtension
+        - coreAntiRotation
+        - isolation
+        - mobility
+        - rehab
+
+    ConditionKind:
+      type: string
+      enum: [injury, chronic, illness, postSurgery, pregnancyOrPostpartum, other]
+
+    ConditionStatus:
+      type: string
+      enum: [acute, recovering, resolved]
+
+    Clearance:
+      type: string
+      enum: [unknown, cleared, underCare]
+
+    Intensity:
+      type: string
+      enum: [as_planned, lighter, rest]
+
+    EquipmentStatus:
+      type: string
+      enum: [available, temporarily_unavailable, absent]
+
+    EquipmentId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: An item from SinewKit's equipment catalogue, for example `cable-stack`.
+
+    # MARK: Coach request
+
+    CoachRequest:
+      type: object
+      required: [messages, context]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: |
+            The recent conversation, oldest first. The last message must be from the user,
+            not blank, and at most 2000 characters.
+          items:
+            $ref: "#/components/schemas/CoachTurn"
+        context:
+          $ref: "#/components/schemas/CoachContext"
+
+    CoachTurn:
+      type: object
+      required: [role, text]
+      properties:
+        role:
+          type: string
+          enum: [user, coach]
+        text:
+          type: string
+          maxLength: 8000
+        proposals:
+          type: array
+          maxItems: 10
+          default: []
+          description: For coach turns, what the coach proposed and what the user decided.
+          items:
+            $ref: "#/components/schemas/ProposalOutcome"
+
+    ProposalOutcome:
+      type: object
+      required: [summary, decision]
+      properties:
+        summary:
+          type: string
+          maxLength: 300
+        decision:
+          type: string
+          enum: [confirmed, declined, pending, failed]
+
+    CoachContext:
+      type: object
+      description: What the coach knows about the user for this turn.
+      required: [today, goals, conditions, gyms]
+      properties:
+        today:
+          $ref: "#/components/schemas/CalendarDay"
+        goals:
+          type: array
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/Goal"
+        target_event:
+          type: string
+          nullable: true
+          maxLength: 200
+        target_date:
+          type: string
+          format: date
+          nullable: true
+        conditions:
+          type: array
+          maxItems: 30
+          description: Health conditions that aren't resolved.
+          items:
+            $ref: "#/components/schemas/ContextCondition"
+        gyms:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ContextGym"
+        session_adjustment:
+          $ref: "#/components/schemas/ContextSessionAdjustment"
+        notes:
+          type: array
+          maxItems: 30
+          default: []
+          description: What the coach has noted about the user, oldest first.
+          items:
+            $ref: "#/components/schemas/CoachNote"
+
+    ContextCondition:
+      type: object
+      required: [id, kind, side, description, severity, status, clearance, aggravating_movements]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        kind:
+          $ref: "#/components/schemas/ConditionKind"
+        region:
+          type: string
+          nullable: true
+          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot, null]
+        side:
+          $ref: "#/components/schemas/BodySide"
+        description:
+          type: string
+          maxLength: 500
+        severity:
+          type: integer
+          minimum: 0
+          maximum: 10
+        status:
+          $ref: "#/components/schemas/ConditionStatus"
+        clearance:
+          $ref: "#/components/schemas/Clearance"
+        aggravating_movements:
+          type: array
+          maxItems: 13
+          items:
+            $ref: "#/components/schemas/MovementPattern"
+
+    ContextGym:
+      type: object
+      description: A gym as the coach sees it. Locations are never sent.
+      required: [id, name, is_current, equipment, unavailable]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+          maxLength: 100
+        is_current:
+          type: boolean
+          description: Whether the user picked this gym for today.
+        equipment:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/EquipmentId"
+        unavailable:
+          type: array
+          maxItems: 200
+          description: Equipment the gym has but can't be used today.
+          items:
+            $ref: "#/components/schemas/EquipmentId"
+
+    ContextSessionAdjustment:
+      type: object
+      description: Today's one-off change to the session, if there is one.
+      required: [day, intensity, avoid_regions, reason]
+      properties:
+        day:
+          $ref: "#/components/schemas/CalendarDay"
+        max_minutes:
+          type: integer
+          nullable: true
+        intensity:
+          $ref: "#/components/schemas/Intensity"
+        avoid_regions:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/BodyRegion"
+        reason:
+          type: string
+          maxLength: 300
+
+    CoachNote:
+      type: object
+      description: Something the coach remembers about the user. The app keeps notes to 200 characters.
+      required: [id, text]
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        text:
+          type: string
+          maxLength: 400
+
+    # MARK: Coach response
+
+    CoachResponse:
+      oneOf:
+        - $ref: "#/components/schemas/CoachReply"
+        - $ref: "#/components/schemas/CoachRedFlags"
+      discriminator:
+        propertyName: status
+        mapping:
+          ok: "#/components/schemas/CoachReply"
+          red_flag: "#/components/schemas/CoachRedFlags"
+
+    CoachReply:
+      type: object
+      description: The coach's reply, with changes for the user to confirm and changes to its notes.
+      required: [status, reply, proposals, memory]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        reply:
+          type: string
+        proposals:
+          type: array
+          maxItems: 5
+          description: Changes the user confirms or declines. Nothing changes until they confirm.
+          items:
+            $ref: "#/components/schemas/CoachProposal"
+        memory:
+          type: array
+          maxItems: 5
+          description: Changes to the coach's notes, which the app applies without asking and shows under the reply.
+          items:
+            $ref: "#/components/schemas/MemoryChange"
+
+    CoachRedFlags:
+      type: object
+      description: The server's red-flag gate stopped the message before it reached the AI.
+      required: [status, flags]
+      properties:
+        status:
+          type: string
+          enum: [red_flag]
+        flags:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/RedFlag"
+
+    RedFlag:
+      type: object
+      required: [id, title, urgency, advice]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        urgency:
+          type: string
+          enum: [emergency, urgent]
+        advice:
+          type: string
+
+    CoachProposal:
+      type: object
+      required: [id, action]
+      properties:
+        id:
+          type: string
+          description: Unique within the reply.
+        action:
+          $ref: "#/components/schemas/CoachAction"
+
+    CoachAction:
+      oneOf:
+        - $ref: "#/components/schemas/AddConditionAction"
+        - $ref: "#/components/schemas/UpdateConditionAction"
+        - $ref: "#/components/schemas/SetEquipmentStatusAction"
+        - $ref: "#/components/schemas/AdjustSessionAction"
+        - $ref: "#/components/schemas/UpdateGoalAction"
+      discriminator:
+        propertyName: type
+        mapping:
+          add_condition: "#/components/schemas/AddConditionAction"
+          update_condition: "#/components/schemas/UpdateConditionAction"
+          set_equipment_status: "#/components/schemas/SetEquipmentStatusAction"
+          adjust_session: "#/components/schemas/AdjustSessionAction"
+          update_goal: "#/components/schemas/UpdateGoalAction"
+
+    AddConditionAction:
+      type: object
+      description: Record a new injury, illness or other health condition.
+      required: [type, kind, region, side, description, severity, aggravating_movements, onset, status, clearance]
+      properties:
+        type:
+          type: string
+          enum: [add_condition]
+        kind:
+          $ref: "#/components/schemas/ConditionKind"
+        region:
+          type: string
+          nullable: true
+          description: Null for something whole-body, such as an illness.
+          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot, null]
+        side:
+          $ref: "#/components/schemas/BodySide"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        severity:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Pain from 0 to 10.
+        aggravating_movements:
+          type: array
+          maxItems: 13
+          items:
+            $ref: "#/components/schemas/MovementPattern"
+        onset:
+          type: string
+          format: date
+          nullable: true
+          description: When it started. Never in the future.
+        status:
+          $ref: "#/components/schemas/ConditionStatus"
+        clearance:
+          $ref: "#/components/schemas/Clearance"
+
+    UpdateConditionAction:
+      type: object
+      description: Change one of the user's conditions. Null fields stay as they are; at least one isn't null.
+      required: [type, condition_id, severity, status, clearance, aggravating_movements]
+      properties:
+        type:
+          type: string
+          enum: [update_condition]
+        condition_id:
+          $ref: "#/components/schemas/Uuid"
+        severity:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 10
+        status:
+          type: string
+          nullable: true
+          enum: [acute, recovering, resolved, null]
+        clearance:
+          type: string
+          nullable: true
+          enum: [unknown, cleared, underCare, null]
+        aggravating_movements:
+          type: array
+          nullable: true
+          maxItems: 13
+          description: The full new list, or null to keep the current one.
+          items:
+            $ref: "#/components/schemas/MovementPattern"
+
+    SetEquipmentStatusAction:
+      type: object
+      description: Change whether a piece of equipment can be used at one of the user's gyms.
+      required: [type, gym_id, equipment_id, status, until]
+      properties:
+        type:
+          type: string
+          enum: [set_equipment_status]
+        gym_id:
+          $ref: "#/components/schemas/Uuid"
+        equipment_id:
+          $ref: "#/components/schemas/EquipmentId"
+        status:
+          $ref: "#/components/schemas/EquipmentStatus"
+        until:
+          type: string
+          format: date
+          nullable: true
+          description: For `temporarily_unavailable` only, the last day it's out of use. Never in the past.
+
+    AdjustSessionAction:
+      type: object
+      description: A one-off change to today's session.
+      required: [type, day, max_minutes, intensity, avoid_regions, reason]
+      properties:
+        type:
+          type: string
+          enum: [adjust_session]
+        day:
+          $ref: "#/components/schemas/CalendarDay"
+        max_minutes:
+          type: integer
+          nullable: true
+          minimum: 10
+          maximum: 240
+        intensity:
+          $ref: "#/components/schemas/Intensity"
+        avoid_regions:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/BodyRegion"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    UpdateGoalAction:
+      type: object
+      description: New training goals, most important first, and optionally an event.
+      required: [type, goals, target_event, target_date]
+      properties:
+        type:
+          type: string
+          enum: [update_goal]
+        goals:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/Goal"
+        target_event:
+          type: string
+          nullable: true
+          maxLength: 200
+        target_date:
+          type: string
+          format: date
+          nullable: true
+          description: Never in the past.
+
+    MemoryChange:
+      oneOf:
+        - $ref: "#/components/schemas/SaveNoteChange"
+        - $ref: "#/components/schemas/ForgetNoteChange"
+      discriminator:
+        propertyName: type
+        mapping:
+          save_note: "#/components/schemas/SaveNoteChange"
+          forget_note: "#/components/schemas/ForgetNoteChange"
+
+    SaveNoteChange:
+      type: object
+      description: Remember something new. The app makes the note's id.
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          enum: [save_note]
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    ForgetNoteChange:
+      type: object
+      required: [type, note_id]
+      properties:
+        type:
+          type: string
+          enum: [forget_note]
+        note_id:
+          $ref: "#/components/schemas/Uuid"
+
+    # MARK: Photo review
+
+    PhotoReviewRequest:
+      type: object
+      description: The earlier check-in, if there is one, must be on an earlier day.
+      required: [current, goals]
+      properties:
+        current:
+          $ref: "#/components/schemas/CheckIn"
+        earlier:
+          $ref: "#/components/schemas/CheckIn"
+        goals:
+          type: array
+          maxItems: 8
+          description: No goal twice.
+          items:
+            $ref: "#/components/schemas/Goal"
+        height_cm:
+          type: number
+          format: double
+          nullable: true
+          minimum: 100
+          maximum: 250
+          description: Used only for the eating-risk screen.
+
+    CheckIn:
+      type: object
+      required: [taken_on, photos]
+      properties:
+        taken_on:
+          $ref: "#/components/schemas/CalendarDay"
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 3
+          description: Each pose at most once.
+          items:
+            $ref: "#/components/schemas/Photo"
+        weight_kg:
+          type: number
+          format: double
+          nullable: true
+          minimum: 25
+          maximum: 350
+        waist_cm:
+          type: number
+          format: double
+          nullable: true
+          minimum: 40
+          maximum: 250
+
+    Photo:
+      type: object
+      required: [pose, jpeg]
+      properties:
+        pose:
+          type: string
+          enum: [front, side, back]
+        jpeg:
+          type: string
+          format: byte
+          maxLength: 2000004
+          description: A JPEG, base64-encoded. At most 1,500,000 bytes decoded and 1280 px on the longest side.
+
+    PhotoReview:
+      type: object
+      required: [outcome, summary, observations, suggestions, photo_issues, see_a_professional, supportive]
+      properties:
+        outcome:
+          type: string
+          enum: [reviewed, unclear]
+          description: "`unclear` when the photos couldn't be compared, or the model refused. Then there are no notes."
+        summary:
+          type: string
+          maxLength: 400
+        observations:
+          type: array
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/Observation"
+        suggestions:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            maxLength: 300
+        photo_issues:
+          type: array
+          items:
+            type: string
+            enum: [lighting, blurry, distance, poseMismatch, clothingDifferent, bodyNotVisible]
+        see_a_professional:
+          type: boolean
+          description: Something might be medical. The app suggests a doctor or physiotherapist.
+        supportive:
+          type: boolean
+          description: The server's eating-risk screen found something, so the notes avoid size, weight and food.
+
+    Observation:
+      type: object
+      required: [area, note]
+      properties:
+        area:
+          type: string
+          enum: [shoulders, chest, arms, back, core, hips, legs, posture, overall]
+        note:
+          type: string
+          maxLength: 300
