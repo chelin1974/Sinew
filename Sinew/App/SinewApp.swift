@@ -4,6 +4,7 @@ import SwiftUI
 struct SinewApp: App {
     @State private var model = AppModel.live()
     @State private var account = AccountModel()
+    @State private var watchSync = WatchSync()
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +21,12 @@ struct SinewApp: App {
             }
             .environment(account)
             .task { await account.start() }
+            // The watch follows the phone's sign-in, once the saved one has been checked.
+            .onChange(of: account.status, initial: true) { _, status in
+                if status != .checking {
+                    watchSync.update(signedIn: account.isSignedIn)
+                }
+            }
         }
     }
 }

@@ -82,3 +82,16 @@ struct GoalTests {
         #expect(object is [String: Any])
     }
 }
+
+@Suite("Watch sign-in")
+struct WatchSignInTests {
+    @Test func roundTripsThroughTheContext() {
+        #expect(WatchSignIn.signedIn(in: WatchSignIn.context(signedIn: true)) == true)
+        #expect(WatchSignIn.signedIn(in: WatchSignIn.context(signedIn: false)) == false)
+    }
+
+    @Test func ignoresContextsThatDontSay() {
+        #expect(WatchSignIn.signedIn(in: [:]) == nil)
+        #expect(WatchSignIn.signedIn(in: [WatchSignIn.contextKey: "yes"]) == nil)
+    }
+}

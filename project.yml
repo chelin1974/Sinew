@@ -84,6 +84,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew.watchkitapp
         PRODUCT_NAME: SinewWatch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
         SKIP_INSTALL: YES
