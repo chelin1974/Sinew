@@ -46,6 +46,9 @@ struct CoachView: View {
                     .padding()
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Tapping the conversation puts the keyboard away, so the tab bar is reachable
+                // even when the chat is too short to drag.
+                .onTapGesture { isComposing = false }
                 .onChange(of: coach.entries.count) {
                     if let last = coach.entries.last?.id {
                         withAnimation { proxy.scrollTo(last, anchor: .bottom) }
@@ -59,6 +62,12 @@ struct CoachView: View {
                 composer(coach: coach)
             }
             .navigationTitle("Coach")
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isComposing = false }
+                }
+            }
             .sheet(item: $coach.redFlagAlert) { alert in
                 RedFlagView(flags: alert.flags)
             }
