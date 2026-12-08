@@ -38,6 +38,8 @@ xcodegen generate
 open Sinew.xcodeproj
 ```
 
+The first build asks you to trust the **OpenAPIGenerator** plugin: choose **Trust & Enable**. It's Apple's [swift-openapi-generator](https://github.com/apple/swift-openapi-generator), which generates the app's API client (the `SinewAPI` target in `Packages/SinewKit`) from `contract/openapi.yaml`.
+
 To run on a real iPhone, choose your team under **Signing & Capabilities** (or set `DEVELOPMENT_TEAM` in `project.yml`).
 
 ## Project layout
@@ -51,10 +53,10 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), rest timer, today's steps and heart rate |
-| `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
+| `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
-| `backend` | The Sinew API (TypeScript on Node.js): the coach chat and photo review endpoints, which call Claude. |
-| `contract` | Example requests and responses, plus red-flag and eating-risk test cases, shared by the app's and the backend's tests. |
+| `backend` | The Sinew API (Java 25, Spring Boot 4.2): the coach chat and photo review endpoints, which call Claude. Its HTTP interfaces and models are generated from `contract/openapi.yaml`. |
+| `contract` | The API contract: `openapi.yaml`, the source of truth for both the app's API client and the backend's interfaces, plus example requests and responses and the red-flag and eating-risk test cases that the app's and the backend's tests share. |
 
 ## Tests
 
@@ -65,10 +67,10 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 cd Packages/SinewKit && swift test
 ```
 
-- Backend:
+- Backend (needs Java 25):
 
 ```bash
-cd backend && npm ci && npm test
+cd backend && ./mvnw verify
 ```
 
 CI runs all three on every pull request.
@@ -87,30 +89,26 @@ The Coach tab is a chat with an AI coach (spec section 3.2). You can tell it abo
 How it stays safe:
 
 - **Red-flag gate first.** Every message is checked against fixed rules (`red-flags.json`) for symptoms such as chest pain, fainting or spreading numbness, on the phone and again on the server, before any AI sees it. A match stops the message and shows advice to seek care.
-- **Typed actions only.** The coach can only propose the four kinds of change above, through strict tool schemas. The server checks every proposal against your actual conditions, gyms and the equipment catalogue, and the app checks again before saving.
+- **Typed actions only.** The coach can only propose the kinds of change above, through strict tool schemas. The server checks every proposal against your actual conditions, gyms and the equipment catalogue, and the app checks again before saving.
 - **Minimal context.** The app sends your goals, open conditions, gyms (names and equipment, never locations) and the recent conversation. No name, email or account ID.
 
-The conversation is kept in memory only, so it's gone when the app quits.
+The coach also keeps short notes about you (your schedule, preferences, what works), which it saves and forgets on its own and mentions in its reply. It never notes health details, weight, appearance or anything that identifies you. The notes and the conversation are saved on the phone; you can see and delete the notes in **Profile → What the coach remembers**, and start a new conversation from the Coach tab.
 
 ### Running the coach locally
 
-The app needs the backend running. You need Node.js 22 or later and Claude API access: run `ant auth login` (Anthropic's CLI) to sign in with your Claude Console account, or set `ANTHROPIC_API_KEY`.
+The app needs the backend running. You need Java 25 and Claude API access: run `ant auth login` (Anthropic's CLI) to sign in with your Claude Console account, or set `ANTHROPIC_API_KEY`.
 
 ```bash
-cd backend && npm ci
-```
-
-```bash
-cp .env.example .env
+cd backend && cp .env.example .env
 ```
 
 Put a long random token in `.env` as `SINEW_API_TOKEN` (for example from `openssl rand -hex 32`), then start the server:
 
 ```bash
-npm run dev
+./mvnw spring-boot:run
 ```
 
-It listens on `http://127.0.0.1:8787`. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example on a host or through a tunnel, and enter that address instead.
+It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example with `tailscale serve 8787` (reachable only from your own devices) or on a host, and enter that address instead.
 
 The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
 

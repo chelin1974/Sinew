@@ -1,0 +1,26 @@
+# Settings shared by every environment. Secrets and machine-specific values come from the
+# environment or a `.env` file next to the working directory (see .env.example).
+spring:
+  application:
+    name: sinew-api
+  config:
+    import: optional:file:.env[.properties]
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  # 127.0.0.1 keeps the server on this machine; put it behind HTTPS (for example `tailscale serve`) for a phone.
+  address: ${HOST:127.0.0.1}
+  port: ${PORT:8787}
+
+sinew:
+  api-token: ${SINEW_API_TOKEN:}
+  shared-data: ${SINEW_SHARED_DATA:}
+
+logging:
+  structured:
+    format:
+      console: logstash

@@ -1,0 +1,69 @@
+package com.chelin1974.sinew.web;
+
+import com.chelin1974.sinew.api.model.CheckIn;
+import com.chelin1974.sinew.api.model.CoachRequest;
+import com.chelin1974.sinew.api.model.CoachTurn;
+import com.chelin1974.sinew.api.model.PhotoReviewRequest;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+/**
+ * Rules in contract/openapi.yaml that a schema can't express, checked after Bean Validation.
+ * Messages name the field and the problem but never echo what was sent.
+ */
+public final class RequestChecks {
+
+    public static final int MAX_MESSAGE_LENGTH = 2000;
+    /** The largest JPEG accepted, decoded. Matches PhotoReviewRequest.maxPhotoBytes in SinewKit. */
+    public static final int MAX_PHOTO_BYTES = 1_500_000;
+
+    private RequestChecks() {
+    }
+
+    public static List<String> coach(CoachRequest request) {
+        var last = request.getMessages().getLast();
+        if (last.getRole() != CoachTurn.RoleEnum.USER) {
+            return List.of("messages: The last message must be from the user");
+        }
+        if (last.getText().isBlank()) {
+            return List.of("messages: The message is empty");
+        }
+        if (last.getText().length() > MAX_MESSAGE_LENGTH) {
+            return List.of("messages: Messages can be up to " + MAX_MESSAGE_LENGTH + " characters");
+        }
+        return List.of();
+    }
+
+    public static List<String> photos(PhotoReviewRequest request) {
+        var problems = new ArrayList<String>();
+        checkIn("current", request.getCurrent(), problems);
+        if (request.getEarlier() != null) {
+            checkIn("earlier", request.getEarlier(), problems);
+            if (!request.getEarlier().getTakenOn().isBefore(request.getCurrent().getTakenOn())) {
+                problems.add("earlier.taken_on: The earlier check-in must be before the current one");
+            }
+        }
+        if (new HashSet<>(request.getGoals()).size() != request.getGoals().size()) {
+            problems.add("goals: Duplicate goals");
+        }
+        return problems;
+    }
+
+    private static void checkIn(String name, CheckIn checkIn, List<String> problems) {
+        var photos = checkIn.getPhotos();
+        for (int i = 0; i < photos.size(); i++) {
+            var jpeg = photos.get(i).getJpeg();
+            var path = name + ".photos[" + i + "].jpeg: ";
+            if (jpeg.length > MAX_PHOTO_BYTES) {
+                problems.add(path + "Photo too large");
+            } else if (jpeg.length < 4 || (jpeg[0] & 0xff) != 0xff || (jpeg[1] & 0xff) != 0xd8 || (jpeg[2] & 0xff) != 0xff) {
+                // Every JPEG starts with FF D8 FF.
+                problems.add(path + "Expected a JPEG");
+            }
+        }
+        if (photos.stream().map(p -> p.getPose()).distinct().count() != photos.size()) {
+            problems.add(name + ".photos: Each pose at most once");
+        }
+    }
+}

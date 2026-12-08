@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import SinewAPI
 import SinewKit
 
 /// Sends a chat turn to the Sinew API.
@@ -30,54 +31,22 @@ enum CoachServiceError: Error, Equatable {
     }
 }
 
-/// Talks to the Sinew API over HTTPS. See contract/README.md.
+/// Talks to the Sinew API over HTTPS, through the client generated from contract/openapi.yaml.
 struct HTTPCoachClient: CoachService {
-    let baseURL: URL
-    let token: String
-    var session: URLSession = .shared
+    let client: SinewAPIClient
+
+    init(baseURL: URL, token: String) {
+        client = SinewAPIClient(serverURL: baseURL, token: token, timeout: 90)
+    }
 
     func send(_ request: CoachRequest) async throws -> CoachResponse {
-        let (status, data) = try await SinewAPI.post(
-            baseURL.appending(path: "v1/coach/messages"), body: request, token: token, timeout: 90, session: session
-        )
-        guard let status else { throw CoachServiceError.invalidResponse }
-        guard status == 200 else {
-            throw CoachServiceError.server(status: status, code: SinewAPI.errorCode(in: data))
-        }
         do {
-            return try JSONDecoder().decode(CoachResponse.self, from: data)
-        } catch {
+            return try await client.sendCoachMessage(request)
+        } catch SinewAPIError.server(let status, let code) {
+            throw CoachServiceError.server(status: status, code: code)
+        } catch SinewAPIError.invalidResponse {
             throw CoachServiceError.invalidResponse
         }
-    }
-}
-
-/// The parts of a Sinew API call that every endpoint shares.
-enum SinewAPI {
-    /// POSTs `body` as JSON with the bearer token. Returns the status (nil if the response
-    /// wasn't HTTP) and the body. Throws only for transport errors.
-    static func post(
-        _ url: URL,
-        body: some Encodable,
-        token: String,
-        timeout: TimeInterval,
-        session: URLSession
-    ) async throws -> (status: Int?, data: Data) {
-        var urlRequest = URLRequest(url: url)
-        urlRequest.httpMethod = "POST"
-        urlRequest.timeoutInterval = timeout
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
-        urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        urlRequest.httpBody = try JSONEncoder().encode(body)
-
-        let (data, response) = try await session.data(for: urlRequest)
-        return ((response as? HTTPURLResponse)?.statusCode, data)
-    }
-
-    /// The `error` code in an error response, if it has one.
-    static func errorCode(in data: Data) -> String? {
-        (try? JSONDecoder().decode(CoachErrorBody.self, from: data))?.error
     }
 }
 

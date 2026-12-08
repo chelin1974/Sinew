@@ -215,9 +215,3 @@ public enum CoachResponse: Codable, Sendable, Hashable {
         }
     }
 }
-
-/// The body of an error response.
-public struct CoachErrorBody: Codable, Sendable, Hashable {
-    public var error: String
-    public var message: String
-}

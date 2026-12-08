@@ -288,7 +288,7 @@ The AI's system prompt also tells it to escalate (suggest seeing a professional)
 
 ```
 ┌──────────────────────────┐        HTTPS (JWT)        ┌──────────────────────────────┐
-│ iOS app (SwiftUI)        │ ────────────────────────▶ │ Sinew API (TypeScript/Node)  │
+│ iOS app (SwiftUI)        │ ────────────────────────▶ │ Sinew API (Java/Spring Boot) │
 │ • SwiftData local store  │                           │ • Auth (Sign in with Apple)  │
 │ • Offline session logging│ ◀──────────────────────── │ • Red-flag gate              │
 │ • Camera + photo vault   │                           │ • Progression engine         │
@@ -315,7 +315,8 @@ The AI's system prompt also tells it to escalate (suggest seeing a professional)
 
 ### 6.2 Backend
 
-- **TypeScript on Node.js**, using the official Anthropic TypeScript SDK (`@anthropic-ai/sdk`).
+- **Java 25 and Spring Boot 4.2**, on virtual threads, using the official Anthropic Java SDK (`com.anthropic:anthropic-java`).
+- **Contract first**: the API is defined in `contract/openapi.yaml`. The backend's Spring interfaces and models and the app's API client are generated from it.
 - **Postgres** for user data, plans, logs and conditions. Photos sent for AI review are analysed in memory and never stored on the server, so no object storage is needed for them.
 - Modules:
   - `auth`: verifies Sign in with Apple tokens and issues session JWTs.
