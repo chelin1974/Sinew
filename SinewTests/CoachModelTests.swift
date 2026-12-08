@@ -311,6 +311,20 @@ struct CoachMemoryTests {
     }
 }
 
+@Suite("Coach reply text")
+struct CoachReplyTextTests {
+    @Test func rendersInlineMarkdownAndKeepsLineBreaks() {
+        let text = CoachReplyText.formatted("**Goals:** strength first\n- Knee: 2/10")
+        #expect(String(text.characters) == "Goals: strength first\n- Knee: 2/10")
+        let bold = text.runs.first { String(text[$0.range].characters) == "Goals:" }
+        #expect(bold?.inlinePresentationIntent == .stronglyEmphasized)
+    }
+
+    @Test func leavesPlainTextAlone() {
+        #expect(String(CoachReplyText.formatted("Rest up, 2 * 3 sets.").characters) == "Rest up, 2 * 3 sets.")
+    }
+}
+
 @Suite("Profile store")
 @MainActor
 struct ProfileStoreTests {
