@@ -168,7 +168,7 @@ private struct EntryView: View {
 
         case .coach(let text, let proposals, let memory):
             VStack(alignment: .leading, spacing: 8) {
-                Text(text)
+                Text(CoachReplyText.formatted(text))
                     .padding(10)
                     .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 14))
                 ForEach(Array(memory.enumerated()), id: \.offset) { _, outcome in
@@ -202,6 +202,15 @@ private struct EntryView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+enum CoachReplyText {
+    /// The coach's reply with its inline markdown (bold, italics, links) rendered. Line breaks
+    /// are kept, so short lists still read as lists. Falls back to the plain text.
+    static func formatted(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 
