@@ -38,6 +38,8 @@ xcodegen generate
 open Sinew.xcodeproj
 ```
 
+The first build asks you to trust the **OpenAPIGenerator** plugin: choose **Trust & Enable**. It's Apple's [swift-openapi-generator](https://github.com/apple/swift-openapi-generator), which generates the app's API client (the `SinewAPI` target in `Packages/SinewKit`) from `contract/openapi.yaml`.
+
 To run on a real iPhone, choose your team under **Signing & Capabilities** (or set `DEVELOPMENT_TEAM` in `project.yml`).
 
 ## Project layout
@@ -51,7 +53,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
 | `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), rest timer, today's steps and heart rate |
-| `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. |
+| `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
 | `backend` | The Sinew API (Java 25, Spring Boot 4.2): the coach chat and photo review endpoints, which call Claude. Its HTTP interfaces and models are generated from `contract/openapi.yaml`. |
 | `contract` | The API contract: `openapi.yaml`, the source of truth for both the app's API client and the backend's interfaces, plus example requests and responses and the red-flag and eating-risk test cases that the app's and the backend's tests share. |

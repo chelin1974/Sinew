@@ -60,6 +60,7 @@ jobs:
           xcodebuild build \
             -project Sinew.xcodeproj \
             -scheme SinewWatch \
+            -skipPackagePluginValidation \
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild-watch.log
@@ -78,6 +79,7 @@ jobs:
           xcodebuild test \
             -project Sinew.xcodeproj \
             -scheme Sinew \
+            -skipPackagePluginValidation \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log

@@ -31,6 +31,9 @@ targets:
       - path: Sinew
     dependencies:
       - package: SinewKit
+        product: SinewKit
+      - package: SinewKit
+        product: SinewAPI  # the API client generated from contract/openapi.yaml
       - sdk: HealthKit.framework
       - target: SinewWatch  # embedded in Sinew.app/Watch
     entitlements:

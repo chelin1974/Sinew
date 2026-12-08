@@ -1,0 +1,7 @@
+# Apple's swift-openapi-generator turns contract/openapi.yaml (linked here) into the API
+# client and its types at build time.
+generate:
+  - types
+  - client
+accessModifier: public
+namingStrategy: idiomatic

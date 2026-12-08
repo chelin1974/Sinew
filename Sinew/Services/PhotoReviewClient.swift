@@ -1,7 +1,8 @@
 import Foundation
+import SinewAPI
 import SinewKit
 
-/// Asks the Sinew API for AI notes on a check-in. See contract/README.md.
+/// Asks the Sinew API for AI notes on a check-in. See contract/openapi.yaml.
 protocol PhotoReviewService: Sendable {
     func review(_ request: PhotoReviewRequest) async throws -> PhotoReview
 }
@@ -29,23 +30,21 @@ enum PhotoReviewServiceError: Error, Equatable {
     }
 }
 
+/// Asks the Sinew API through the client generated from contract/openapi.yaml.
 struct HTTPPhotoReviewClient: PhotoReviewService {
-    let baseURL: URL
-    let token: String
-    var session: URLSession = .shared
+    let client: SinewAPIClient
+
+    init(baseURL: URL, token: String) {
+        // Vision requests take longer than chat, and the server may retry once.
+        client = SinewAPIClient(serverURL: baseURL, token: token, timeout: 240)
+    }
 
     func review(_ request: PhotoReviewRequest) async throws -> PhotoReview {
-        // Vision requests take longer than chat, and the server may retry once.
-        let (status, data) = try await SinewAPI.post(
-            baseURL.appending(path: "v1/photos/review"), body: request, token: token, timeout: 240, session: session
-        )
-        guard let status else { throw PhotoReviewServiceError.invalidResponse }
-        guard status == 200 else {
-            throw PhotoReviewServiceError.server(status: status, code: SinewAPI.errorCode(in: data))
-        }
         do {
-            return try JSONDecoder().decode(PhotoReview.self, from: data)
-        } catch {
+            return try await client.reviewPhotos(request)
+        } catch SinewAPIError.server(let status, let code) {
+            throw PhotoReviewServiceError.server(status: status, code: code)
+        } catch SinewAPIError.invalidResponse {
             throw PhotoReviewServiceError.invalidResponse
         }
     }

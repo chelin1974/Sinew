@@ -340,7 +340,7 @@ components:
         region:
           type: string
           nullable: true
-          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot, null]
+          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot]
         side:
           $ref: "#/components/schemas/BodySide"
         description:
@@ -520,7 +520,7 @@ components:
           type: string
           nullable: true
           description: Null for something whole-body, such as an illness.
-          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot, null]
+          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot]
         side:
           $ref: "#/components/schemas/BodySide"
         description:
@@ -565,11 +565,11 @@ components:
         status:
           type: string
           nullable: true
-          enum: [acute, recovering, resolved, null]
+          enum: [acute, recovering, resolved]
         clearance:
           type: string
           nullable: true
-          enum: [unknown, cleared, underCare, null]
+          enum: [unknown, cleared, underCare]
         aggravating_movements:
           type: array
           nullable: true
