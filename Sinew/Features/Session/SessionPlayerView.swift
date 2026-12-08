@@ -1,8 +1,10 @@
 import SwiftUI
 import SinewKit
 
-/// The session in progress: each exercise's sets with reps and weight to adjust, Completed to
-/// record a set, and the rest countdown to the next one. See docs/SPEC.md section 3.6.
+/// The session in progress. The user adjusts the current set's reps and weight, presses
+/// Complete, and rests; the countdown runs on the phone and the watch. A completed set is final,
+/// apart from undoing the last Complete. If a machine is taken, the user can choose another
+/// exercise to do next and come back later. See docs/SPEC.md section 3.6.
 struct SessionPlayerView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -14,24 +16,28 @@ struct SessionPlayerView: View {
         NavigationStack {
             Group {
                 if let session = model.sessions.active {
-                    List {
-                        Section {
-                            SessionProgress(session: session)
-                        }
-                        ForEach(session.exercises) { entry in
-                            ExerciseSection(entry: entry, swapping: $swapping)
-                        }
-                        Section {
-                            Button {
-                                isAddingExercise = true
-                            } label: {
-                                Label("Add exercise", systemImage: "plus")
+                    ScrollViewReader { proxy in
+                        List {
+                            Section {
+                                SessionProgress(session: session)
+                            }
+                            ForEach(session.exercises) { entry in
+                                ExerciseSection(entry: entry, isCurrent: entry.id == session.currentExercise?.id, swapping: $swapping)
+                                    .id(entry.id)
+                            }
+                            Section {
+                                Button {
+                                    isAddingExercise = true
+                                } label: {
+                                    Label("Add exercise", systemImage: "plus")
+                                }
                             }
                         }
-                    }
-                    .safeAreaInset(edge: .bottom) {
-                        if session.rest.isRunning {
-                            RestBar(session: session)
+                        .safeAreaInset(edge: .bottom) {
+                            SessionControls(session: session, finish: { isConfirmingFinish = true })
+                        }
+                        .onChange(of: session.currentExercise?.id) { _, id in
+                            if let id { withAnimation { proxy.scrollTo(id, anchor: .top) } }
                         }
                     }
                 } else {
@@ -75,7 +81,7 @@ struct SessionPlayerView: View {
     }
 }
 
-/// Sets done so far and the time since the session started.
+/// Sets done so far, calories from the watch, and the time since the session started.
 private struct SessionProgress: View {
     let session: WorkoutSession
 
@@ -84,6 +90,10 @@ private struct SessionProgress: View {
             HStack {
                 Label("\(session.setsCompleted) of \(session.totalSets) sets", systemImage: "checklist")
                 Spacer()
+                if let kcal = session.activeEnergyKcal {
+                    Label("\(Int(kcal.rounded())) kcal", systemImage: "flame")
+                    Spacer()
+                }
                 Label(WorkoutFormat.elapsed(context.date.timeIntervalSince(session.startedAt)), systemImage: "clock")
                     .monospacedDigit()
             }
@@ -97,30 +107,53 @@ private struct SessionProgress: View {
 private struct ExerciseSection: View {
     @Environment(AppModel.self) private var model
     let entry: WorkoutSession.ExerciseEntry
+    let isCurrent: Bool
     @Binding var swapping: WorkoutSession.ExerciseEntry?
 
     var body: some View {
         Section {
             ForEach(Array(entry.sets.enumerated()), id: \.element.id) { index, set in
-                SetRow(entry: entry, set: set, number: index + 1)
+                SetRow(entry: entry, set: set, number: index + 1, isCurrent: isCurrent && set.id == firstOpenSetID)
             }
-            Button {
-                model.sessions.update { $0.addSet(to: entry.id) }
-            } label: {
-                Label("Add set", systemImage: "plus.circle")
+            HStack {
+                Button {
+                    model.sessions.update { $0.addSet(to: entry.id) }
+                } label: {
+                    Label("Add set", systemImage: "plus.circle")
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+                if !isCurrent && !entry.isFinished {
+                    Button("Do this next") {
+                        Task { await model.doNext(entry.id) }
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
         } header: {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.exerciseName(entry.exerciseID))
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .textCase(nil)
+                    HStack(spacing: 6) {
+                        Text(model.exerciseName(entry.exerciseID))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if isCurrent {
+                            Text("Now")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.tint, in: .capsule)
+                                .foregroundStyle(.white)
+                        } else if entry.isFinished {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                                .accessibilityLabel("Done")
+                        }
+                    }
                     Text(model.equipmentText(entry.exerciseID))
-                        .textCase(nil)
                     Text(targetText)
-                        .textCase(nil)
                 }
+                .textCase(nil)
                 Spacer()
                 Menu {
                     Button {
@@ -134,6 +167,7 @@ private struct ExerciseSection: View {
                     } label: {
                         Label("Remove exercise", systemImage: "trash")
                     }
+                    .disabled(entry.hasStarted)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.title3)
@@ -143,109 +177,222 @@ private struct ExerciseSection: View {
         }
     }
 
+    private var firstOpenSetID: WorkoutSession.SetEntry.ID? {
+        entry.sets.first { !$0.isCompleted }?.id
+    }
+
     /// "8–12 reps · 1–3 in reserve · Rest 1:30"
     private var targetText: String {
         "\(entry.dose.reps) reps · \(entry.dose.effort.inReserveText) · Rest \(WorkoutFormat.elapsed(TimeInterval(entry.dose.restSeconds)))"
     }
 }
 
-/// One set: reps and weight to adjust, then Completed.
+/// One set. Completed sets are final and show what was recorded; the others have reps and
+/// weight to adjust before they're done.
 private struct SetRow: View {
     @Environment(AppModel.self) private var model
     let entry: WorkoutSession.ExerciseEntry
     let set: WorkoutSession.SetEntry
     let number: Int
+    /// The set Complete will record.
+    let isCurrent: Bool
     private let units = BodyUnits.current
     @State private var isEnteringWeight = false
     @State private var weightInput = ""
 
     var body: some View {
-        Group {
-            if set.isCompleted {
+        if set.isCompleted {
+            HStack {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .accessibilityHidden(true)
+                Text("Set \(number)")
+                    .font(.headline)
+                Spacer()
+                Text(recordedText)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Set \(number) done, \(recordedText)")
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .accessibilityHidden(true)
                     Text("Set \(number)")
                         .font(.headline)
-                    Spacer()
-                    Text(numbersText)
-                        .foregroundStyle(.secondary)
+                    if isCurrent {
+                        Text("Next")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tint)
+                    }
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Set \(number) completed, \(numbersText)")
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text("Set \(number)")
-                            .font(.headline)
-                        Spacer()
-                        Button {
-                            Task { await model.completeSet(set.id) }
-                        } label: {
-                            Label("Completed", systemImage: "checkmark")
+                HStack(spacing: 24) {
+                    ValueStepper(
+                        value: "\(set.reps)",
+                        unit: set.reps == 1 ? "rep" : "reps",
+                        decrease: { model.sessions.update { $0.changeReps(by: -1, for: set.id) } },
+                        increase: { model.sessions.update { $0.changeReps(by: 1, for: set.id) } }
+                    )
+                    ValueStepper(
+                        value: set.loadKg.map { units.inputText(units.displayWeight($0)) } ?? "—",
+                        unit: set.loadKg == nil && entry.increment == 0 ? "bodyweight" : units.weightUnit,
+                        decrease: { model.sessions.update { $0.changeLoad(by: -weightStep, for: set.id) } },
+                        increase: { model.sessions.update { $0.changeLoad(by: weightStep, for: set.id) } },
+                        edit: {
+                            weightInput = units.inputText(set.loadKg.map(units.displayWeight))
+                            isEnteringWeight = true
                         }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    HStack(spacing: 24) {
-                        ValueStepper(
-                            value: "\(set.reps)",
-                            unit: set.reps == 1 ? "rep" : "reps",
-                            decrease: { model.sessions.update { $0.changeReps(by: -1, for: set.id) } },
-                            increase: { model.sessions.update { $0.changeReps(by: 1, for: set.id) } }
-                        )
-                        ValueStepper(
-                            value: set.loadKg.map { units.inputText(units.displayWeight($0)) } ?? "—",
-                            unit: set.loadKg == nil && entry.increment == 0 ? "bodyweight" : units.weightUnit,
-                            decrease: { model.sessions.update { $0.changeLoad(by: -weightStep, for: set.id) } },
-                            increase: { model.sessions.update { $0.changeLoad(by: weightStep, for: set.id) } },
-                            edit: {
-                                weightInput = units.inputText(set.loadKg.map(units.displayWeight))
-                                isEnteringWeight = true
-                            }
-                        )
-                    }
+                    )
                 }
-                .padding(.vertical, 4)
             }
-        }
-        .alert("Weight for set \(number)", isPresented: $isEnteringWeight) {
-            TextField(units.weightUnit, text: $weightInput)
-                .keyboardType(.decimalPad)
-            Button("Save") {
-                let kg = units.parseWeight(weightInput)
-                model.sessions.update { $0.setLoad(kg, for: set.id) }
+            .padding(.vertical, 4)
+            .listRowBackground(isCurrent ? Color.accentColor.opacity(0.08) : nil)
+            .alert("Weight for set \(number)", isPresented: $isEnteringWeight) {
+                TextField(units.weightUnit, text: $weightInput)
+                    .keyboardType(.decimalPad)
+                Button("Save") {
+                    let kg = units.parseWeight(weightInput)
+                    model.sessions.update { $0.setLoad(kg, for: set.id) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(entry.increment > 0 ? "In \(units.weightUnit)." : "In \(units.weightUnit), for added weight. Leave empty for bodyweight.")
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(entry.increment > 0 ? "In \(units.weightUnit)." : "In \(units.weightUnit), for added weight. Leave empty for bodyweight.")
-        }
-        .swipeActions {
-            Button(role: .destructive) {
-                model.sessions.update { $0.removeSet(set.id) }
-            } label: {
-                Label("Remove set", systemImage: "trash")
-            }
-            if set.isCompleted {
-                Button {
-                    model.sessions.update { $0.reopen(set.id) }
+            .swipeActions {
+                Button(role: .destructive) {
+                    model.sessions.update { $0.removeSet(set.id) }
                 } label: {
-                    Label("Edit", systemImage: "pencil")
+                    Label("Remove set", systemImage: "trash")
                 }
-                .tint(.orange)
             }
         }
     }
 
-    private var numbersText: String {
-        let reps = set.reps == 1 ? "1 rep" : "\(set.reps) reps"
-        return set.loadKg.map { "\(reps) · \(units.weightText($0))" } ?? reps
+    /// "10 reps · 40 kg · 12 kcal"
+    private var recordedText: String {
+        var parts = [set.reps == 1 ? "1 rep" : "\(set.reps) reps"]
+        if let load = set.loadKg { parts.append(units.weightText(load)) }
+        if let kcal = set.activeEnergyKcal { parts.append("\(Int(kcal.rounded())) kcal") }
+        return parts.joined(separator: " · ")
     }
 
     /// The exercise's smallest jump in kg, or 5 lb for imperial units.
     private var weightStep: Double {
         guard units.metric else { return 5 / BodyUnits.poundsPerKilogram }
         return entry.increment > 0 ? entry.increment : 2.5
+    }
+}
+
+/// The bottom of the screen: the rest countdown, undo, what's next (and changing it), and the
+/// one Complete button.
+private struct SessionControls: View {
+    @Environment(AppModel.self) private var model
+    let session: WorkoutSession
+    let finish: () -> Void
+    private let units = BodyUnits.current
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if session.rest.isRunning {
+                RestPanel(session: session)
+                Divider()
+            }
+
+            if session.canUndo, let last = session.lastCompletedSet {
+                HStack {
+                    Label("\(model.exerciseName(last.exercise.exerciseID)) set done", systemImage: "checkmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer()
+                    Button("Undo") { Task { await model.undoLastComplete() } }
+                        .font(.footnote)
+                }
+            }
+
+            if let current = session.currentSet {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.exerciseName(current.exercise.exerciseID))
+                            .font(.headline)
+                            .lineLimit(1)
+                        Text(currentText(current))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !session.otherUnfinishedExercises.isEmpty {
+                        Menu {
+                            ForEach(session.otherUnfinishedExercises) { entry in
+                                Button(model.exerciseName(entry.exerciseID)) {
+                                    Task { await model.doNext(entry.id) }
+                                }
+                            }
+                        } label: {
+                            Label("Change", systemImage: "arrow.left.arrow.right")
+                        }
+                        .accessibilityHint("Do another exercise next, for example if this machine is taken")
+                    }
+                }
+                Button {
+                    Task { await model.completeCurrentSet() }
+                } label: {
+                    Text("Complete")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            } else {
+                Button(action: finish) {
+                    Text("All sets done: Finish")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+        }
+        .padding()
+        .background(.bar)
+    }
+
+    /// "Set 2 of 3 · 10 reps · 40 kg"
+    private func currentText(_ current: (exercise: WorkoutSession.ExerciseEntry, set: WorkoutSession.SetEntry)) -> String {
+        let number = (current.exercise.sets.firstIndex { $0.id == current.set.id } ?? 0) + 1
+        var parts = ["Set \(number) of \(current.exercise.sets.count)", "\(current.set.reps) reps"]
+        if let load = current.set.loadKg { parts.append(units.weightText(load)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The countdown to the next set, with a tap when it's over.
+private struct RestPanel: View {
+    @Environment(AppModel.self) private var model
+    let session: WorkoutSession
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let remaining = session.rest.remaining(at: context.date) ?? 0
+            VStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(remaining > 0 ? "Rest" : "Rest over")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text(WorkoutFormat.countdown(remaining))
+                        .font(.largeTitle.monospacedDigit().weight(.semibold))
+                        .contentTransition(.numericText(countsDown: true))
+                }
+                ProgressView(value: session.rest.progress(at: context.date) ?? 1)
+                HStack {
+                    Button("−15 s") { Task { await model.extendRest(by: -15) } }
+                    Button("+15 s") { Task { await model.extendRest(by: 15) } }
+                    Spacer()
+                    Button(remaining > 0 ? "Skip rest" : "Dismiss") { model.skipRest() }
+                }
+                .buttonStyle(.bordered)
+            }
+            .sensoryFeedback(.success, trigger: remaining == 0)
+        }
     }
 }
 
@@ -294,56 +441,6 @@ private struct ValueStepper: View {
             }
         }
         .frame(minWidth: 64)
-    }
-}
-
-/// The countdown to the next set, with a tap when it's over.
-private struct RestBar: View {
-    @Environment(AppModel.self) private var model
-    let session: WorkoutSession
-    private let units = BodyUnits.current
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let remaining = session.rest.remaining(at: context.date) ?? 0
-            VStack(spacing: 8) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(remaining > 0 ? "Rest" : "Rest over")
-                            .font(.subheadline.weight(.semibold))
-                        if let next = session.nextSet {
-                            Text(nextText(next))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer()
-                    Text(WorkoutFormat.countdown(remaining))
-                        .font(.largeTitle.monospacedDigit().weight(.semibold))
-                        .contentTransition(.numericText(countsDown: true))
-                }
-                ProgressView(value: session.rest.progress(at: context.date) ?? 1)
-                HStack {
-                    Button("−15 s") { Task { await model.extendRest(by: -15) } }
-                    Button("+15 s") { Task { await model.extendRest(by: 15) } }
-                    Spacer()
-                    Button(remaining > 0 ? "Skip" : "Done") { model.skipRest() }
-                        .buttonStyle(.borderedProminent)
-                }
-                .buttonStyle(.bordered)
-            }
-            .padding()
-            .background(.bar)
-            .sensoryFeedback(.success, trigger: remaining == 0)
-        }
-    }
-
-    /// "Next: Goblet squat, 10 reps · 40 kg"
-    private func nextText(_ next: (exercise: WorkoutSession.ExerciseEntry, set: WorkoutSession.SetEntry)) -> String {
-        var text = "Next: \(model.exerciseName(next.exercise.exerciseID)), \(next.set.reps) reps"
-        if let load = next.set.loadKg { text += " · \(units.weightText(load))" }
-        return text
     }
 }
 

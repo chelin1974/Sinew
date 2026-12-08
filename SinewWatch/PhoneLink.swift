@@ -17,6 +17,7 @@ final class PhoneLink: NSObject {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let connection: WCSession?
     @ObservationIgnored private var restAlert: Task<Void, Never>?
+    @ObservationIgnored private var lastReport: Date?
 
     private static let signedInKey = "signedInOnPhone"
 
@@ -48,6 +49,20 @@ final class PhoneLink: NSObject {
         self.session = session
         scheduleRestAlert()
     }
+
+    /// Sends the workout's active energy to the phone, which records each set's calories from it.
+    /// At most every few seconds while it changes; straight away when the workout ends.
+    func report(workoutStartedAt: Date?, activeEnergyKcal: Double, now: Date = .now) {
+        guard let connection, connection.activationState == .activated, connection.isReachable else { return }
+        let report = workoutStartedAt.map {
+            WatchWorkoutReport(workoutStartedAt: $0, activeEnergyKcal: activeEnergyKcal, reportedAt: now)
+        }
+        if report != nil, let lastReport, now.timeIntervalSince(lastReport) < Self.reportInterval { return }
+        lastReport = report == nil ? nil : now
+        connection.sendMessage([WatchWorkoutReport.messageKey: WatchWorkoutReport.messageValue(report)], replyHandler: nil)
+    }
+
+    private static let reportInterval: TimeInterval = 5
 
     /// A tap on the wrist when rest is over, while the watch app is open. When it isn't, the
     /// phone's "Rest over" notification reaches the watch instead.

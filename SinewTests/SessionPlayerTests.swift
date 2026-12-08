@@ -71,7 +71,7 @@ struct SessionPlayerTests {
         let first = try #require(session.exercises.first?.sets.first)
 
         model.sessions.update { $0.changeReps(by: 2, for: first.id) }
-        await model.completeSet(first.id)
+        await model.completeCurrentSet()
 
         let active = try #require(model.sessions.active)
         #expect(active.rest.isRunning)
@@ -95,8 +95,8 @@ struct SessionPlayerTests {
         let plan = try plannedExercises(model)
         await model.startSession(plan)
         let first = try #require(model.sessions.active?.exercises.first)
-        for set in first.sets {
-            await model.completeSet(set.id)
+        for _ in first.sets {
+            await model.completeCurrentSet()
         }
         model.finishSession()
 
@@ -124,6 +124,42 @@ struct SessionPlayerTests {
         #expect(model.sessions.active?.exercises.last?.exerciseID == extra.id)
     }
 
+    @Test func setsRecordCaloriesFromTheWatch() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let started = Date().addingTimeInterval(-600)
+        model.watchWorkout = WatchWorkoutReport(workoutStartedAt: started, activeEnergyKcal: 25, reportedAt: Date())
+        await model.completeCurrentSet()
+        model.watchWorkout = WatchWorkoutReport(workoutStartedAt: started, activeEnergyKcal: 40, reportedAt: Date())
+        await model.completeCurrentSet()
+
+        let sets = try #require(model.sessions.active?.exercises.first?.sets)
+        #expect(sets[0].activeEnergyKcal == 25)
+        #expect(sets[1].activeEnergyKcal == 15)
+
+        model.watchWorkout = nil
+        await model.completeCurrentSet()
+        #expect(model.sessions.active?.exercises.first?.sets[2].activeEnergyKcal == nil, "no watch, no calories")
+    }
+
+    @Test func theNextExerciseCanBeChangedAndCompleteUndone() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let session = try #require(model.sessions.active)
+        let other = session.exercises[2]
+
+        await model.doNext(other.id)
+        #expect(model.watchSnapshot()?.exerciseName == model.exerciseName(other.exerciseID), "the watch follows")
+        await model.completeCurrentSet()
+        #expect(model.sessions.active?.exercises[2].setsCompleted == 1)
+        #expect(notifications.scheduled[AppModel.restNotificationID] != nil)
+
+        await model.undoLastComplete()
+        #expect(model.sessions.active?.setsCompleted == 0)
+        #expect(model.sessions.active?.currentExercise?.id == other.id)
+        #expect(notifications.scheduled[AppModel.restNotificationID] == nil, "no rest after an undone set")
+    }
+
     @Test func aSessionInProgressSurvivesRelaunch() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("sessions-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -136,7 +172,7 @@ struct SessionPlayerTests {
             increment: 2, previous: []
         )
         store.start(WorkoutSession(day: CalendarDay(Date()), gymID: nil, startedAt: Date(), exercises: [entry]))
-        store.update { $0.complete(entry.sets[0].id, at: Date()) }
+        store.update { $0.completeCurrentSet(at: Date()) }
 
         let reopened = SessionStore(directory: directory)
         #expect(reopened.active?.setsCompleted == 1)

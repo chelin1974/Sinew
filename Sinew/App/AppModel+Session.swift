@@ -59,9 +59,23 @@ extension AppModel {
         ))
     }
 
-    /// Records a set with the reps and weight the user entered, and starts the rest countdown.
-    func completeSet(_ setID: WorkoutSession.SetEntry.ID, now: Date = Date()) async {
-        sessions.update { $0.complete(setID, at: now) }
+    /// Records the current set with the reps and weight the user entered, and the watch's
+    /// calories if it's tracking the workout, then starts the rest countdown. The set is final.
+    func completeCurrentSet(now: Date = Date()) async {
+        let report = watchWorkout
+        sessions.update { $0.completeCurrentSet(at: now, watch: report) }
+        await scheduleRestAlert()
+    }
+
+    /// Undoes the last Complete, for a mis-tap.
+    func undoLastComplete() async {
+        sessions.update { $0.undoLastComplete() }
+        await scheduleRestAlert()
+    }
+
+    /// Makes another exercise the next one, for example when a machine is taken.
+    func doNext(_ entryID: WorkoutSession.ExerciseEntry.ID) async {
+        sessions.update { $0.select(entryID) }
         await scheduleRestAlert()
     }
 
@@ -136,12 +150,14 @@ extension AppModel {
 
     /// What the watch shows: the current exercise, its sets done, the next set and the rest.
     func watchSnapshot(units: BodyUnits = .current) -> WatchSessionSnapshot? {
-        guard let session = sessions.active, let exercise = session.currentExercise else { return nil }
+        guard let session = sessions.active,
+              let exercise = session.currentExercise ?? session.lastCompletedSet?.exercise
+        else { return nil }
         func numbers(_ set: WorkoutSession.SetEntry) -> WatchSessionSnapshot.SetNumbers {
             .init(reps: set.reps, weight: set.loadKg.map(units.weightText))
         }
         let next = exercise.sets.first { !$0.isCompleted }
-        let last = session.lastCompletedSet.flatMap { $0.exercise.id == exercise.id || next == nil ? $0.set : nil }
+        let last = session.lastCompletedSet.map(\.set)
         return WatchSessionSnapshot(
             exerciseName: exerciseName(exercise.exerciseID),
             setsCompleted: exercise.setsCompleted,
@@ -175,7 +191,7 @@ extension AppModel {
 
     /// Schedules the "rest is over" alert for a locked phone (and the watch), or cancels it.
     private func scheduleRestAlert(units: BodyUnits = .current) async {
-        guard let session = sessions.active, let endsAt = session.rest.endsAt, let next = session.nextSet else {
+        guard let session = sessions.active, let endsAt = session.rest.endsAt, let next = session.currentSet else {
             notifications.cancel(identifier: Self.restNotificationID)
             return
         }
@@ -200,9 +216,11 @@ extension AppModel {
         if started, case .success(.training(let plan)) = model.todaysPlan() {
             model.beginSession(plan)
             if let first = model.sessions.active?.exercises.first?.sets.first {
+                let report = WatchWorkoutReport(workoutStartedAt: Date().addingTimeInterval(-300), activeEnergyKcal: 14, reportedAt: Date())
                 model.sessions.update {
                     $0.changeReps(by: 2, for: first.id)
-                    $0.complete(first.id, at: Date())
+                    $0.setLoad(60, for: first.id)
+                    $0.completeCurrentSet(at: Date(), watch: report)
                 }
             }
         }

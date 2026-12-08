@@ -152,19 +152,26 @@ struct SessionBuilderTests {
 @Suite("Workout session")
 struct WorkoutSessionTests {
     let dose = Dose(sets: 3, reps: RepRange(8, 12), effort: RIRTarget(1, 3), restSeconds: 90, loadKg: 40)
+    let workoutStart = monday.addingTimeInterval(-600)
 
     private func session(sets: Int = 3, previous: [LoggedSet] = []) -> WorkoutSession {
         var dose = dose
         dose.sets = sets
-        let planned = PlannedExercise(exerciseID: "goblet-squat", role: .main, dose: dose)
+        let squat = PlannedExercise(exerciseID: "goblet-squat", role: .main, dose: dose)
+        let row = PlannedExercise(exerciseID: "dumbbell-row", role: .main, dose: Dose(sets: 2, reps: RepRange(8, 12), effort: RIRTarget(1, 3), restSeconds: 60, loadKg: 20))
         let curl = PlannedExercise(exerciseID: "dumbbell-curl", role: .accessory, dose: Dose(sets: 1, reps: RepRange(10, 15), effort: RIRTarget(1, 3), restSeconds: 60, loadKg: 10))
         return WorkoutSession(
             day: CalendarDay(monday, calendar: utc), gymID: nil, startedAt: monday,
             exercises: [
-                WorkoutSession.entry(for: planned, increment: 2, previous: previous),
+                WorkoutSession.entry(for: squat, increment: 2, previous: previous),
+                WorkoutSession.entry(for: row, increment: 2, previous: []),
                 WorkoutSession.entry(for: curl, increment: 1, previous: []),
             ]
         )
+    }
+
+    private func report(_ kcal: Double, at date: Date = monday) -> WatchWorkoutReport {
+        WatchWorkoutReport(workoutStartedAt: workoutStart, activeEnergyKcal: kcal, reportedAt: date)
     }
 
     @Test func preFillsTheTargetAndLastTimesReps() {
@@ -176,6 +183,112 @@ struct WorkoutSessionTests {
         #expect(returning.exercises[0].sets.map(\.reps) == [11, 8, 8], "never below the range")
     }
 
+    @Test func completeRecordsTheCurrentSetAndStartsRest() throws {
+        var workout = session()
+        let first = try #require(workout.currentSet?.set)
+        workout.setReps(10, for: first.id)
+        workout.completeCurrentSet(at: monday)
+
+        #expect(workout.exercises[0].sets[0].isCompleted)
+        #expect(workout.exercises[0].sets[0].reps == 10)
+        #expect(workout.rest.remaining(at: monday.addingTimeInterval(30)) == 60)
+        #expect(workout.currentSet?.set.id == workout.exercises[0].sets[1].id)
+        #expect(workout.lastCompletedSet?.set.reps == 10)
+        #expect(workout.setsCompleted == 1)
+    }
+
+    @Test func completedSetsAreFinal() throws {
+        var workout = session()
+        let first = try #require(workout.currentSet?.set)
+        workout.completeCurrentSet(at: monday)
+
+        workout.setReps(12, for: first.id)
+        workout.changeLoad(by: 5, for: first.id)
+        workout.removeSet(first.id)
+        workout.remove(workout.exercises[0].id)
+        #expect(workout.exercises[0].sets[0].reps == first.reps)
+        #expect(workout.exercises[0].sets[0].loadKg == first.loadKg)
+        #expect(workout.exercises[0].sets.count == 3)
+        #expect(workout.exercises.count == 3)
+    }
+
+    @Test func onlyTheLastCompleteCanBeUndone() throws {
+        var workout = session()
+        workout.completeCurrentSet(at: monday, watch: report(20))
+        let second = try #require(workout.currentSet?.set)
+        workout.setReps(5, for: second.id)
+        workout.completeCurrentSet(at: monday.addingTimeInterval(120), watch: report(35, at: monday.addingTimeInterval(120)))
+        #expect(workout.exercises[0].sets[2].loadKg == 38, "missed reps lowered the last set")
+
+        workout.undoLastComplete()
+        #expect(!workout.exercises[0].sets[1].isCompleted)
+        #expect(workout.exercises[0].sets[1].activeEnergyKcal == nil)
+        #expect(workout.exercises[0].sets[2].loadKg == 40, "the weight it lowered is put back")
+        #expect(workout.currentSet?.set.id == second.id)
+        #expect(workout.rest.remaining(at: monday.addingTimeInterval(30)) == 60, "the rest from the first set is back")
+        #expect(!workout.canUndo)
+
+        workout.undoLastComplete()
+        #expect(workout.exercises[0].sets[0].isCompleted, "earlier sets can't be undone")
+
+        // Calories carry on from the first set's mark.
+        workout.completeCurrentSet(at: monday.addingTimeInterval(150), watch: report(40, at: monday.addingTimeInterval(150)))
+        #expect(workout.exercises[0].sets[1].activeEnergyKcal == 20)
+    }
+
+    @Test func recordsCaloriesFromTheWatch() {
+        var workout = session()
+        workout.completeCurrentSet(at: monday, watch: report(18))
+        workout.completeCurrentSet(at: monday.addingTimeInterval(150), watch: report(30.5, at: monday.addingTimeInterval(150)))
+        #expect(workout.exercises[0].sets[0].activeEnergyKcal == 18, "from the start of the watch workout")
+        #expect(workout.exercises[0].sets[1].activeEnergyKcal == 12.5)
+        #expect(workout.activeEnergyKcal == 30.5)
+
+        // An old report means the watch stopped tracking: no calories.
+        workout.completeCurrentSet(at: monday.addingTimeInterval(600), watch: report(40, at: monday.addingTimeInterval(150)))
+        #expect(workout.exercises[0].sets[2].activeEnergyKcal == nil)
+
+        let record = workout.record(at: monday)
+        #expect(record.exercises[0].sets.map(\.activeEnergyKcal) == [18, 12.5, nil])
+    }
+
+    @Test func theUserCanDoAnotherExerciseAndComeBack() throws {
+        var workout = session()
+        workout.completeCurrentSet(at: monday)
+        let squat = workout.exercises[0]
+        let row = workout.exercises[1]
+
+        // The rack is taken: do the rows first.
+        #expect(workout.otherUnfinishedExercises.map(\.id) == [row.id, workout.exercises[2].id])
+        workout.select(row.id)
+        #expect(workout.currentExercise?.id == row.id)
+        workout.completeCurrentSet(at: monday.addingTimeInterval(100))
+        #expect(workout.rest.remaining(at: monday.addingTimeInterval(100)) == 60, "the row's rest")
+        workout.completeCurrentSet(at: monday.addingTimeInterval(200))
+        #expect(workout.exercises[1].isFinished)
+
+        // Back to the squat, where the user left off.
+        #expect(workout.currentExercise?.id == squat.id)
+        #expect(workout.currentSet?.set.id == squat.sets[1].id)
+    }
+
+    @Test func finishedExercisesCantBeSelected() {
+        var workout = session(sets: 1)
+        workout.completeCurrentSet(at: monday)
+        workout.select(workout.exercises[0].id)
+        #expect(workout.currentExercise?.id == workout.exercises[1].id)
+    }
+
+    @Test func theLastSetDoesNotStartARest() {
+        var workout = session(sets: 1)
+        for minute in 0..<4 {
+            workout.completeCurrentSet(at: monday.addingTimeInterval(Double(minute) * 60))
+        }
+        #expect(workout.currentSet == nil)
+        #expect(workout.currentExercise == nil)
+        #expect(!workout.rest.isRunning)
+    }
+
     @Test func addsAndRemovesSets() throws {
         var workout = session()
         let squat = workout.exercises[0]
@@ -185,7 +298,6 @@ struct WorkoutSessionTests {
         #expect(workout.exercises[0].sets[3].reps == 10, "copies the last set")
         workout.removeSet(workout.exercises[0].sets[0].id)
         #expect(workout.exercises[0].sets.count == 3)
-        #expect(workout.totalSets == 4)
     }
 
     @Test func clampsRepsAndWeight() {
@@ -197,30 +309,22 @@ struct WorkoutSessionTests {
         #expect(workout.exercises[0].sets[0].loadKg == 42.5)
         workout.changeLoad(by: -100, for: set)
         #expect(workout.exercises[0].sets[0].loadKg == nil, "down to bodyweight")
-        workout.changeLoad(by: 2, for: set)
-        #expect(workout.exercises[0].sets[0].loadKg == 2)
     }
 
-    @Test func completingASetStartsTheExercisesRest() {
+    @Test func aWeightCarriesToTheLaterSetsThatHadTheSame() {
         var workout = session()
-        let first = workout.exercises[0].sets[0].id
-        workout.setReps(10, for: first)
-        workout.complete(first, at: monday)
-        #expect(workout.exercises[0].sets[0].isCompleted)
-        #expect(workout.rest.isRunning)
-        #expect(workout.rest.remaining(at: monday.addingTimeInterval(30)) == 60)
-        #expect(workout.nextSet?.set.id == workout.exercises[0].sets[1].id)
-        #expect(workout.lastCompletedSet?.set.reps == 10)
-        #expect(workout.setsCompleted == 1)
-    }
+        let sets = workout.exercises[0].sets
+        workout.setLoad(45, for: sets[2].id)
+        workout.setLoad(42.5, for: sets[0].id)
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [42.5, 42.5, 45], "a different later weight is kept")
 
-    @Test func theLastSetDoesNotStartARest() {
-        var workout = session(sets: 1)
-        workout.complete(workout.exercises[0].sets[0].id, at: monday)
-        #expect(workout.rest.isRunning)
-        workout.complete(workout.exercises[1].sets[0].id, at: monday.addingTimeInterval(120))
-        #expect(!workout.rest.isRunning)
-        #expect(workout.nextSet == nil)
+        var fresh = WorkoutSession(day: CalendarDay(monday, calendar: utc), gymID: nil, startedAt: monday, exercises: [
+            WorkoutSession.entry(for: PlannedExercise(exerciseID: "barbell-back-squat", role: .main,
+                                                      dose: Dose(sets: 3, reps: RepRange(6, 12), effort: RIRTarget(3, 4), restSeconds: 120)),
+                                 increment: 2.5, previous: []),
+        ])
+        fresh.setLoad(60, for: fresh.exercises[0].sets[0].id)
+        #expect(fresh.exercises[0].sets.map(\.loadKg) == [60, 60, 60], "a new exercise's weight is entered once")
     }
 
     @Test func missedRepsLowerTheRestOfTheExercisesSets() {
@@ -228,26 +332,18 @@ struct WorkoutSessionTests {
         let sets = workout.exercises[0].sets
         workout.setLoad(45, for: sets[2].id)
         workout.setReps(5, for: sets[0].id)
-        workout.complete(sets[0].id, at: monday)
+        workout.completeCurrentSet(at: monday)
         #expect(workout.exercises[0].sets[1].loadKg == 38)
         #expect(workout.exercises[0].sets[2].loadKg == 45, "a weight the user chose is kept")
     }
 
     @Test func restCanBeChangedAndSkipped() {
         var workout = session()
-        workout.complete(workout.exercises[0].sets[0].id, at: monday)
+        workout.completeCurrentSet(at: monday)
         workout.extendRest(by: 15)
         #expect(workout.rest.remaining(at: monday) == 105)
         workout.skipRest()
         #expect(!workout.rest.isRunning)
-    }
-
-    @Test func aCompletedSetCanBeReopened() {
-        var workout = session()
-        let first = workout.exercises[0].sets[0].id
-        workout.complete(first, at: monday)
-        workout.reopen(first)
-        #expect(workout.setsCompleted == 0)
     }
 
     @Test func onlyUnstartedExercisesCanBeSwapped() {
@@ -255,20 +351,20 @@ struct WorkoutSessionTests {
         let replacement = WorkoutSession.entry(
             for: PlannedExercise(exerciseID: "leg-press", role: .main, dose: dose), increment: 2.5, previous: []
         )
-        workout.complete(workout.exercises[0].sets[0].id, at: monday)
+        workout.completeCurrentSet(at: monday)
         workout.replace(workout.exercises[0].id, with: replacement)
         #expect(workout.exercises[0].exerciseID == "goblet-squat")
-        workout.replace(workout.exercises[1].id, with: replacement)
-        #expect(workout.exercises[1].exerciseID == "leg-press")
-        workout.remove(workout.exercises[1].id)
-        #expect(workout.exercises.count == 1)
+        workout.replace(workout.exercises[2].id, with: replacement)
+        #expect(workout.exercises[2].exerciseID == "leg-press")
+        workout.remove(workout.exercises[2].id)
+        #expect(workout.exercises.count == 2)
     }
 
     @Test func recordsCompletedSetsAndNextLoad() {
         var workout = session()
         for set in workout.exercises[0].sets {
             workout.setReps(12, for: set.id)
-            workout.complete(set.id, at: monday)
+            workout.completeCurrentSet(at: monday)
         }
         workout.finish(at: monday.addingTimeInterval(1800))
         let record = workout.record(at: monday)
@@ -288,9 +384,24 @@ struct WorkoutSessionTests {
 
     @Test func survivesBeingSaved() throws {
         var workout = session()
-        workout.complete(workout.exercises[0].sets[0].id, at: monday)
+        workout.completeCurrentSet(at: monday, watch: report(10))
+        workout.select(workout.exercises[2].id)
         let again = try JSONDecoder().decode(WorkoutSession.self, from: JSONEncoder().encode(workout))
         #expect(again == workout)
+        #expect(again.canUndo)
+        #expect(again.currentExercise?.id == workout.exercises[2].id)
+    }
+}
+
+@Suite("Watch workout report")
+struct WatchWorkoutReportTests {
+    @Test func travelsInAMessage() {
+        let report = WatchWorkoutReport(workoutStartedAt: monday, activeEnergyKcal: 42, reportedAt: monday.addingTimeInterval(60))
+        #expect(WatchWorkoutReport.report(in: [WatchWorkoutReport.messageKey: WatchWorkoutReport.messageValue(report)]) == .some(report))
+        #expect(WatchWorkoutReport.report(in: [WatchWorkoutReport.messageKey: WatchWorkoutReport.messageValue(nil)]) == .some(nil))
+        #expect(WatchWorkoutReport.report(in: [:]) == nil)
+        #expect(report.isCurrent(at: monday.addingTimeInterval(100)))
+        #expect(!report.isCurrent(at: monday.addingTimeInterval(200)))
     }
 }
 

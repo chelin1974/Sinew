@@ -90,11 +90,14 @@ public struct LoggedSet: Codable, Sendable, Hashable {
     public var reps: Int
     /// Reps in reserve as reported by the user, if they gave it.
     public var rir: Int?
+    /// Active energy burned for this set and the rest before it, from the watch. Nil without one.
+    public var activeEnergyKcal: Double?
 
-    public init(loadKg: Double, reps: Int, rir: Int? = nil) {
+    public init(loadKg: Double, reps: Int, rir: Int? = nil, activeEnergyKcal: Double? = nil) {
         self.loadKg = loadKg
         self.reps = reps
         self.rir = rir
+        self.activeEnergyKcal = activeEnergyKcal
     }
 
     /// Estimated one-rep max (Epley), counting reps in reserve as reps the user could have done.

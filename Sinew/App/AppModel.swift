@@ -20,6 +20,8 @@ final class AppModel {
     let coachNotes: CoachNotesStore
     /// The session in progress and finished sessions.
     let sessions: SessionStore
+    /// The watch's latest workout energy, while it tracks a workout. Sets record calories from it.
+    var watchWorkout: WatchWorkoutReport?
     @ObservationIgnored let reminders: CheckInReminders
     @ObservationIgnored let notifications: any NotificationScheduling
     /// Nil until a server is set up.

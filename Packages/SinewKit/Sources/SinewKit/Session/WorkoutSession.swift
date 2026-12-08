@@ -1,8 +1,11 @@
 import Foundation
 
-/// A session in progress: each exercise's sets with the reps and weight the user is aiming for,
-/// which they adjust and then mark completed. Completing a set starts the rest countdown.
-/// See docs/SPEC.md section 3.6.
+/// A session in progress. The user works through it one set at a time: they adjust the current
+/// set's reps and weight, press Complete, and rest. A completed set is final; only the last
+/// Complete can be undone, to catch a mis-tap. See docs/SPEC.md section 3.6.
+///
+/// The user can choose which exercise comes next, for when a machine is taken; once it's done,
+/// the session goes back to the first exercise that isn't finished.
 ///
 /// It's a plain value so the app can save it after every change and pick up where the user
 /// left off if the app is closed mid-session.
@@ -14,12 +17,15 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         /// Nil for bodyweight, or until the user picks a weight for a new exercise.
         public var loadKg: Double?
         public var completedAt: Date?
+        /// Active energy for this set and the rest before it, from the watch.
+        public var activeEnergyKcal: Double?
 
-        public init(id: UUID = UUID(), reps: Int, loadKg: Double?, completedAt: Date? = nil) {
+        public init(id: UUID = UUID(), reps: Int, loadKg: Double?, completedAt: Date? = nil, activeEnergyKcal: Double? = nil) {
             self.id = id
             self.reps = reps
             self.loadKg = loadKg
             self.completedAt = completedAt
+            self.activeEnergyKcal = activeEnergyKcal
         }
 
         public var isCompleted: Bool { completedAt != nil }
@@ -48,6 +54,26 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         public var setsCompleted: Int { sets.filter(\.isCompleted).count }
         public var isFinished: Bool { !sets.isEmpty && sets.allSatisfy(\.isCompleted) }
         public var hasStarted: Bool { sets.contains(where: \.isCompleted) }
+        public var activeEnergyKcal: Double? {
+            let values = sets.compactMap(\.activeEnergyKcal)
+            return values.isEmpty ? nil : values.reduce(0, +)
+        }
+    }
+
+    /// The watch's energy total at the last Complete, to work out the next set's calories.
+    struct EnergyMark: Codable, Sendable, Hashable {
+        var workoutStartedAt: Date
+        var activeEnergyKcal: Double
+    }
+
+    /// What the last Complete changed, so it can be undone exactly.
+    struct Undo: Codable, Sendable, Hashable {
+        var setID: SetEntry.ID
+        var selectedExerciseID: ExerciseEntry.ID?
+        var rest: RestTimer
+        var energyMark: EnergyMark?
+        /// Weights of later sets before the Complete lowered them.
+        var loads: [SetEntry.ID: Double?]
     }
 
     /// Reps a set can be set to.
@@ -60,6 +86,10 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     public private(set) var exercises: [ExerciseEntry]
     public private(set) var rest = RestTimer()
     public private(set) var finishedAt: Date?
+    /// The exercise the user chose to do next, if it isn't the next one in order.
+    private var selectedExerciseID: ExerciseEntry.ID?
+    private var energyMark: EnergyMark?
+    private var undo: Undo?
 
     public init(id: UUID = UUID(), day: CalendarDay, gymID: UUID?, startedAt: Date, exercises: [ExerciseEntry]) {
         self.id = id
@@ -88,12 +118,30 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     public var setsCompleted: Int { exercises.reduce(0) { $0 + $1.setsCompleted } }
     public var totalSets: Int { exercises.reduce(0) { $0 + $1.sets.count } }
 
-    /// The next set to do: the first one not completed.
-    public var nextSet: (exercise: ExerciseEntry, set: SetEntry)? {
-        for exercise in exercises {
-            if let set = exercise.sets.first(where: { !$0.isCompleted }) { return (exercise, set) }
+    public var activeEnergyKcal: Double? {
+        let values = exercises.compactMap(\.activeEnergyKcal)
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+
+    /// The exercise the user is on: the one they chose, or else the first that isn't finished.
+    /// Nil when every set is done.
+    public var currentExercise: ExerciseEntry? {
+        if let selectedExerciseID,
+           let selected = exercises.first(where: { $0.id == selectedExerciseID && !$0.isFinished }) {
+            return selected
         }
-        return nil
+        return exercises.first { !$0.isFinished }
+    }
+
+    /// The set Complete records: the current exercise's first set that isn't done.
+    public var currentSet: (exercise: ExerciseEntry, set: SetEntry)? {
+        guard let exercise = currentExercise, let set = exercise.sets.first(where: { !$0.isCompleted }) else { return nil }
+        return (exercise, set)
+    }
+
+    /// Exercises the user could switch to: those not finished, other than the current one.
+    public var otherUnfinishedExercises: [ExerciseEntry] {
+        exercises.filter { !$0.isFinished && $0.id != currentExercise?.id }
     }
 
     /// The most recently completed set.
@@ -104,12 +152,18 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
             .map { ($0.0, $0.1) }
     }
 
-    /// The exercise the user is on: the one with the next set, or the last one when all are done.
-    public var currentExercise: ExerciseEntry? {
-        nextSet?.exercise ?? exercises.last
+    /// Whether the last Complete can still be undone.
+    public var canUndo: Bool { undo != nil }
+
+    // MARK: Choosing what's next
+
+    /// Makes `exerciseID` the one to do next, for example when another machine is taken.
+    public mutating func select(_ exerciseID: ExerciseEntry.ID) {
+        guard exercises.contains(where: { $0.id == exerciseID && !$0.isFinished }) else { return }
+        selectedExerciseID = exerciseID
     }
 
-    // MARK: Changing sets
+    // MARK: Changing sets that aren't done yet
 
     public mutating func addSet(to exerciseID: ExerciseEntry.ID) {
         update(exerciseID) { exercise in
@@ -118,14 +172,15 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
+    /// Removes a set that isn't done. Completed sets are final.
     public mutating func removeSet(_ setID: SetEntry.ID) {
         for index in exercises.indices {
-            exercises[index].sets.removeAll { $0.id == setID }
+            exercises[index].sets.removeAll { $0.id == setID && !$0.isCompleted }
         }
     }
 
     public mutating func setReps(_ reps: Int, for setID: SetEntry.ID) {
-        updateSet(setID) { $0.reps = min(max(reps, Self.repsRange.lowerBound), Self.repsRange.upperBound) }
+        updateOpenSet(setID) { $0.reps = min(max(reps, Self.repsRange.lowerBound), Self.repsRange.upperBound) }
     }
 
     public mutating func changeReps(by delta: Int, for setID: SetEntry.ID) {
@@ -133,9 +188,20 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         setReps(set.reps + delta, for: setID)
     }
 
-    /// Sets the weight; nil means bodyweight. Never below 0.
+    /// Sets the weight; nil means bodyweight. Never below 0. Later sets of the same exercise
+    /// that had the same weight (or none yet) follow, so a weight is entered once per exercise.
     public mutating func setLoad(_ kg: Double?, for setID: SetEntry.ID) {
-        updateSet(setID) { $0.loadKg = kg.map { max(0, $0) } }
+        guard let (exerciseIndex, setIndex) = position(of: setID),
+              !exercises[exerciseIndex].sets[setIndex].isCompleted
+        else { return }
+        let old = exercises[exerciseIndex].sets[setIndex].loadKg
+        let new = kg.map { max(0, $0) }
+        for index in exercises[exerciseIndex].sets.indices where index >= setIndex {
+            let set = exercises[exerciseIndex].sets[index]
+            if index == setIndex || (!set.isCompleted && set.loadKg == old) {
+                exercises[exerciseIndex].sets[index].loadKg = new
+            }
+        }
     }
 
     /// Changes the weight by `deltaKg`, starting from 0 if none is set. Going to 0 or below
@@ -146,39 +212,63 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         setLoad(new > 0.001 ? (new * 1000).rounded() / 1000 : nil, for: setID)
     }
 
-    /// Records the set as done with its reps and weight, and starts the rest countdown with the
-    /// exercise's prescribed rest, unless it was the session's last set.
+    // MARK: Complete
+
+    /// Records the current set as done, with its reps, weight and, if the watch is tracking the
+    /// workout, the active energy since the last Complete. Then starts the exercise's rest,
+    /// unless every set is done.
     ///
     /// If the reps fell short of the range, the next sets of the same exercise come down by one
     /// increment, as long as the user hasn't already changed their weight. See docs/SPEC.md section 3.6.
-    public mutating func complete(_ setID: SetEntry.ID, at now: Date) {
-        guard let (exerciseIndex, setIndex) = position(of: setID),
-              !exercises[exerciseIndex].sets[setIndex].isCompleted
-        else { return }
-        exercises[exerciseIndex].sets[setIndex].completedAt = now
+    @discardableResult
+    public mutating func completeCurrentSet(at now: Date, watch report: WatchWorkoutReport? = nil) -> SetEntry.ID? {
+        guard let (exercise, set) = currentSet,
+              let exerciseIndex = exercises.firstIndex(where: { $0.id == exercise.id }),
+              let setIndex = exercise.sets.firstIndex(where: { $0.id == set.id })
+        else { return nil }
 
-        let exercise = exercises[exerciseIndex]
-        let done = exercise.sets[setIndex]
-        if let load = done.loadKg, exercise.increment > 0 {
-            let next = Progression.nextSetLoad(
-                after: LoggedSet(loadKg: load, reps: done.reps), dose: exercise.dose, increment: exercise.increment
-            )
+        var undo = Undo(setID: set.id, selectedExerciseID: selectedExerciseID, rest: rest, energyMark: energyMark, loads: [:])
+
+        exercises[exerciseIndex].sets[setIndex].completedAt = now
+        if let report, report.isCurrent(at: now) {
+            let since = energyMark?.workoutStartedAt == report.workoutStartedAt ? energyMark?.activeEnergyKcal ?? 0 : 0
+            exercises[exerciseIndex].sets[setIndex].activeEnergyKcal = max(0, report.activeEnergyKcal - since)
+            energyMark = EnergyMark(workoutStartedAt: report.workoutStartedAt, activeEnergyKcal: report.activeEnergyKcal)
+        }
+
+        if let load = set.loadKg, exercise.increment > 0 {
+            let next = Progression.nextSetLoad(after: LoggedSet(loadKg: load, reps: set.reps), dose: exercise.dose, increment: exercise.increment)
             for index in exercise.sets.indices where index > setIndex
-                && !exercise.sets[index].isCompleted && exercise.sets[index].loadKg == load {
+                && !exercise.sets[index].isCompleted && exercise.sets[index].loadKg == load && next != load {
+                undo.loads[exercise.sets[index].id] = load
                 exercises[exerciseIndex].sets[index].loadKg = next
             }
         }
 
-        if nextSet != nil {
+        // Once the chosen exercise is done, carry on from the first unfinished one in order.
+        if exercises[exerciseIndex].isFinished { selectedExerciseID = nil }
+
+        if currentSet != nil {
             rest.start(at: now, duration: TimeInterval(exercise.dose.restSeconds))
         } else {
             rest.stop()
         }
+        self.undo = undo
+        return set.id
     }
 
-    /// Undoes a completed set so it can be corrected.
-    public mutating func reopen(_ setID: SetEntry.ID) {
-        updateSet(setID) { $0.completedAt = nil }
+    /// Undoes the last Complete: the set is open again, with everything it changed put back.
+    public mutating func undoLastComplete() {
+        guard let undo, let (exerciseIndex, setIndex) = position(of: undo.setID) else { return }
+        exercises[exerciseIndex].sets[setIndex].completedAt = nil
+        exercises[exerciseIndex].sets[setIndex].activeEnergyKcal = nil
+        for (setID, load) in undo.loads {
+            if let (e, s) = position(of: setID) { exercises[e].sets[s].loadKg = load }
+        }
+        selectedExerciseID = undo.selectedExerciseID ?? exercises[exerciseIndex].id
+        rest = undo.rest
+        energyMark = undo.energyMark
+        self.undo = nil
     }
 
     // MARK: Rest
@@ -201,10 +291,12 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     public mutating func replace(_ exerciseID: ExerciseEntry.ID, with entry: ExerciseEntry) {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].hasStarted else { return }
         exercises[index] = entry
+        if selectedExerciseID == exerciseID { selectedExerciseID = entry.id }
     }
 
+    /// Removes an exercise the user hasn't started. Completed sets are final.
     public mutating func remove(_ exerciseID: ExerciseEntry.ID) {
-        exercises.removeAll { $0.id == exerciseID }
+        exercises.removeAll { $0.id == exerciseID && !$0.hasStarted }
     }
 
     // MARK: Finishing
@@ -212,6 +304,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     public mutating func finish(at now: Date) {
         finishedAt = now
         rest.stop()
+        undo = nil
     }
 
     /// What to keep in the history: each exercise's completed sets, and its load for next time.
@@ -219,7 +312,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         let exercises = exercises.map { exercise -> TrainingHistory.ExerciseRecord in
             let logged = exercise.sets
                 .filter(\.isCompleted)
-                .map { LoggedSet(loadKg: $0.loadKg ?? 0, reps: $0.reps) }
+                .map { LoggedSet(loadKg: $0.loadKg ?? 0, reps: $0.reps, activeEnergyKcal: $0.activeEnergyKcal) }
             let loaded = exercise.sets.contains { $0.isCompleted && $0.loadKg != nil }
             var nextLoad: Double?
             if loaded {
@@ -250,8 +343,11 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         position(of: setID).map { exercises[$0.0].sets[$0.1] }
     }
 
-    private mutating func updateSet(_ setID: SetEntry.ID, _ change: (inout SetEntry) -> Void) {
-        guard let (exerciseIndex, setIndex) = position(of: setID) else { return }
+    /// Changes a set that isn't completed. Completed sets are final.
+    private mutating func updateOpenSet(_ setID: SetEntry.ID, _ change: (inout SetEntry) -> Void) {
+        guard let (exerciseIndex, setIndex) = position(of: setID),
+              !exercises[exerciseIndex].sets[setIndex].isCompleted
+        else { return }
         change(&exercises[exerciseIndex].sets[setIndex])
     }
 

@@ -22,6 +22,8 @@ final class WorkoutManager: NSObject {
     private(set) var phase: Phase = .idle
     private(set) var heartRate: Double?
     private(set) var activeEnergyKcal: Double = 0
+    /// When the current workout started; nil when there isn't one.
+    private(set) var startedAt: Date?
     private(set) var rest = RestTimer()
     var restDuration: TimeInterval = RestTimer.defaultDuration
 
@@ -63,6 +65,7 @@ final class WorkoutManager: NSObject {
             self.builder = builder
 
             let startDate = Date()
+            startedAt = startDate
             session.startActivity(with: startDate)
             builder.beginCollection(withStart: startDate) { [weak self] _, error in
                 guard let error else { return }
@@ -90,6 +93,7 @@ final class WorkoutManager: NSObject {
         guard isFinishedOrFailed else { return }
         session = nil
         builder = nil
+        startedAt = nil
         phase = .idle
     }
 

@@ -11,6 +11,8 @@ final class WatchSync: NSObject {
     private let session: WCSession?
     private var signedIn: Bool?
     private var snapshot: WatchSessionSnapshot?
+    /// Called with the watch's workout energy while it tracks a workout, and nil when it ends.
+    var onWorkoutReport: ((WatchWorkoutReport?) -> Void)?
 
     override init() {
         session = WCSession.isSupported() ? .default : nil
@@ -53,5 +55,10 @@ extension WatchSync: WCSessionDelegate {
     /// The user switched to another watch: start talking to it.
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
         session.activate()
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let report = WatchWorkoutReport.report(in: message) else { return }
+        Task { @MainActor in self.onWorkoutReport?(report) }
     }
 }
