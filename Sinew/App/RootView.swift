@@ -58,4 +58,5 @@ private struct PrivacyCover: View {
 #Preview {
     RootView()
         .environment(AppModel.preview())
+        .environment(AccountModel(store: InMemoryAccountStore(userID: "preview")))
 }
