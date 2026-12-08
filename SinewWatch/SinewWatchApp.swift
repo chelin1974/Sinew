@@ -5,14 +5,14 @@ import SwiftUI
 struct SinewWatchApp: App {
     @State private var workout = WorkoutManager()
     @State private var today = WatchToday()
-    @State private var account = WatchAccount()
+    @State private var phone = PhoneLink()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environment(workout)
                 .environment(today)
-                .environment(account)
+                .environment(phone)
         }
     }
 }

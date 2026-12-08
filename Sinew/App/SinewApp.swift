@@ -27,6 +27,10 @@ struct SinewApp: App {
                     watchSync.update(signedIn: account.isSignedIn)
                 }
             }
+            // The watch shows the session in progress: exercise, sets done, reps, weight and rest.
+            .onChange(of: model.watchSnapshot(), initial: true) { _, snapshot in
+                watchSync.update(session: snapshot)
+            }
         }
     }
 }

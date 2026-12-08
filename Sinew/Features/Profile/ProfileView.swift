@@ -7,6 +7,7 @@ struct ProfileView: View {
     @Environment(AccountModel.self) private var account
     @State private var isAddingGym = false
     @State private var editingGym: Gym?
+    @State private var isEditingAboutYou = false
 
     var body: some View {
         NavigationStack {
@@ -17,6 +18,12 @@ struct ProfileView: View {
                     }
                     if let event = model.profileStore.profile.targetEvent {
                         LabeledContent("Training for", value: targetText(event: event))
+                    }
+                    Button {
+                        isEditingAboutYou = true
+                    } label: {
+                        LabeledContent("Age and experience", value: aboutYouText)
+                            .foregroundStyle(.primary)
                     }
                 } header: {
                     Text("Goals")
@@ -131,7 +138,17 @@ struct ProfileView: View {
             .sheet(item: $editingGym) { gym in
                 GymFormView(mode: .edit(gym))
             }
+            .sheet(isPresented: $isEditingAboutYou) {
+                AboutYouView()
+            }
         }
+    }
+
+    /// "42, 1–3 years", or "Not set".
+    private var aboutYouText: String {
+        let profile = model.profileStore.profile
+        guard let age = profile.age, let experience = profile.experience else { return "Not set" }
+        return "\(age), \(experience.title)"
     }
 
     private func targetText(event: String) -> String {

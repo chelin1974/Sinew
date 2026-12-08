@@ -75,6 +75,15 @@ cd backend && ./mvnw verify
 
 CI runs all three on every pull request.
 
+## Today's session
+
+The Today tab plans a session from the gym you're at (spec sections 3.5 and 3.6). The first time, it asks your age and training experience; you can change them in Profile.
+
+- **Planning**: two full-body sessions alternate (squat, horizontal push and pull; then hinge, vertical push and pull), each with accessories and core work. Every exercise is one your gym can do, no harder than your experience, and safe for your conditions; movements you've said aggravate a condition are left out, and a rehab exercise is added for each one. Today's change from the coach is respected: a time limit trims accessories, then sets; a lighter day cuts volume; a rest day has no session.
+- **Doses**: sets, rep range, effort and rest come from the engine (section 4). The first sessions of an exercise are for finding a weight; after that, the weight progresses from what you logged.
+- **During the session**: each set shows its reps and weight, pre-filled from the plan and last time. Adjust them with the − and + buttons (or tap the weight to type it), then press **Completed**. That records the set and starts the rest countdown, on the phone and the watch. You can add or remove sets, swap an exercise for another your gym can do, add or remove exercises, and add or skip rest time. A session in progress is saved after every change.
+- **Apple Watch**: shows the current exercise, how many of its sets are done, the reps and weight of the last and next set, and the rest countdown, with a tap on the wrist when rest is over. When the phone is locked, its "Rest over" notification reaches the watch instead.
+
 ## Coach chat
 
 The Coach tab is a chat with an AI coach (spec section 3.2). You can tell it about an injury or illness, a broken machine, a short day or a new goal, and ask it about your training. It replies and proposes typed changes, which you confirm or decline one by one. Nothing is saved until you confirm.

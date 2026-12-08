@@ -3,14 +3,16 @@ import SwiftUI
 
 struct WatchRootView: View {
     @Environment(WorkoutManager.self) private var workout
-    @Environment(WatchAccount.self) private var account
+    @Environment(PhoneLink.self) private var phone
 
     var body: some View {
         NavigationStack {
             switch workout.phase {
             // A workout that's under way carries on even if the phone signs out.
-            case .idle where !account.isSignedIn:
+            case .idle where !phone.isSignedIn:
                 SignInOnPhoneView()
+            case .idle where phone.session != nil:
+                PhoneSessionView(showsTrackButton: true)
             case .idle, .starting:
                 WatchHomeView()
             case .running, .paused, .ending:
@@ -88,18 +90,102 @@ struct WatchHomeView: View {
     }
 }
 
-/// Swipe between live numbers, the rest timer and the controls.
+/// Swipe between live numbers, the rest timer and the controls. When a session is running on
+/// the iPhone, its sets and rest come first.
 struct WorkoutPagesView: View {
-    @State private var page = 0
+    @Environment(PhoneLink.self) private var phone
+    @State private var page = 1
 
     var body: some View {
         TabView(selection: $page) {
             WorkoutControlsView().tag(0)
-            LiveMetricsView().tag(1)
-            RestTimerView().tag(2)
+            if phone.session != nil {
+                PhoneSessionView(showsTrackButton: false).tag(1)
+                LiveMetricsView().tag(2)
+            } else {
+                LiveMetricsView().tag(1)
+                RestTimerView().tag(2)
+            }
         }
         .tabViewStyle(.verticalPage)
-        .onAppear { page = 1 }
+    }
+}
+
+/// The session running on the iPhone: the exercise, how many of its sets are done, the reps
+/// and weight for the next set, and the countdown to it.
+struct PhoneSessionView: View {
+    @Environment(PhoneLink.self) private var phone
+    @Environment(WorkoutManager.self) private var workout
+    /// Offers to track the session as a workout, for heart rate and the Activity rings.
+    let showsTrackButton: Bool
+
+    var body: some View {
+        if let session = phone.session {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(session.exerciseName)
+                            .font(.headline)
+                            .lineLimit(2)
+                        Text("\(session.setsCompleted) of \(session.setsTotal) sets done")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+
+                        if let remaining = session.restRemaining(at: context.date), remaining > 0 {
+                            restRing(session, remaining: remaining, at: context.date)
+                        } else if let next = session.next {
+                            Text(next.text)
+                                .font(.system(.title3, design: .rounded).monospacedDigit().weight(.semibold))
+                                .foregroundStyle(.green)
+                                .padding(.vertical, 4)
+                        }
+
+                        if let last = session.last {
+                            Label("Last: \(last.text)", systemImage: "checkmark.circle.fill")
+                                .font(.footnote)
+                        }
+                        if session.restRemaining(at: context.date).map({ $0 > 0 }) == true, let next = session.next {
+                            Label("Next: \(next.text)", systemImage: "arrow.forward.circle")
+                                .font(.footnote)
+                        }
+
+                        if showsTrackButton {
+                            Button {
+                                Task { await workout.start() }
+                            } label: {
+                                Label("Track workout", systemImage: "heart.fill")
+                            }
+                            .disabled(workout.phase == .starting)
+                            .padding(.top, 6)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .navigationTitle("Session")
+        }
+    }
+
+    private func restRing(_ session: WatchSessionSnapshot, remaining: TimeInterval, at now: Date) -> some View {
+        ZStack {
+            Circle()
+                .stroke(.green.opacity(0.25), lineWidth: 6)
+            Circle()
+                .trim(from: 0, to: 1 - (session.restProgress(at: now) ?? 0))
+                .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("Rest")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(WorkoutFormat.countdown(remaining))
+                    .font(.system(.title2, design: .rounded).monospacedDigit().weight(.semibold))
+            }
+        }
+        .frame(width: 84, height: 84)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Rest, \(WorkoutFormat.countdown(remaining)) left")
     }
 }
 
@@ -247,4 +333,16 @@ struct WorkoutFailedView: View {
         }
         .navigationTitle("Workout")
     }
+}
+
+#Preview("Phone session, resting") {
+    NavigationStack {
+        PhoneSessionView(showsTrackButton: true)
+    }
+    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
+        exerciseName: "Goblet squat", setsCompleted: 1, setsTotal: 3,
+        next: .init(reps: 10, weight: "24 kg"), last: .init(reps: 10, weight: "24 kg"),
+        restEndsAt: Date().addingTimeInterval(72), restDuration: 90
+    )))
+    .environment(WorkoutManager())
 }

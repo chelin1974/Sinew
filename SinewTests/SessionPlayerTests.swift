@@ -1,0 +1,149 @@
+import Foundation
+import Testing
+@testable import Sinew
+import SinewKit
+
+/// Records notifications instead of scheduling them.
+private final class RecordingNotifications: NotificationScheduling, @unchecked Sendable {
+    var scheduled: [String: (body: String, at: DateComponents)] = [:]
+    var permissionRequests = 0
+
+    func requestAuthorization() async -> Bool {
+        permissionRequests += 1
+        return true
+    }
+
+    func schedule(identifier: String, title: String, body: String, at components: DateComponents) async -> Bool {
+        scheduled[identifier] = (body, components)
+        return true
+    }
+
+    func cancel(identifier: String) {
+        scheduled[identifier] = nil
+    }
+}
+
+@Suite("Session player")
+@MainActor
+struct SessionPlayerTests {
+    private let notifications = RecordingNotifications()
+
+    private func commercialGym() throws -> Gym {
+        let library = try ExerciseLibrary.bundled()
+        let items = try #require(library.preset("commercial-gym")).equipment
+        return Gym(name: "Main gym", equipment: Dictionary(uniqueKeysWithValues: items.map { ($0, .available) }))
+    }
+
+    private func model(sessions: SessionStore = SessionStore(directory: nil), withProfile: Bool = true) throws -> AppModel {
+        let gym = try commercialGym()
+        let model = AppModel.preview(gyms: [gym], notifications: notifications, sessions: sessions)
+        model.selectGym(gym.id)
+        if withProfile { model.setAgeAndExperience(age: 40, experience: .intermediate) }
+        return model
+    }
+
+    private func plannedExercises(_ model: AppModel) throws -> [PlannedExercise] {
+        guard case .success(.training(let exercises)) = model.todaysPlan() else {
+            Issue.record("Expected a training plan")
+            return []
+        }
+        return exercises
+    }
+
+    @Test func asksForAgeAndExperienceBeforePlanning() throws {
+        let model = try model(withProfile: false)
+        #expect(model.todaysPlan() == .failure(.needsProfile))
+        model.setAgeAndExperience(age: 40, experience: .intermediate)
+        #expect(try plannedExercises(model).count == 6)
+    }
+
+    @Test func needsAGym() {
+        let model = AppModel.preview(notifications: notifications)
+        model.setAgeAndExperience(age: 40, experience: .beginner)
+        #expect(model.todaysPlan() == .failure(.needsGym))
+    }
+
+    @Test func completingASetStartsRestOnPhoneAndWatch() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        #expect(notifications.permissionRequests == 1)
+        let session = try #require(model.sessions.active)
+        let first = try #require(session.exercises.first?.sets.first)
+
+        model.sessions.update { $0.changeReps(by: 2, for: first.id) }
+        await model.completeSet(first.id)
+
+        let active = try #require(model.sessions.active)
+        #expect(active.rest.isRunning)
+        let alert = try #require(notifications.scheduled[AppModel.restNotificationID])
+        #expect(alert.body.hasPrefix("Next: \(model.exerciseName(active.exercises[0].exerciseID))"))
+
+        let snapshot = try #require(model.watchSnapshot(units: BodyUnits(metric: true)))
+        #expect(snapshot.exerciseName == model.exerciseName(active.exercises[0].exerciseID))
+        #expect(snapshot.setsCompleted == 1)
+        #expect(snapshot.setsTotal == active.exercises[0].sets.count)
+        #expect(snapshot.last?.reps == first.reps + 2)
+        #expect(snapshot.restEndsAt == active.rest.endsAt)
+
+        model.skipRest()
+        #expect(notifications.scheduled[AppModel.restNotificationID] == nil)
+        #expect(model.watchSnapshot()?.restEndsAt == nil)
+    }
+
+    @Test func finishingKeepsTheSessionAndPlansTheNextOne() async throws {
+        let model = try model()
+        let plan = try plannedExercises(model)
+        await model.startSession(plan)
+        let first = try #require(model.sessions.active?.exercises.first)
+        for set in first.sets {
+            await model.completeSet(set.id)
+        }
+        model.finishSession()
+
+        #expect(model.sessions.active == nil)
+        #expect(model.watchSnapshot() == nil, "the watch stops showing it")
+        #expect(model.sessions.history.completedSessions == 1)
+        #expect(model.sessions.trained(on: model.today))
+        let next = try plannedExercises(model)
+        #expect(next.first?.exerciseID != plan.first?.exerciseID, "the other session comes next")
+    }
+
+    @Test func exercisesCanBeSwappedAndAdded() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let entry = try #require(model.sessions.active?.exercises.first)
+
+        let alternative = try #require(model.alternatives(to: entry).first)
+        model.swap(entry.id, for: alternative)
+        #expect(model.sessions.active?.exercises.first?.exerciseID == alternative.id)
+
+        let count = model.sessions.active?.exercises.count ?? 0
+        let extra = try #require(model.addableExercises().first)
+        model.add(extra)
+        #expect(model.sessions.active?.exercises.count == count + 1)
+        #expect(model.sessions.active?.exercises.last?.exerciseID == extra.id)
+    }
+
+    @Test func aSessionInProgressSurvivesRelaunch() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("sessions-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = SessionStore(directory: directory)
+        let entry = WorkoutSession.entry(
+            for: PlannedExercise(exerciseID: "goblet-squat", role: .main,
+                                 dose: Dose(sets: 2, reps: RepRange(8, 12), effort: RIRTarget(1, 3), restSeconds: 90, loadKg: 20)),
+            increment: 2, previous: []
+        )
+        store.start(WorkoutSession(day: CalendarDay(Date()), gymID: nil, startedAt: Date(), exercises: [entry]))
+        store.update { $0.complete(entry.sets[0].id, at: Date()) }
+
+        let reopened = SessionStore(directory: directory)
+        #expect(reopened.active?.setsCompleted == 1)
+
+        reopened.finish(at: Date())
+        let again = SessionStore(directory: directory)
+        #expect(again.active == nil)
+        #expect(again.history.completedSessions == 1)
+    }
+}

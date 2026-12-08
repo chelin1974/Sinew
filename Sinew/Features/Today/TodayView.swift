@@ -1,7 +1,7 @@
 import SwiftUI
 import SinewKit
 
-/// Today's session: where you're training, then the readiness check and session player.
+/// Today: where you're training, today's session, and activity from Apple Health.
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -30,15 +30,9 @@ struct TodayView: View {
                     }
                 }
 
-                HealthTodaySection()
+                TodaySessionSection()
 
-                Section {
-                    ContentUnavailableView(
-                        "No session yet",
-                        systemImage: "figure.strengthtraining.traditional",
-                        description: Text("Finish setting up your profile and Sinew will build your first session.")
-                    )
-                }
+                HealthTodaySection()
             }
             .navigationTitle("Today")
             .sheet(isPresented: $isAddingGym) {

@@ -18,7 +18,10 @@ final class AppModel {
     let health: HealthModel
     /// What the coach remembers about the user.
     let coachNotes: CoachNotesStore
+    /// The session in progress and finished sessions.
+    let sessions: SessionStore
     @ObservationIgnored let reminders: CheckInReminders
+    @ObservationIgnored let notifications: any NotificationScheduling
     /// Nil until a server is set up.
     private(set) var photoReviewService: (any PhotoReviewService)?
 
@@ -29,7 +32,7 @@ final class AppModel {
     private(set) var isDetectingGym = false
 
     @ObservationIgnored private let matcher = GymMatcher()
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let calendar: Calendar
 
     init(
         library: ExerciseLibrary?,
@@ -45,6 +48,7 @@ final class AppModel {
         healthDefaults: UserDefaults = .standard,
         coachNotes: CoachNotesStore = CoachNotesStore(fileURL: nil),
         coachConversationURL: URL? = nil,
+        sessions: SessionStore = SessionStore(directory: nil),
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -56,6 +60,8 @@ final class AppModel {
         self.photoReviewService = photoReviewService
         health = HealthModel(source: healthSource, defaults: healthDefaults, calendar: calendar)
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
+        self.notifications = notifications
+        self.sessions = sessions
         self.coachNotes = coachNotes
         coach = CoachModel(service: coachService, gate: redFlagGate, conversationURL: coachConversationURL)
         coach.host = self
@@ -76,7 +82,8 @@ final class AppModel {
             photoReviewService: server?.photoReviewClient,
             healthSource: HealthKitSource(),
             coachNotes: CoachNotesStore(fileURL: CoachNotesStore.defaultFileURL()),
-            coachConversationURL: CoachModel.defaultConversationURL()
+            coachConversationURL: CoachModel.defaultConversationURL(),
+            sessions: SessionStore(directory: SessionStore.defaultDirectory())
         )
     }
 
@@ -87,6 +94,7 @@ final class AppModel {
         notifications: (any NotificationScheduling)? = nil,
         photoReviewService: (any PhotoReviewService)? = nil,
         healthSource: (any HealthDataSource)? = nil,
+        sessions: SessionStore? = nil,
         calendar: Calendar = .current
     ) -> AppModel {
         let store = GymStore(fileURL: nil)
@@ -104,6 +112,7 @@ final class AppModel {
             healthSource: healthSource,
             // Previews and tests never touch the real settings.
             healthDefaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!,
+            sessions: sessions ?? SessionStore(directory: nil),
             calendar: calendar
         )
     }
