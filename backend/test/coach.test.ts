@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { Coach, EMPTY_REPLY, PROPOSALS_ONLY_REPLY, REFUSAL_REPLY } from "../src/coach/coach.js";
+import { Coach, EMPTY_REPLY, MEMORY_ONLY_REPLY, PROPOSALS_ONLY_REPLY, REFUSAL_REPLY } from "../src/coach/coach.js";
 import { buildMessages, SYSTEM_PROMPT } from "../src/coach/prompt.js";
 import { coachRequest, type CoachRequest } from "../src/coach/schema.js";
 import { RedFlagGate } from "../src/redFlags.js";
@@ -52,6 +52,7 @@ describe("coach turn", () => {
       status: "ok",
       reply: "Sorry about the shoulder. I'll add it to your profile.",
       proposals: [{ id: "toolu_a", action: { type: "add_condition", ...shoulder } }],
+      memory: [],
     });
   });
 
@@ -88,7 +89,7 @@ describe("coach turn", () => {
       ]),
     );
     const response = await coachWith(fake, warnings).respond(example);
-    expect(response).toEqual({ status: "ok", reply: "Done.", proposals: [] });
+    expect(response).toEqual({ status: "ok", reply: "Done.", proposals: [], memory: [] });
     expect(warnings).toEqual([
       { event: "coach.proposal_rejected", tool: "update_condition", reason: "unknown_condition" },
       { event: "coach.proposal_rejected", tool: "add_condition", reason: "invalid_input:severity" },
@@ -117,7 +118,7 @@ describe("coach turn", () => {
 
   it("handles an empty answer", async () => {
     const response = await coachWith(new FakeMessages(message([]))).respond(example);
-    expect(response).toEqual({ status: "ok", reply: EMPTY_REPLY, proposals: [] });
+    expect(response).toEqual({ status: "ok", reply: EMPTY_REPLY, proposals: [], memory: [] });
   });
 
   it("handles a refusal without passing on partial output", async () => {
@@ -130,7 +131,7 @@ describe("coach turn", () => {
         "refusal",
       ),
     );
-    expect(await coachWith(fake).respond(example)).toEqual({ status: "ok", reply: REFUSAL_REPLY, proposals: [] });
+    expect(await coachWith(fake).respond(example)).toEqual({ status: "ok", reply: REFUSAL_REPLY, proposals: [], memory: [] });
   });
 
   it("passes API errors on to the caller", async () => {
@@ -203,5 +204,123 @@ describe("building messages", () => {
       example.context,
     );
     expect(messages.map((m) => m.role)).toEqual(["user", "user"]);
+  });
+});
+
+describe("coach notes", () => {
+  const BURPEES = "2A3B4C5D-6E7F-4801-92A3-B4C5D6E7F809";
+
+  it("returns saved and forgotten notes alongside proposals", async () => {
+    const fake = new FakeMessages(
+      message(
+        [
+          { type: "text", text: "Noted, I'll keep your sessions short and burpees are back in." },
+          { type: "tool_use", id: "toolu_a", name: "save_note", input: { text: " Has about 40 minutes on weekdays " } },
+          { type: "tool_use", id: "toolu_b", name: "forget_note", input: { note_id: BURPEES.toLowerCase() } },
+          { type: "tool_use", id: "toolu_c", name: "add_condition", input: shoulder },
+        ],
+        "tool_use",
+      ),
+    );
+    const response = await coachWith(fake).respond(example);
+    expect(response).toMatchObject({
+      status: "ok",
+      proposals: [{ id: "toolu_c" }],
+      memory: [
+        { type: "save_note", text: "Has about 40 minutes on weekdays" },
+        { type: "forget_note", note_id: BURPEES },
+      ],
+    });
+  });
+
+  it("drops repeated, unknown and invalid notes, and logs why without the note", async () => {
+    const warnings: Record<string, unknown>[] = [];
+    const fake = new FakeMessages(
+      message(
+        [
+          { type: "text", text: "Ok." },
+          { type: "tool_use", id: "a", name: "save_note", input: { text: "dislikes BURPEES" } },
+          { type: "tool_use", id: "b", name: "forget_note", input: { note_id: "11111111-2222-4333-8444-555555555555" } },
+          { type: "tool_use", id: "c", name: "save_note", input: { text: "x".repeat(201) } },
+          { type: "tool_use", id: "d", name: "save_note", input: { text: "Likes rowing" } },
+          { type: "tool_use", id: "e", name: "save_note", input: { text: "likes rowing" } },
+        ],
+        "tool_use",
+      ),
+    );
+    const response = await coachWith(fake, warnings).respond(example);
+    expect(response).toMatchObject({ memory: [{ type: "save_note", text: "Likes rowing" }] });
+    expect(warnings.map((w) => w.reason)).toEqual(["duplicate_note", "unknown_note", "invalid_input:text"]);
+    expect(JSON.stringify(warnings)).not.toContain("BURPEES");
+  });
+
+  it("caps the changes in one reply", async () => {
+    const saves = Array.from({ length: 7 }, (_, i) => ({
+      type: "tool_use" as const,
+      id: `t${i}`,
+      name: "save_note",
+      input: { text: `Fact ${i}` },
+    }));
+    const fake = new FakeMessages(message([{ type: "text", text: "Ok." }, ...saves], "tool_use"));
+    const response = await coachWith(fake).respond(example);
+    expect(response.status === "ok" && response.memory).toHaveLength(5);
+  });
+
+  it("writes a reply when Claude only saves a note", async () => {
+    const fake = new FakeMessages(
+      message([{ type: "tool_use", id: "a", name: "save_note", input: { text: "Likes rowing" } }], "tool_use"),
+    );
+    expect(await coachWith(fake).respond(example)).toMatchObject({ reply: MEMORY_ONLY_REPLY });
+  });
+
+  it("offers the note and reply tools after the action tools", async () => {
+    const fake = new FakeMessages(message([{ type: "text", text: "Hi" }]));
+    await coachWith(fake).respond(example);
+    expect(fake.requests[0]?.tools?.map((tool) => ("name" in tool ? tool.name : "")).slice(-3)).toEqual([
+      "save_note",
+      "forget_note",
+      "reply_to_user",
+    ]);
+  });
+
+  it("sends the notes in the user's state", () => {
+    const messages = buildMessages(example.messages, example.context);
+    const last = messages.at(-1)?.content as Anthropic.TextBlockParam[];
+    expect(last[0]?.text).toContain("Dislikes burpees");
+    expect(SYSTEM_PROMPT).toContain("Never note:");
+  });
+});
+
+describe("replies sent with tools", () => {
+  it("uses the reply_to_user text, since text beside tool calls is hidden on Opus 5.5", async () => {
+    const fake = new FakeMessages(
+      message(
+        [
+          { type: "tool_use", id: "r", name: "reply_to_user", input: { text: "I'll remember you train at 4pm." } },
+          { type: "tool_use", id: "a", name: "save_note", input: { text: "Trains around 4pm" } },
+          { type: "tool_use", id: "b", name: "add_condition", input: shoulder },
+        ],
+        "tool_use",
+      ),
+    );
+    const response = await coachWith(fake).respond(example);
+    expect(response).toMatchObject({
+      reply: "I'll remember you train at 4pm.",
+      proposals: [{ id: "b" }],
+      memory: [{ type: "save_note", text: "Trains around 4pm" }],
+    });
+  });
+
+  it("falls back when the reply tool's text is empty", async () => {
+    const fake = new FakeMessages(
+      message(
+        [
+          { type: "tool_use", id: "r", name: "reply_to_user", input: { text: "  " } },
+          { type: "tool_use", id: "b", name: "add_condition", input: shoulder },
+        ],
+        "tool_use",
+      ),
+    );
+    expect(await coachWith(fake).respond(example)).toMatchObject({ reply: PROPOSALS_ONLY_REPLY });
   });
 });

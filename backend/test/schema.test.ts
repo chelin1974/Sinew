@@ -48,6 +48,21 @@ describe("request schema", () => {
     expect(coachRequest.safeParse(minimal).success).toBe(true);
   });
 
+  it("reads notes, and defaults them to none for older apps", () => {
+    expect(coachRequest.parse(requestExample).context.notes.map((n) => n.text)).toContain("Dislikes burpees");
+    const parsed = coachRequest.parse({
+      messages: [{ role: "user", text: "Hi" }],
+      context: { today: "2026-12-07", goals: [], conditions: [], gyms: [] },
+    });
+    expect(parsed.context.notes).toEqual([]);
+  });
+
+  it("rejects too many notes", () => {
+    const notes = Array.from({ length: 31 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, text: "x" }));
+    const context = { ...(requestExample.context as object), notes };
+    expect(coachRequest.safeParse({ ...requestExample, context }).success).toBe(false);
+  });
+
   it("defaults missing proposals to an empty list", () => {
     const parsed = coachRequest.parse({
       messages: [{ role: "user", text: "Hi" }],

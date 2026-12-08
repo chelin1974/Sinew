@@ -45,6 +45,16 @@
         "unavailable": ["cable-stack"]
       }
     ],
-    "session_adjustment": null
+    "session_adjustment": null,
+    "notes": [
+      {
+        "id": "9D8C7B6A-5F4E-4D3C-8B2A-1F0E9D8C7B6A",
+        "text": "Trains before work, so sessions need to finish by 7:30"
+      },
+      {
+        "id": "2A3B4C5D-6E7F-4801-92A3-B4C5D6E7F809",
+        "text": "Dislikes burpees"
+      }
+    ]
   }
 }

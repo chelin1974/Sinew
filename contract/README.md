@@ -21,12 +21,18 @@ The red-flag rules themselves are in `Packages/SinewKit/Sources/SinewKit/Resourc
 
 | Status | Body |
 |---|---|
-| 200 | `{"status": "ok", "reply": "...", "proposals": [...]}` or `{"status": "red_flag", "flags": [...]}` |
+| 200 | `{"status": "ok", "reply": "...", "proposals": [...], "memory": [...]}` or `{"status": "red_flag", "flags": [...]}` |
 | 400 | `{"error": "invalid_request", "message": "..."}` |
 | 401 | `{"error": "unauthorized", "message": "..."}` |
 | 413 | `{"error": "too_large", "message": "..."}` |
 | 502 | `{"error": "coach_unavailable", "message": "..."}` (the AI call failed) |
 | 503 | `{"error": "coach_busy", "message": "..."}` (rate limited; try again shortly) |
+
+### Coach notes
+
+The coach keeps short notes about the user (preferences, schedule, what works for them). They live on the phone and go to the server in `context.notes` as `{"id", "text"}`, oldest first: at most 30, each up to 200 characters. Older apps leave `notes` out.
+
+`memory` in a reply lists changes to the notes, which the app applies without asking and shows under the reply: `{"type": "save_note", "text"}` or `{"type": "forget_note", "note_id"}`, at most 5. The app makes the ids for new notes. Older servers leave `memory` out.
 
 ## Conventions
 

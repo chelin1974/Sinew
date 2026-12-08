@@ -49,7 +49,7 @@ function post(
   });
 }
 
-const okReply: CoachResponse = { status: "ok", reply: "Hi", proposals: [] };
+const okReply: CoachResponse = { status: "ok", reply: "Hi", proposals: [], memory: [] };
 
 describe("API server", () => {
   it("answers health checks", async () => {

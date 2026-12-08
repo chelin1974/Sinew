@@ -8,28 +8,36 @@ protocol CoachHost: AnyObject {
     func coachContext(now: Date) -> CoachContext
     func summary(of action: CoachAction) -> String
     func apply(_ action: CoachAction, now: Date) throws(CoachActionError)
+    /// Applies a change the coach made to its notes. Returns nil if nothing changed.
+    func applyMemory(_ change: CoachMemoryChange) -> CoachMemoryChange.Outcome?
 }
 
 /// The coach chat: the conversation, the red-flag gate and the user's decisions on proposals.
 ///
-/// The conversation lives in memory only for now; it's gone when the app quits.
+/// The conversation is saved on the device, so it's still there after the app quits.
 @MainActor
 @Observable
 final class CoachModel {
-    struct Entry: Identifiable, Equatable {
-        let id = UUID()
+    struct Entry: Identifiable, Equatable, Codable {
+        var id: UUID
         var content: Content
+
+        init(id: UUID = UUID(), content: Content) {
+            self.id = id
+            self.content = content
+        }
     }
 
-    enum Content: Equatable {
+    enum Content: Equatable, Codable {
         /// `sent` is false when the red-flag gate stopped the message.
         case user(String, sent: Bool)
-        case coach(String, proposals: [ProposalItem])
+        /// `memory` is what the coach noted or forgot with this reply.
+        case coach(String, proposals: [ProposalItem], memory: [CoachMemoryChange.Outcome] = [])
         case redFlags([RedFlag])
         case error(String)
     }
 
-    struct ProposalItem: Identifiable, Equatable {
+    struct ProposalItem: Identifiable, Equatable, Codable {
         let proposal: CoachProposal
         let summary: String
         var decision: ProposalOutcome.Decision = .pending
@@ -45,7 +53,9 @@ final class CoachModel {
         let flags: [RedFlag]
     }
 
-    private(set) var entries: [Entry] = []
+    private(set) var entries: [Entry] = [] {
+        didSet { conversationFile.save(Array(entries.suffix(Self.maxSavedEntries))) }
+    }
     var draft = ""
     private(set) var isSending = false
     var redFlagAlert: RedFlagAlert?
@@ -55,12 +65,43 @@ final class CoachModel {
     @ObservationIgnored private let gate: RedFlagGate?
     @ObservationIgnored weak var host: (any CoachHost)?
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let conversationFile: PersistedFile<[Entry]>
 
-    init(service: (any CoachService)?, gate: RedFlagGate?, now: @escaping () -> Date = Date.init) {
+    /// How many entries are kept on the device. Only the last `CoachRequest.maxTurns`
+    /// are sent to the coach; its notes carry what matters from older ones.
+    static let maxSavedEntries = 200
+
+    /// - Parameter conversationURL: Where to save the chat. `nil` keeps it in memory (previews and tests).
+    init(
+        service: (any CoachService)?,
+        gate: RedFlagGate?,
+        conversationURL: URL? = nil,
+        now: @escaping () -> Date = Date.init
+    ) {
         self.service = service
         self.gate = gate
         self.now = now
         isConfigured = service != nil
+        // The chat can mention injuries and health: readable only while the phone is unlocked.
+        conversationFile = PersistedFile(url: conversationURL, protection: .completeFileProtectionUnlessOpen)
+        // Errors were about that moment's connection, so they aren't brought back.
+        entries = (conversationFile.load() ?? []).filter {
+            if case .error = $0.content { false } else { true }
+        }
+    }
+
+    /// The default location: `coach-conversation.json` in Application Support.
+    nonisolated static func defaultConversationURL() -> URL? {
+        PersistedFile<Data>.applicationSupport("coach-conversation.json")
+    }
+
+    var hasConversation: Bool { !entries.isEmpty }
+
+    /// Clears the chat. The coach's notes about the user are kept.
+    func startNewConversation() {
+        guard !isSending else { return }
+        entries = []
+        draft = ""
     }
 
     func configure(service: (any CoachService)?) {
@@ -111,9 +152,11 @@ final class CoachModel {
         let request = CoachRequest(messages: history(), context: host.coachContext(now: now()))
         do {
             switch try await service.send(request) {
-            case .reply(let text, let proposals):
+            case .reply(let text, let proposals, let memory):
                 let items = proposals.map { ProposalItem(proposal: $0, summary: host.summary(of: $0.action)) }
-                entries.append(Entry(content: .coach(text, proposals: items)))
+                // Notes aren't proposals: the coach saves them straight away and the reply shows them.
+                let outcomes = memory.compactMap { host.applyMemory($0) }
+                entries.append(Entry(content: .coach(text, proposals: items, memory: outcomes)))
             case .redFlag(let flags):
                 markLastUserMessageUnsent()
                 showRedFlags(flags)
@@ -133,7 +176,7 @@ final class CoachModel {
             switch entry.content {
             case .user(let text, sent: true):
                 return CoachTurn(role: .user, text: text)
-            case .coach(let text, let proposals):
+            case .coach(let text, let proposals, _):
                 return CoachTurn(
                     role: .coach,
                     text: text,
@@ -182,12 +225,12 @@ final class CoachModel {
 
     private func update(_ proposalID: String, in entryID: Entry.ID, change: (inout ProposalItem) -> Void) {
         guard let entryIndex = entries.firstIndex(where: { $0.id == entryID }),
-              case .coach(let text, var proposals) = entries[entryIndex].content,
+              case .coach(let text, var proposals, let memory) = entries[entryIndex].content,
               let index = proposals.firstIndex(where: { $0.id == proposalID }),
               proposals[index].decision == .pending
         else { return }
         change(&proposals[index])
-        entries[entryIndex].content = .coach(text, proposals: proposals)
+        entries[entryIndex].content = .coach(text, proposals: proposals, memory: memory)
     }
 
     static func explanation(for error: CoachActionError) -> String {
