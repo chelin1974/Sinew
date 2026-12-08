@@ -3,10 +3,14 @@ import SwiftUI
 
 struct WatchRootView: View {
     @Environment(WorkoutManager.self) private var workout
+    @Environment(WatchAccount.self) private var account
 
     var body: some View {
         NavigationStack {
             switch workout.phase {
+            // A workout that's under way carries on even if the phone signs out.
+            case .idle where !account.isSignedIn:
+                SignInOnPhoneView()
             case .idle, .starting:
                 WatchHomeView()
             case .running, .paused, .ending:
@@ -16,6 +20,28 @@ struct WatchRootView: View {
             case .failed(let message):
                 WorkoutFailedView(message: message)
             }
+        }
+    }
+}
+
+/// Shown until the user signs in on their iPhone.
+struct SignInOnPhoneView: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Image(systemName: "iphone")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                Text("Sign in on your iPhone")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                Text("Open Sinew on your iPhone and sign in with Apple to use it here.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.top)
         }
     }
 }
