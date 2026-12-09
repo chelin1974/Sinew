@@ -23,10 +23,21 @@ private final class RecordingNotifications: NotificationScheduling, @unchecked S
     }
 }
 
+/// Counts watch launches instead of opening the watch app.
+private final class RecordingWatchLauncher: WatchAppLaunching, @unchecked Sendable {
+    var launches = 0
+
+    func launchWatchApp() async -> Bool {
+        launches += 1
+        return true
+    }
+}
+
 @Suite("Session player")
 @MainActor
 struct SessionPlayerTests {
     private let notifications = RecordingNotifications()
+    private let watch = RecordingWatchLauncher()
 
     private func commercialGym() throws -> Gym {
         let library = try ExerciseLibrary.bundled()
@@ -36,7 +47,7 @@ struct SessionPlayerTests {
 
     private func model(sessions: SessionStore = SessionStore(directory: nil), withProfile: Bool = true) throws -> AppModel {
         let gym = try commercialGym()
-        let model = AppModel.preview(gyms: [gym], notifications: notifications, sessions: sessions)
+        let model = AppModel.preview(gyms: [gym], notifications: notifications, sessions: sessions, watchLauncher: watch)
         model.selectGym(gym.id)
         if withProfile { model.setAgeAndExperience(age: 40, experience: .intermediate) }
         return model
@@ -197,6 +208,43 @@ struct SessionPlayerTests {
 
         await model.apply(WatchSessionCommand(sequence: 8, action: .finish))
         #expect(model.sessions.active == nil)
+    }
+
+    @Test func startingASessionOpensTheWatchApp() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        #expect(watch.launches == 1)
+        #expect(notifications.permissionRequests == 1)
+    }
+
+    @Test func everyChangeToTheSessionReachesTheWatch() async throws {
+        let sessions = SessionStore(directory: nil)
+        let model = try model(sessions: sessions)
+        var sent: [WatchSessionSnapshot?] = []
+        sessions.onChange = { sent.append(model.watchSnapshot()) }
+
+        await model.startSession(try plannedExercises(model))
+        #expect(sent.last??.exercises.count == 6, "the session's exercises go to the watch")
+
+        let entry = try #require(sessions.active?.exercises.first)
+        let alternative = try #require(model.alternatives(to: entry).first)
+        model.swap(entry.id, for: alternative)
+        #expect(sent.last??.exercises.first?.name == alternative.name, "a swapped exercise")
+
+        let extra = try #require(model.addableExercises().first)
+        model.add(extra)
+        #expect(sent.last??.exercises.last?.name == extra.name, "an added exercise")
+
+        let last = try #require(sessions.active?.exercises.last)
+        sessions.update { $0.remove(last.id) }
+        #expect(sent.last??.exercises.count == 6, "a removed exercise")
+
+        let first = try #require(sessions.active?.exercises.first)
+        sessions.update { $0.addSet(to: first.id) }
+        #expect(sent.last??.exercises.first?.sets.count == first.sets.count + 1, "an added set")
+
+        model.discardSession()
+        #expect(sent.last == .some(nil), "the session ends on the watch too")
     }
 
     @Test func aSessionInProgressSurvivesRelaunch() throws {

@@ -27,6 +27,8 @@ final class AppModel {
     var watchAcknowledged = 0
     @ObservationIgnored let reminders: CheckInReminders
     @ObservationIgnored let notifications: any NotificationScheduling
+    /// Opens Sinew on the watch when a session starts.
+    @ObservationIgnored let watchLauncher: any WatchAppLaunching
     /// Nil until a server is set up.
     private(set) var photoReviewService: (any PhotoReviewService)?
 
@@ -54,6 +56,7 @@ final class AppModel {
         coachNotes: CoachNotesStore = CoachNotesStore(fileURL: nil),
         coachConversationURL: URL? = nil,
         sessions: SessionStore = SessionStore(directory: nil),
+        watchLauncher: any WatchAppLaunching = NoWatchLauncher(),
         calendar: Calendar = .current
     ) {
         self.library = library
@@ -67,6 +70,7 @@ final class AppModel {
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
         self.notifications = notifications
         self.sessions = sessions
+        self.watchLauncher = watchLauncher
         self.coachNotes = coachNotes
         coach = CoachModel(service: coachService, gate: redFlagGate, conversationURL: coachConversationURL)
         coach.host = self
@@ -88,7 +92,8 @@ final class AppModel {
             healthSource: HealthKitSource(),
             coachNotes: CoachNotesStore(fileURL: CoachNotesStore.defaultFileURL()),
             coachConversationURL: CoachModel.defaultConversationURL(),
-            sessions: SessionStore(directory: SessionStore.defaultDirectory())
+            sessions: SessionStore(directory: SessionStore.defaultDirectory()),
+            watchLauncher: HealthKitWatchLauncher()
         )
     }
 
@@ -100,6 +105,7 @@ final class AppModel {
         photoReviewService: (any PhotoReviewService)? = nil,
         healthSource: (any HealthDataSource)? = nil,
         sessions: SessionStore? = nil,
+        watchLauncher: any WatchAppLaunching = NoWatchLauncher(),
         calendar: Calendar = .current
     ) -> AppModel {
         let store = GymStore(fileURL: nil)
@@ -118,6 +124,7 @@ final class AppModel {
             // Previews and tests never touch the real settings.
             healthDefaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!,
             sessions: sessions ?? SessionStore(directory: nil),
+            watchLauncher: watchLauncher,
             calendar: calendar
         )
     }
