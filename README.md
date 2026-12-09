@@ -122,6 +122,18 @@ The server reads the `.env` at the top of the repository whether it's started fr
 
 It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example with `tailscale serve 8787` (reachable only from your own devices) or on a host, and enter that address instead.
 
+### Keeping it running on a Mac
+
+To keep the backend running on a Mac (for example the Mac mini that runs CI), install it as a launchd service from your clone:
+
+```bash
+deploy/macos/sinew-backend.sh install
+```
+
+It clones `main` into `~/sinew-server` (its own copy, so your branches and CI runs never touch it), copies your `.env` there or makes one with a new token, builds the jar and starts it as a LaunchAgent. It starts when you log in, restarts if it crashes, and logs to `~/Library/Logs/Sinew/backend.log`. After merges to `main`, run `deploy/macos/sinew-backend.sh update`; `status`, `logs`, `restart`, `stop` and `uninstall` do what they say. To have it come back after a reboot or power cut with nobody logging in, turn on automatic login (System Settings → Users & Groups) and "Start up automatically after a power failure".
+
+The script exports `.env` into the server's environment, so an `ANTHROPIC_API_KEY` there reaches the Claude SDK (`./mvnw spring-boot:run` reads `.env` only as Spring settings, so set the key in your shell for that).
+
 The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
 
 ### Observability
