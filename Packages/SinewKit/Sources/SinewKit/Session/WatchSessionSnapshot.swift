@@ -1,89 +1,128 @@
 import Foundation
 
-/// What the Apple Watch shows of the session running on the iPhone: the exercise, how many of
-/// its sets are done, the numbers for the next set (or the last one), and the rest countdown.
-/// The phone formats weights in the user's units, so both show the same text.
+/// The session running on the iPhone, as the Apple Watch shows and changes it: what it trains,
+/// every exercise with its sets' reps and weights, and the rest countdown.
+///
+/// The phone owns the session. The watch sends it `WatchSessionCommand`s and shows their effect
+/// straight away with `applying(_:at:)`, until a snapshot from the phone that has
+/// `acknowledged` them takes over.
 public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
-    /// Reps and weight for one set, ready to show.
-    public struct SetNumbers: Codable, Sendable, Hashable {
+    public struct SetRow: Codable, Sendable, Hashable, Identifiable {
+        public let id: UUID
         public var reps: Int
-        /// For example "60 kg" or "135 lb"; nil for bodyweight.
-        public var weight: String?
+        /// Nil for bodyweight, or a weight not entered yet.
+        public var loadKg: Double?
+        public var isCompleted: Bool
 
-        public init(reps: Int, weight: String?) {
+        public init(id: UUID, reps: Int, loadKg: Double?, isCompleted: Bool) {
+            self.id = id
             self.reps = reps
-            self.weight = weight
-        }
-
-        /// "10 reps · 60 kg", or "10 reps".
-        public var text: String {
-            let reps = reps == 1 ? "1 rep" : "\(reps) reps"
-            return weight.map { "\(reps) · \($0)" } ?? reps
+            self.loadKg = loadKg
+            self.isCompleted = isCompleted
         }
     }
 
-    /// Another unfinished exercise in the session, which the user can pick on the watch to do
-    /// next, for example when its machine is free and the current one is taken.
-    public struct Choice: Codable, Sendable, Hashable, Identifiable {
-        /// The session's entry for it, which the watch sends back to select it.
-        public var id: UUID
+    public struct Exercise: Codable, Sendable, Hashable, Identifiable {
+        /// The session's entry for the exercise.
+        public let id: UUID
         public var name: String
-        public var setsLeft: Int
-        /// Its next set.
-        public var next: SetNumbers?
+        /// The smallest weight change, in kg. 0 for bodyweight, which has no weight to set.
+        public var increment: Double
+        public var restSeconds: Int
+        public var sets: [SetRow]
 
-        public init(id: UUID, name: String, setsLeft: Int, next: SetNumbers?) {
+        public init(id: UUID, name: String, increment: Double, restSeconds: Int, sets: [SetRow]) {
             self.id = id
             self.name = name
-            self.setsLeft = setsLeft
-            self.next = next
+            self.increment = increment
+            self.restSeconds = restSeconds
+            self.sets = sets
         }
 
-        /// "3 sets left · 10 reps · 60 kg".
-        public var detail: String {
-            let sets = setsLeft == 1 ? "1 set left" : "\(setsLeft) sets left"
-            return next.map { "\(sets) · \($0.text)" } ?? sets
+        public var setsCompleted: Int { sets.filter(\.isCompleted).count }
+        public var isFinished: Bool { !sets.isEmpty && sets.allSatisfy(\.isCompleted) }
+        public var isWeighted: Bool { increment > 0 }
+        /// The set Complete records next.
+        public var currentSet: SetRow? { sets.first { !$0.isCompleted } }
+    }
+
+    /// Weights are kept in kg and shown in the user's unit, as on the phone.
+    public enum WeightUnit: String, Codable, Sendable, Hashable {
+        case kg, lb
+
+        public static let poundsPerKilogram = 2.204_622_62
+
+        public func value(_ kg: Double) -> Double {
+            self == .kg ? kg : kg * Self.poundsPerKilogram
+        }
+
+        /// "24", "22.5" or "53": the number without the unit.
+        public func number(_ kg: Double) -> String {
+            ((value(kg) * 10).rounded() / 10).formatted(.number.precision(.fractionLength(0...1)))
+        }
+
+        /// "24 kg"
+        public func text(_ kg: Double) -> String {
+            "\(number(kg)) \(rawValue)"
         }
     }
 
-    public var exerciseName: String
-    public var setsCompleted: Int
-    public var setsTotal: Int
-    /// The next set to do in this exercise, if any.
-    public var next: SetNumbers?
-    /// The set just completed, while resting.
-    public var last: SetNumbers?
+    /// What the session trains, for example "Full body" or "Push".
+    public var title: String
+    public var exercises: [Exercise]
+    /// The exercise Complete records next, unless the user picks another.
+    public var currentExerciseID: UUID?
+    /// The exercise of the last completed set: the rest that's running follows it.
+    public var lastExerciseID: UUID?
     public var restEndsAt: Date?
     public var restDuration: TimeInterval
-    /// The other exercises still to do, in session order.
-    public var choices: [Choice]
+    /// Whether the last Complete can still be undone.
+    public var canUndo: Bool
+    public var weightUnit: WeightUnit
+    /// The last watch command the phone has applied.
+    public var acknowledged: Int
 
     public init(
-        exerciseName: String,
-        setsCompleted: Int,
-        setsTotal: Int,
-        next: SetNumbers?,
-        last: SetNumbers?,
-        restEndsAt: Date?,
-        restDuration: TimeInterval,
-        choices: [Choice] = []
+        title: String,
+        exercises: [Exercise],
+        currentExerciseID: UUID?,
+        lastExerciseID: UUID? = nil,
+        restEndsAt: Date? = nil,
+        restDuration: TimeInterval = 0,
+        canUndo: Bool = false,
+        weightUnit: WeightUnit = .kg,
+        acknowledged: Int = 0
     ) {
-        self.exerciseName = exerciseName
-        self.setsCompleted = setsCompleted
-        self.setsTotal = setsTotal
-        self.next = next
-        self.last = last
+        self.title = title
+        self.exercises = exercises
+        self.currentExerciseID = currentExerciseID
+        self.lastExerciseID = lastExerciseID
         self.restEndsAt = restEndsAt
         self.restDuration = restDuration
-        self.choices = choices
+        self.canUndo = canUndo
+        self.weightUnit = weightUnit
+        self.acknowledged = acknowledged
     }
 
     /// The application-context key. A missing or empty value means no session is running.
     public static let contextKey = "session"
 
+    public func exercise(_ id: UUID) -> Exercise? {
+        exercises.first { $0.id == id }
+    }
+
+    public var isFinished: Bool { exercises.allSatisfy(\.isFinished) }
+    public var setsCompleted: Int { exercises.reduce(0) { $0 + $1.setsCompleted } }
+    public var totalSets: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+
     /// Seconds of rest left, or nil when not resting.
     public func restRemaining(at now: Date) -> TimeInterval? {
         restEndsAt.map { max(0, $0.timeIntervalSince(now)) }
+    }
+
+    /// Whether rest is counting down, at `now`.
+    public func isResting(at now: Date) -> Bool {
+        (restRemaining(at: now) ?? 0) > 0
     }
 
     /// Fraction of the rest done, from 0 to 1, or nil when not resting.
@@ -103,5 +142,75 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
     public static func snapshot(in context: [String: Any]) -> WatchSessionSnapshot? {
         guard let data = context[contextKey] as? Data, !data.isEmpty else { return nil }
         return try? JSONDecoder().decode(WatchSessionSnapshot.self, from: data)
+    }
+
+    // MARK: Showing a change before the phone confirms it
+
+    /// The snapshot as it will look once the phone applies `action`, sent at `now`. It follows
+    /// `WorkoutSession`'s rules, apart from what only the phone knows: lighter weights after
+    /// a short set, and undoing. The phone's next snapshot has the full result.
+    public func applying(_ action: WatchSessionCommand.Action, at now: Date) -> WatchSessionSnapshot {
+        var copy = self
+        switch action {
+        case .doNext(let exerciseID):
+            if exercise(exerciseID)?.isFinished == false { copy.currentExerciseID = exerciseID }
+        case .setReps(let setID, let reps):
+            copy.updateOpenSet(setID) { set in
+                set.reps = min(max(reps, WorkoutSession.repsRange.lowerBound), WorkoutSession.repsRange.upperBound)
+            }
+        case .setLoad(let setID, let kg):
+            copy.setLoad(kg.map { max(0, $0) }, for: setID)
+        case .complete(let exerciseID, let setID, _):
+            copy.complete(setID, of: exerciseID, at: now)
+        case .extendRest(let seconds):
+            if let endsAt = restEndsAt {
+                let duration = max(0, restDuration + seconds)
+                copy.restEndsAt = endsAt.addingTimeInterval(duration - restDuration)
+                copy.restDuration = duration
+            }
+        case .skipRest:
+            copy.restEndsAt = nil
+        case .undo, .finish:
+            break
+        }
+        return copy
+    }
+
+    private mutating func updateOpenSet(_ setID: UUID, _ change: (inout SetRow) -> Void) {
+        for e in exercises.indices {
+            if let s = exercises[e].sets.firstIndex(where: { $0.id == setID && !$0.isCompleted }) {
+                change(&exercises[e].sets[s])
+            }
+        }
+    }
+
+    /// Later open sets with the same weight follow, as on the phone.
+    private mutating func setLoad(_ kg: Double?, for setID: UUID) {
+        for e in exercises.indices {
+            guard let s = exercises[e].sets.firstIndex(where: { $0.id == setID && !$0.isCompleted }) else { continue }
+            let old = exercises[e].sets[s].loadKg
+            for index in exercises[e].sets.indices where index >= s {
+                if index == s || (!exercises[e].sets[index].isCompleted && exercises[e].sets[index].loadKg == old) {
+                    exercises[e].sets[index].loadKg = kg
+                }
+            }
+        }
+    }
+
+    private mutating func complete(_ setID: UUID, of exerciseID: UUID, at now: Date) {
+        guard let e = exercises.firstIndex(where: { $0.id == exerciseID }),
+              exercises[e].currentSet?.id == setID,
+              let s = exercises[e].sets.firstIndex(where: { $0.id == setID })
+        else { return }
+        exercises[e].sets[s].isCompleted = true
+        lastExerciseID = exerciseID
+        canUndo = true
+        currentExerciseID = exercises[e].isFinished ? exercises.first { !$0.isFinished }?.id : exerciseID
+        if currentExerciseID != nil {
+            restDuration = TimeInterval(exercises[e].restSeconds)
+            restEndsAt = now.addingTimeInterval(restDuration)
+        } else {
+            restEndsAt = nil
+        }
     }
 }

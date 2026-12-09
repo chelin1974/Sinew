@@ -1,17 +1,21 @@
 import Foundation
 
 /// What the Apple Watch tells the iPhone while it tracks a workout: the active energy burned so
-/// far. The phone records the difference between two reports as a set's calories.
+/// far, and the heart rate. The phone records the difference between two reports as a set's
+/// calories.
 public struct WatchWorkoutReport: Codable, Sendable, Hashable {
     /// Identifies the workout, so energy from different workouts isn't subtracted.
     public var workoutStartedAt: Date
     /// Active energy since the workout started.
     public var activeEnergyKcal: Double
+    /// Beats per minute, once the watch has a reading.
+    public var heartRate: Double?
     public var reportedAt: Date
 
-    public init(workoutStartedAt: Date, activeEnergyKcal: Double, reportedAt: Date) {
+    public init(workoutStartedAt: Date, activeEnergyKcal: Double, heartRate: Double? = nil, reportedAt: Date) {
         self.workoutStartedAt = workoutStartedAt
         self.activeEnergyKcal = activeEnergyKcal
+        self.heartRate = heartRate
         self.reportedAt = reportedAt
     }
 

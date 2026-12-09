@@ -24,13 +24,10 @@ struct SinewApp: App {
             .task {
                 watchSync.onWorkoutReport = { model.watchWorkout = $0 }
                 watchSync.onCommand = { command in
-                    switch command {
-                    case .doNext(let entryID):
-                        Task {
-                            await model.doNext(entryID)
-                            // The phone app may be in the background, so answer the watch now.
-                            watchSync.update(session: model.watchSnapshot())
-                        }
+                    Task {
+                        await model.apply(command)
+                        // The phone app may be in the background, so answer the watch now.
+                        watchSync.update(session: model.watchSnapshot())
                     }
                 }
             }

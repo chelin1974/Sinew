@@ -33,6 +33,11 @@ final class WorkoutManager: NSObject {
 
     var isActive: Bool { phase == .running || phase == .paused }
 
+    /// What the phone records each set's calories from; nil when there's no workout.
+    func report(at now: Date = .now) -> WatchWorkoutReport? {
+        startedAt.map { WatchWorkoutReport(workoutStartedAt: $0, activeEnergyKcal: activeEnergyKcal, heartRate: heartRate, reportedAt: now) }
+    }
+
     /// Time in the workout, not counting pauses.
     func elapsed(at date: Date) -> TimeInterval {
         builder?.elapsedTime(at: date) ?? 0

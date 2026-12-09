@@ -7,11 +7,15 @@ import WatchKit
 /// What the watch knows from the iPhone: whether the user is signed in there, and the session
 /// running in the iPhone app. The watch can't sign in by itself, so it follows the phone, and
 /// remembers the sign-in for when the phone isn't nearby.
+///
+/// The user can run the session from the watch too. Each change goes to the phone as a
+/// command, and shows here straight away; the phone's next snapshot confirms it.
 @MainActor
 @Observable
 final class PhoneLink: NSObject {
     private(set) var isSignedIn: Bool
-    /// The session in progress on the phone: exercise, sets done, reps, weight and rest.
+    /// The session in progress on the phone, with the changes made here that it hasn't
+    /// confirmed yet.
     private(set) var session: WatchSessionSnapshot?
     /// Set when a change made on the watch couldn't reach the phone.
     var commandError: String?
@@ -20,8 +24,18 @@ final class PhoneLink: NSObject {
     @ObservationIgnored private let connection: WCSession?
     @ObservationIgnored private var restAlert: Task<Void, Never>?
     @ObservationIgnored private var lastReport: Date?
+    /// The session as the phone last sent it.
+    @ObservationIgnored private var received: WatchSessionSnapshot?
+    /// Commands sent that the phone hasn't acknowledged yet, with when they were sent.
+    @ObservationIgnored private var pending: [(command: WatchSessionCommand, sentAt: Date)] = []
+    /// Starts from the clock, so it keeps rising when the watch app restarts.
+    @ObservationIgnored private var lastSequence = Int(Date().timeIntervalSince1970 * 1000)
+    /// Set in previews: commands change the session here without a phone.
+    @ObservationIgnored private var isPreview = false
 
     private static let signedInKey = "signedInOnPhone"
+    /// A command the phone hasn't acknowledged by then is assumed lost, and stops showing.
+    private static let pendingTimeout: TimeInterval = 10
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -36,7 +50,9 @@ final class PhoneLink: NSObject {
     /// Previews: signed in, with `session` running on the phone.
     static func preview(session: WatchSessionSnapshot?) -> PhoneLink {
         let link = PhoneLink(defaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!)
+        link.isPreview = true
         link.isSignedIn = true
+        link.received = session
         link.session = session
         return link
     }
@@ -47,41 +63,65 @@ final class PhoneLink: NSObject {
             isSignedIn = signedIn
             defaults.set(signedIn, forKey: Self.signedInKey)
         }
-        guard session != self.session else { return }
-        self.session = session
+        received = session
+        refresh()
+    }
+
+    // MARK: Changing the session
+
+    /// Sends a change to the phone and shows it straight away.
+    func send(_ action: WatchSessionCommand.Action, now: Date = .now) {
+        lastSequence += 1
+        let command = WatchSessionCommand(sequence: lastSequence, action: action)
+        if isPreview {
+            received = received?.applying(action, at: now)
+            refresh(now: now)
+            return
+        }
+        guard let connection, connection.activationState == .activated, connection.isReachable else {
+            commandError = Self.unreachable
+            return
+        }
+        pending.append((command, now))
+        refresh(now: now)
+        connection.sendMessage([WatchSessionCommand.messageKey: command.messageValue], replyHandler: nil) { _ in
+            Task { @MainActor in self.failed(command) }
+        }
+    }
+
+    private static let unreachable = "Couldn't reach your iPhone. Keep it nearby and try again."
+
+    private func failed(_ command: WatchSessionCommand) {
+        pending.removeAll { $0.command == command }
+        commandError = Self.unreachable
+        refresh()
+    }
+
+    /// The phone's session with the changes it hasn't confirmed yet laid over it.
+    private func refresh(now: Date = .now) {
+        let acknowledged = received?.acknowledged ?? 0
+        pending.removeAll { $0.command.sequence <= acknowledged || now.timeIntervalSince($0.sentAt) > Self.pendingTimeout }
+        let shown = received.map { received in
+            pending.reduce(received) { $0.applying($1.command.action, at: $1.sentAt) }
+        }
+        guard shown != session else { return }
+        session = shown
         scheduleRestAlert()
     }
 
-    /// Sends the workout's active energy to the phone, which records each set's calories from it.
-    /// At most every few seconds while it changes; straight away when the workout ends.
-    func report(workoutStartedAt: Date?, activeEnergyKcal: Double, now: Date = .now) {
+    // MARK: Workout energy
+
+    /// Sends the workout's active energy and heart rate to the phone, which records each set's
+    /// calories from it. At most every few seconds while it changes; straight away when the
+    /// workout ends.
+    func report(_ report: WatchWorkoutReport?, now: Date = .now) {
         guard let connection, connection.activationState == .activated, connection.isReachable else { return }
-        let report = workoutStartedAt.map {
-            WatchWorkoutReport(workoutStartedAt: $0, activeEnergyKcal: activeEnergyKcal, reportedAt: now)
-        }
         if report != nil, let lastReport, now.timeIntervalSince(lastReport) < Self.reportInterval { return }
         lastReport = report == nil ? nil : now
         connection.sendMessage([WatchWorkoutReport.messageKey: WatchWorkoutReport.messageValue(report)], replyHandler: nil)
     }
 
     private static let reportInterval: TimeInterval = 5
-
-    /// Asks the phone to make `entryID` the next exercise. The phone sends back the session with
-    /// it selected. Returns false when the phone can't be reached.
-    @discardableResult
-    func doNext(_ entryID: UUID) -> Bool {
-        guard let connection, connection.activationState == .activated, connection.isReachable else {
-            commandError = Self.unreachable
-            return false
-        }
-        let command = WatchSessionCommand.doNext(entryID)
-        connection.sendMessage([WatchSessionCommand.messageKey: command.messageValue], replyHandler: nil) { _ in
-            Task { @MainActor in self.commandError = Self.unreachable }
-        }
-        return true
-    }
-
-    private static let unreachable = "Couldn't reach your iPhone. Bring it closer and try again, or change it on the phone."
 
     /// A tap on the wrist when rest is over, while the watch app is open. When it isn't, the
     /// phone's "Rest over" notification reaches the watch instead.

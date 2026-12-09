@@ -51,6 +51,28 @@ public struct SessionBuilder: Sendable {
         ],
     ]
 
+    /// What a session trains, from its exercises' movement patterns: "Push", "Pull", "Legs",
+    /// "Upper body" or "Full body". Core, carries and isolation work don't change it.
+    public static func focus(of patterns: [MovementPattern]) -> String {
+        enum Group { case push, pull, legs }
+        let groups = Set(patterns.compactMap { pattern -> Group? in
+            switch pattern {
+            case .horizontalPush, .verticalPush: .push
+            case .horizontalPull, .verticalPull: .pull
+            case .squat, .hinge, .lunge: .legs
+            case .carry, .coreAntiExtension, .coreAntiRotation, .isolation, .mobility, .rehab: nil
+            }
+        })
+        switch groups {
+        case [.push]: return "Push"
+        case [.pull]: return "Pull"
+        case [.legs]: return "Legs"
+        case [.push, .pull]: return "Upper body"
+        case []: return patterns.allSatisfy { $0 == .mobility || $0 == .rehab } && !patterns.isEmpty ? "Mobility" : "Accessories"
+        default: return "Full body"
+        }
+    }
+
     /// Seconds a working set takes, for estimating how long a session runs.
     static let secondsPerSet = 45
 

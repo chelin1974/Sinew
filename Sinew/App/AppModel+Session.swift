@@ -67,6 +67,13 @@ extension AppModel {
         await scheduleRestAlert()
     }
 
+    /// Completes the next set of a particular exercise, which becomes the one being done.
+    func completeNextSet(of entryID: WorkoutSession.ExerciseEntry.ID, now: Date = Date()) async {
+        sessions.update { $0.select(entryID) }
+        guard sessions.active?.currentSet?.exercise.id == entryID else { return }
+        await completeCurrentSet(now: now)
+    }
+
     /// Undoes the last Complete, for a mis-tap.
     func undoLastComplete() async {
         sessions.update { $0.undoLastComplete() }
@@ -148,34 +155,67 @@ extension AppModel {
         return names.joined(separator: ", ")
     }
 
-    /// What the watch shows: the current exercise, its sets done, the next set and the rest, and
-    /// the other exercises left, to pick on the watch when the current machine is taken.
+    /// The heart rate the watch reported last, while it's tracking the workout.
+    var watchHeartRate: Double? {
+        guard let watchWorkout, watchWorkout.isCurrent(at: Date()) else { return nil }
+        return watchWorkout.heartRate
+    }
+
+    /// What the session trains, for example "Full body" or "Push".
+    func sessionTitle(_ session: WorkoutSession) -> String {
+        SessionBuilder.focus(of: session.exercises.compactMap { library?.exercise($0.exerciseID)?.pattern })
+    }
+
+    /// What the watch shows and changes: every exercise with its sets, the rest, and which of
+    /// the watch's changes are in.
     func watchSnapshot(units: BodyUnits = .current) -> WatchSessionSnapshot? {
-        guard let session = sessions.active,
-              let exercise = session.currentExercise ?? session.lastCompletedSet?.exercise
-        else { return nil }
-        func numbers(_ set: WorkoutSession.SetEntry) -> WatchSessionSnapshot.SetNumbers {
-            .init(reps: set.reps, weight: set.loadKg.map(units.weightText))
-        }
-        let next = exercise.sets.first { !$0.isCompleted }
-        let last = session.lastCompletedSet.map(\.set)
+        guard let session = sessions.active else { return nil }
         return WatchSessionSnapshot(
-            exerciseName: exerciseName(exercise.exerciseID),
-            setsCompleted: exercise.setsCompleted,
-            setsTotal: exercise.sets.count,
-            next: next.map(numbers),
-            last: last.map(numbers),
+            title: sessionTitle(session),
+            exercises: session.exercises.map { entry in
+                .init(
+                    id: entry.id,
+                    name: exerciseName(entry.exerciseID),
+                    increment: entry.increment,
+                    restSeconds: entry.dose.restSeconds,
+                    sets: entry.sets.map { .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted) }
+                )
+            },
+            currentExerciseID: session.currentExercise?.id,
+            lastExerciseID: session.lastCompletedSet?.exercise.id,
             restEndsAt: session.rest.endsAt,
             restDuration: session.rest.duration,
-            choices: session.otherUnfinishedExercises.map { other in
-                .init(
-                    id: other.id,
-                    name: exerciseName(other.exerciseID),
-                    setsLeft: other.sets.count - other.setsCompleted,
-                    next: other.sets.first { !$0.isCompleted }.map(numbers)
-                )
-            }
+            canUndo: session.canUndo,
+            weightUnit: units.metric ? .kg : .lb,
+            acknowledged: watchAcknowledged
         )
+    }
+
+    /// Applies a change the user made on the watch, as if made here.
+    func apply(_ command: WatchSessionCommand, now: Date = Date()) async {
+        switch command.action {
+        case .doNext(let entryID):
+            await doNext(entryID)
+        case .setReps(let setID, let reps):
+            sessions.update { $0.setReps(reps, for: setID) }
+        case .setLoad(let setID, let kg):
+            sessions.update { $0.setLoad(kg, for: setID) }
+        case .complete(let entryID, let setID, let workout):
+            // Only the set the watch showed as next, so a repeated tap records one set.
+            sessions.update { $0.select(entryID) }
+            guard sessions.active?.currentSet?.set.id == setID else { break }
+            if let workout { watchWorkout = workout }
+            await completeCurrentSet(now: now)
+        case .extendRest(let seconds):
+            await extendRest(by: seconds)
+        case .skipRest:
+            skipRest()
+        case .undo:
+            await undoLastComplete()
+        case .finish:
+            finishSession(now: now)
+        }
+        watchAcknowledged = max(watchAcknowledged, command.sequence)
     }
 
     // MARK: Helpers

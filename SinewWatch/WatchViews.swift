@@ -6,22 +6,39 @@ struct WatchRootView: View {
     @Environment(PhoneLink.self) private var phone
 
     var body: some View {
-        NavigationStack {
-            switch workout.phase {
-            // A workout that's under way carries on even if the phone signs out.
-            case .idle where !phone.isSignedIn:
-                SignInOnPhoneView()
-            case .idle where phone.session != nil:
-                PhoneSessionView(showsTrackButton: true)
-            case .idle, .starting:
-                WatchHomeView()
-            case .running, .paused, .ending:
-                WorkoutPagesView()
-            case .finished(let summary):
-                WorkoutSummaryView(summary: summary)
-            case .failed(let message):
-                WorkoutFailedView(message: message)
+        Group {
+            if showsPhoneSession {
+                SessionFlowView()
+            } else {
+                NavigationStack {
+                    switch workout.phase {
+                    // A workout that's under way carries on even if the phone signs out.
+                    case .idle where !phone.isSignedIn:
+                        SignInOnPhoneView()
+                    case .idle, .starting:
+                        WatchHomeView()
+                    case .running, .paused, .ending:
+                        WorkoutPagesView()
+                    case .finished(let summary):
+                        WorkoutSummaryView(summary: summary)
+                    case .failed(let message):
+                        WorkoutFailedView(message: message)
+                    }
+                }
             }
+        }
+        // The session is finished on the phone (or the watch): the workout tracking it ends too.
+        .onChange(of: phone.session == nil) { _, ended in
+            if ended && workout.isActive { workout.end() }
+        }
+    }
+
+    /// A session is running on the phone, and the workout's summary or error isn't showing.
+    private var showsPhoneSession: Bool {
+        guard phone.session != nil else { return false }
+        switch workout.phase {
+        case .finished, .failed: return false
+        default: return true
         }
     }
 }
@@ -90,145 +107,17 @@ struct WatchHomeView: View {
     }
 }
 
-/// Swipe between live numbers, the rest timer and the controls. When a session is running on
-/// the iPhone, its sets and rest come first.
+/// Swipe between live numbers, the rest timer and the controls.
 struct WorkoutPagesView: View {
-    @Environment(PhoneLink.self) private var phone
     @State private var page = 1
 
     var body: some View {
         TabView(selection: $page) {
             WorkoutControlsView().tag(0)
-            if phone.session != nil {
-                PhoneSessionView(showsTrackButton: false).tag(1)
-                LiveMetricsView().tag(2)
-            } else {
-                LiveMetricsView().tag(1)
-                RestTimerView().tag(2)
-            }
+            LiveMetricsView().tag(1)
+            RestTimerView().tag(2)
         }
         .tabViewStyle(.verticalPage)
-    }
-}
-
-/// The session running on the iPhone: the exercise, how many of its sets are done, the reps
-/// and weight for the next set, and the countdown to it.
-struct PhoneSessionView: View {
-    @Environment(PhoneLink.self) private var phone
-    @Environment(WorkoutManager.self) private var workout
-    /// Offers to track the session as a workout, for heart rate and the Activity rings.
-    let showsTrackButton: Bool
-
-    var body: some View {
-        if let session = phone.session {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(session.exerciseName)
-                            .font(.headline)
-                            .lineLimit(2)
-                        Text("\(session.setsCompleted) of \(session.setsTotal) sets done")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-
-                        if let remaining = session.restRemaining(at: context.date), remaining > 0 {
-                            restRing(session, remaining: remaining, at: context.date)
-                        } else if let next = session.next {
-                            Text(next.text)
-                                .font(.system(.title3, design: .rounded).monospacedDigit().weight(.semibold))
-                                .foregroundStyle(.green)
-                                .padding(.vertical, 4)
-                        }
-
-                        if let last = session.last {
-                            Label("Last: \(last.text)", systemImage: "checkmark.circle.fill")
-                                .font(.footnote)
-                        }
-                        if session.restRemaining(at: context.date).map({ $0 > 0 }) == true, let next = session.next {
-                            Label("Next: \(next.text)", systemImage: "arrow.forward.circle")
-                                .font(.footnote)
-                        }
-
-                        if !session.choices.isEmpty {
-                            NavigationLink {
-                                ExerciseChoiceView()
-                            } label: {
-                                Label("Change exercise", systemImage: "arrow.triangle.2.circlepath")
-                            }
-                            .padding(.top, 6)
-                        }
-
-                        if showsTrackButton {
-                            Button {
-                                Task { await workout.start() }
-                            } label: {
-                                Label("Track workout", systemImage: "heart.fill")
-                            }
-                            .disabled(workout.phase == .starting)
-                            .padding(.top, 6)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .navigationTitle("Session")
-            .alert("Not changed", isPresented: commandFailed) {
-                Button("OK") {}
-            } message: {
-                Text(phone.commandError ?? "")
-            }
-        }
-    }
-
-    private var commandFailed: Binding<Bool> {
-        Binding { phone.commandError != nil } set: { if !$0 { phone.commandError = nil } }
-    }
-
-    private func restRing(_ session: WatchSessionSnapshot, remaining: TimeInterval, at now: Date) -> some View {
-        ZStack {
-            Circle()
-                .stroke(.green.opacity(0.25), lineWidth: 6)
-            Circle()
-                .trim(from: 0, to: 1 - (session.restProgress(at: now) ?? 0))
-                .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text("Rest")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Text(WorkoutFormat.countdown(remaining))
-                    .font(.system(.title2, design: .rounded).monospacedDigit().weight(.semibold))
-            }
-        }
-        .frame(width: 84, height: 84)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Rest, \(WorkoutFormat.countdown(remaining)) left")
-    }
-}
-
-/// The session's other exercises, to do one next when the current machine is taken. The
-/// iPhone makes the change, as with "Do this next" there, and the watch follows it.
-struct ExerciseChoiceView: View {
-    @Environment(PhoneLink.self) private var phone
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        List(phone.session?.choices ?? []) { choice in
-            Button {
-                if phone.doNext(choice.id) { dismiss() }
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(choice.name)
-                        .font(.headline)
-                        .lineLimit(2)
-                    Text(choice.detail)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .navigationTitle("Do next")
     }
 }
 
@@ -377,49 +266,6 @@ struct WorkoutFailedView: View {
         .navigationTitle("Workout")
     }
 }
-
-#Preview("Phone session, resting") {
-    NavigationStack {
-        PhoneSessionView(showsTrackButton: true)
-    }
-    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
-        exerciseName: "Goblet squat", setsCompleted: 1, setsTotal: 3,
-        next: .init(reps: 10, weight: "24 kg"), last: .init(reps: 10, weight: "24 kg"),
-        restEndsAt: Date().addingTimeInterval(72), restDuration: 90
-    )))
-    .environment(WorkoutManager())
-}
-
-#Preview("Phone session, ready") {
-    NavigationStack {
-        PhoneSessionView(showsTrackButton: true)
-    }
-    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
-        exerciseName: "Barbell back squat", setsCompleted: 2, setsTotal: 4,
-        next: .init(reps: 8, weight: "60 kg"), last: .init(reps: 8, weight: "60 kg"),
-        restEndsAt: nil, restDuration: 120, choices: previewChoices
-    )))
-    .environment(WorkoutManager())
-}
-
-#Preview("Choose next exercise") {
-    NavigationStack {
-        ExerciseChoiceView()
-    }
-    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
-        exerciseName: "Barbell back squat", setsCompleted: 2, setsTotal: 4,
-        next: .init(reps: 8, weight: "60 kg"), last: .init(reps: 8, weight: "60 kg"),
-        restEndsAt: nil, restDuration: 120, choices: previewChoices
-    )))
-}
-
-#if DEBUG
-private let previewChoices: [WatchSessionSnapshot.Choice] = [
-    .init(id: UUID(), name: "Lat pulldown", setsLeft: 3, next: .init(reps: 10, weight: "45 kg")),
-    .init(id: UUID(), name: "Dumbbell bench press", setsLeft: 3, next: .init(reps: 10, weight: "20 kg")),
-    .init(id: UUID(), name: "Seated cable row", setsLeft: 2, next: .init(reps: 12, weight: "35 kg")),
-]
-#endif
 
 #Preview("Not signed in") {
     NavigationStack {

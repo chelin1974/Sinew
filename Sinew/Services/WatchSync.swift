@@ -11,9 +11,11 @@ final class WatchSync: NSObject {
     private let session: WCSession?
     private var signedIn: Bool?
     private var snapshot: WatchSessionSnapshot?
-    /// Called with the watch's workout energy while it tracks a workout, and nil when it ends.
+    /// Called with the watch's workout energy and heart rate while it tracks a workout, and nil
+    /// when it ends.
     var onWorkoutReport: ((WatchWorkoutReport?) -> Void)?
-    /// Called when the user changes the session on the watch, for example picks the next exercise.
+    /// Called when the user changes the session on the watch: picks an exercise, changes reps or
+    /// weight, completes a set or changes the rest.
     var onCommand: ((WatchSessionCommand) -> Void)?
 
     override init() {

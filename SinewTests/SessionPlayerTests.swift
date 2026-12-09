@@ -79,11 +79,15 @@ struct SessionPlayerTests {
         #expect(alert.body.hasPrefix("Next: \(model.exerciseName(active.exercises[0].exerciseID))"))
 
         let snapshot = try #require(model.watchSnapshot(units: BodyUnits(metric: true)))
-        #expect(snapshot.exerciseName == model.exerciseName(active.exercises[0].exerciseID))
-        #expect(snapshot.setsCompleted == 1)
-        #expect(snapshot.setsTotal == active.exercises[0].sets.count)
-        #expect(snapshot.last?.reps == first.reps + 2)
+        #expect(snapshot.title == "Full body")
+        #expect(snapshot.weightUnit == .kg)
+        #expect(snapshot.exercises.map(\.name) == active.exercises.map { model.exerciseName($0.exerciseID) })
+        #expect(snapshot.exercises[0].setsCompleted == 1)
+        #expect(snapshot.exercises[0].sets[0].reps == first.reps + 2)
+        #expect(snapshot.currentExerciseID == active.exercises[0].id)
+        #expect(snapshot.lastExerciseID == active.exercises[0].id)
         #expect(snapshot.restEndsAt == active.rest.endsAt)
+        #expect(snapshot.canUndo)
 
         model.skipRest()
         #expect(notifications.scheduled[AppModel.restNotificationID] == nil)
@@ -148,13 +152,8 @@ struct SessionPlayerTests {
         let session = try #require(model.sessions.active)
         let other = session.exercises[2]
 
-        let choices = try #require(model.watchSnapshot()?.choices)
-        #expect(choices.map(\.id) == session.otherUnfinishedExercises.map(\.id), "the watch can pick the others")
-        #expect(choices.first?.setsLeft == session.exercises[1].sets.count)
-
         await model.doNext(other.id)
-        #expect(model.watchSnapshot()?.exerciseName == model.exerciseName(other.exerciseID), "the watch follows")
-        #expect(model.watchSnapshot()?.choices.contains { $0.id == other.id } == false)
+        #expect(model.watchSnapshot()?.currentExerciseID == other.id, "the watch follows")
         await model.completeCurrentSet()
         #expect(model.sessions.active?.exercises[2].setsCompleted == 1)
         #expect(notifications.scheduled[AppModel.restNotificationID] != nil)
@@ -163,6 +162,41 @@ struct SessionPlayerTests {
         #expect(model.sessions.active?.setsCompleted == 0)
         #expect(model.sessions.active?.currentExercise?.id == other.id)
         #expect(notifications.scheduled[AppModel.restNotificationID] == nil, "no rest after an undone set")
+    }
+
+    @Test func theWatchCanRunTheSession() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let session = try #require(model.sessions.active)
+        let other = session.exercises[1]
+        let set = try #require(other.sets.first)
+
+        await model.apply(WatchSessionCommand(sequence: 1, action: .doNext(exercise: other.id)))
+        await model.apply(WatchSessionCommand(sequence: 2, action: .setReps(set: set.id, reps: 7)))
+        await model.apply(WatchSessionCommand(sequence: 3, action: .setLoad(set: set.id, kg: 30)))
+        #expect(model.watchSnapshot()?.acknowledged == 3, "the watch knows its changes are in")
+        #expect(model.sessions.active?.currentExercise?.id == other.id)
+
+        let report = WatchWorkoutReport(workoutStartedAt: Date().addingTimeInterval(-60), activeEnergyKcal: 9, heartRate: 118, reportedAt: Date())
+        let complete = WatchSessionCommand(sequence: 4, action: .complete(exercise: other.id, set: set.id, workout: report))
+        await model.apply(complete)
+        await model.apply(complete)
+        let recorded = try #require(model.sessions.active?.exercises[1])
+        #expect(recorded.setsCompleted == 1, "a repeated Complete records one set")
+        #expect(recorded.sets[0].reps == 7)
+        #expect(recorded.sets[0].loadKg == 30)
+        #expect(recorded.sets[0].activeEnergyKcal == 9, "calories from the moment of the tap")
+        #expect(model.sessions.active?.rest.isRunning == true)
+
+        await model.apply(WatchSessionCommand(sequence: 5, action: .extendRest(seconds: 15)))
+        #expect(model.sessions.active?.rest.duration == TimeInterval(other.dose.restSeconds + 15))
+        await model.apply(WatchSessionCommand(sequence: 6, action: .skipRest))
+        #expect(model.sessions.active?.rest.isRunning == false)
+        await model.apply(WatchSessionCommand(sequence: 7, action: .undo))
+        #expect(model.sessions.active?.setsCompleted == 0)
+
+        await model.apply(WatchSessionCommand(sequence: 8, action: .finish))
+        #expect(model.sessions.active == nil)
     }
 
     @Test func aSessionInProgressSurvivesRelaunch() throws {

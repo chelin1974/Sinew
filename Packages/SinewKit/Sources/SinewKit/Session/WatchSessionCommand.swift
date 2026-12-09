@@ -1,9 +1,31 @@
 import Foundation
 
-/// What the Apple Watch asks the iPhone to do in the session running there.
-public enum WatchSessionCommand: Codable, Sendable, Hashable {
-    /// Do this exercise next: the session's entry, from `WatchSessionSnapshot.Choice.id`.
-    case doNext(UUID)
+/// A change the user makes on the Apple Watch to the session running on the iPhone. Commands
+/// are numbered, so the watch can tell from `WatchSessionSnapshot.acknowledged` which of its
+/// changes the phone has applied.
+public struct WatchSessionCommand: Codable, Sendable, Hashable {
+    public enum Action: Codable, Sendable, Hashable {
+        /// Do this exercise next, for example when its machine is free.
+        case doNext(exercise: UUID)
+        case setReps(set: UUID, reps: Int)
+        /// Nil for bodyweight.
+        case setLoad(set: UUID, kg: Double?)
+        /// Records the set, with the watch's workout energy at that moment for its calories.
+        /// Ignored unless it's still the exercise's next set, so a repeated tap records one set.
+        case complete(exercise: UUID, set: UUID, workout: WatchWorkoutReport?)
+        case extendRest(seconds: TimeInterval)
+        case skipRest
+        case undo
+        case finish
+    }
+
+    public var sequence: Int
+    public var action: Action
+
+    public init(sequence: Int, action: Action) {
+        self.sequence = sequence
+        self.action = action
+    }
 
     /// The message key.
     public static let messageKey = "command"

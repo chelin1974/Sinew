@@ -407,46 +407,95 @@ struct WatchWorkoutReportTests {
 
 @Suite("Watch session snapshot")
 struct WatchSessionSnapshotTests {
+    let squat = WatchSessionSnapshot.Exercise(id: UUID(), name: "Goblet squat", increment: 2, restSeconds: 90, sets: [
+        .init(id: UUID(), reps: 10, loadKg: 24, isCompleted: false),
+        .init(id: UUID(), reps: 10, loadKg: 24, isCompleted: false),
+    ])
+    let row = WatchSessionSnapshot.Exercise(id: UUID(), name: "Cable row", increment: 5, restSeconds: 60, sets: [
+        .init(id: UUID(), reps: 12, loadKg: 35, isCompleted: false),
+    ])
+
+    var snapshot: WatchSessionSnapshot {
+        WatchSessionSnapshot(title: "Full body", exercises: [squat, row], currentExerciseID: squat.id)
+    }
+
     @Test func travelsInTheApplicationContext() {
-        let snapshot = WatchSessionSnapshot(
-            exerciseName: "Goblet squat", setsCompleted: 1, setsTotal: 3,
-            next: .init(reps: 10, weight: "40 kg"), last: .init(reps: 8, weight: nil),
-            restEndsAt: monday.addingTimeInterval(90), restDuration: 90
-        )
         let context: [String: Any] = [WatchSessionSnapshot.contextKey: WatchSessionSnapshot.contextValue(snapshot)]
         #expect(WatchSessionSnapshot.snapshot(in: context) == snapshot)
         #expect(WatchSessionSnapshot.snapshot(in: [WatchSessionSnapshot.contextKey: WatchSessionSnapshot.contextValue(nil)]) == nil)
         #expect(WatchSessionSnapshot.snapshot(in: [:]) == nil)
     }
 
-    @Test func showsSetNumbersAndRest() {
-        #expect(WatchSessionSnapshot.SetNumbers(reps: 10, weight: "40 kg").text == "10 reps · 40 kg")
-        #expect(WatchSessionSnapshot.SetNumbers(reps: 1, weight: nil).text == "1 rep")
-        let snapshot = WatchSessionSnapshot(
-            exerciseName: "Row", setsCompleted: 0, setsTotal: 3, next: nil, last: nil,
-            restEndsAt: monday.addingTimeInterval(60), restDuration: 120
-        )
-        #expect(snapshot.restRemaining(at: monday) == 60)
-        #expect(snapshot.restProgress(at: monday) == 0.5)
-        #expect(snapshot.restRemaining(at: monday.addingTimeInterval(100)) == 0)
+    @Test func showsWeightsInTheUsersUnit() {
+        #expect(WatchSessionSnapshot.WeightUnit.kg.text(22.5) == "22.5 kg")
+        #expect(WatchSessionSnapshot.WeightUnit.kg.text(24) == "24 kg")
+        #expect(WatchSessionSnapshot.WeightUnit.lb.number(20) == "44.1")
     }
 
-    @Test func carriesTheOtherExercisesToChooseFrom() {
-        let choice = WatchSessionSnapshot.Choice(id: UUID(), name: "Lat pulldown", setsLeft: 3, next: .init(reps: 10, weight: "45 kg"))
-        #expect(choice.detail == "3 sets left · 10 reps · 45 kg")
-        #expect(WatchSessionSnapshot.Choice(id: UUID(), name: "Row", setsLeft: 1, next: nil).detail == "1 set left")
+    @Test func showsRest() {
+        var resting = snapshot
+        resting.restEndsAt = monday.addingTimeInterval(60)
+        resting.restDuration = 120
+        #expect(resting.restRemaining(at: monday) == 60)
+        #expect(resting.restProgress(at: monday) == 0.5)
+        #expect(resting.isResting(at: monday))
+        #expect(!resting.isResting(at: monday.addingTimeInterval(60)))
+    }
 
-        let snapshot = WatchSessionSnapshot(
-            exerciseName: "Squat", setsCompleted: 0, setsTotal: 3, next: nil, last: nil,
-            restEndsAt: nil, restDuration: 90, choices: [choice]
-        )
-        let context: [String: Any] = [WatchSessionSnapshot.contextKey: WatchSessionSnapshot.contextValue(snapshot)]
-        #expect(WatchSessionSnapshot.snapshot(in: context)?.choices == [choice])
+    @Test func showsChangesBeforeThePhoneConfirmsThem() {
+        let first = squat.sets[0].id
+        var shown = snapshot.applying(.setReps(set: first, reps: 8), at: monday)
+        shown = shown.applying(.setLoad(set: first, kg: 26), at: monday)
+        #expect(shown.exercises[0].sets[0].reps == 8)
+        #expect(shown.exercises[0].sets.map(\.loadKg) == [26, 26], "later sets follow the weight")
+
+        shown = shown.applying(.doNext(exercise: row.id), at: monday)
+        #expect(shown.currentExerciseID == row.id)
+    }
+
+    @Test func completingStartsRestAndMovesOn() {
+        let shown = snapshot.applying(.complete(exercise: squat.id, set: squat.sets[0].id, workout: nil), at: monday)
+        #expect(shown.exercises[0].setsCompleted == 1)
+        #expect(shown.currentExerciseID == squat.id)
+        #expect(shown.lastExerciseID == squat.id)
+        #expect(shown.restEndsAt == monday.addingTimeInterval(90))
+        #expect(shown.canUndo)
+
+        let again = shown.applying(.complete(exercise: squat.id, set: squat.sets[0].id, workout: nil), at: monday)
+        #expect(again.exercises[0].setsCompleted == 1, "a repeated tap records one set")
+
+        let done = shown.applying(.complete(exercise: squat.id, set: squat.sets[1].id, workout: nil), at: monday)
+        #expect(done.exercises[0].isFinished)
+        #expect(done.currentExerciseID == row.id, "on to the next unfinished exercise")
+
+        let all = done.applying(.complete(exercise: row.id, set: row.sets[0].id, workout: nil), at: monday)
+        #expect(all.isFinished)
+        #expect(all.restEndsAt == nil, "no rest after the last set")
+    }
+
+    @Test func restCanBeChanged() {
+        let resting = snapshot.applying(.complete(exercise: squat.id, set: squat.sets[0].id, workout: nil), at: monday)
+        let longer = resting.applying(.extendRest(seconds: 15), at: monday)
+        #expect(longer.restEndsAt == monday.addingTimeInterval(105))
+        #expect(longer.restDuration == 105)
+        #expect(resting.applying(.skipRest, at: monday).restEndsAt == nil)
     }
 
     @Test func commandsTravelInAMessage() {
-        let command = WatchSessionCommand.doNext(UUID())
+        let command = WatchSessionCommand(sequence: 7, action: .complete(
+            exercise: UUID(), set: UUID(),
+            workout: WatchWorkoutReport(workoutStartedAt: monday, activeEnergyKcal: 40, heartRate: 120, reportedAt: monday)
+        ))
         #expect(WatchSessionCommand.command(in: [WatchSessionCommand.messageKey: command.messageValue]) == command)
         #expect(WatchSessionCommand.command(in: [WatchWorkoutReport.messageKey: Data()]) == nil)
+    }
+
+    @Test func namesWhatTheSessionTrains() {
+        #expect(SessionBuilder.focus(of: [.horizontalPush, .verticalPush, .isolation]) == "Push")
+        #expect(SessionBuilder.focus(of: [.verticalPull, .horizontalPull, .coreAntiRotation]) == "Pull")
+        #expect(SessionBuilder.focus(of: [.squat, .hinge, .lunge]) == "Legs")
+        #expect(SessionBuilder.focus(of: [.horizontalPush, .horizontalPull]) == "Upper body")
+        #expect(SessionBuilder.focus(of: SessionBuilder.rotation[0].map(\.pattern)) == "Full body")
+        #expect(SessionBuilder.focus(of: [.mobility]) == "Mobility")
     }
 }
