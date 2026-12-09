@@ -1,23 +1,37 @@
+import HealthKit
 import SwiftUI
+import WatchKit
 
 /// The Apple Watch companion. See docs/SPEC.md section 3.10.
 @main
 struct SinewWatchApp: App {
-    @State private var workout = WorkoutManager()
+    @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @State private var today = WatchToday()
     @State private var phone = PhoneLink()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
-                .environment(workout)
+                .environment(delegate.workout)
                 .environment(today)
                 .environment(phone)
                 // The phone records each set's calories from the watch's energy total, and shows
                 // the heart rate.
-                .onChange(of: workout.activeEnergyKcal) { phone.report(workout.report()) }
-                .onChange(of: workout.heartRate) { phone.report(workout.report()) }
-                .onChange(of: workout.startedAt) { phone.report(workout.report()) }
+                .onChange(of: delegate.workout.activeEnergyKcal) { phone.report(delegate.workout.report()) }
+                .onChange(of: delegate.workout.heartRate) { phone.report(delegate.workout.report()) }
+                .onChange(of: delegate.workout.startedAt) { phone.report(delegate.workout.report()) }
         }
+    }
+}
+
+/// Owns the workout, so it can start one when the iPhone opens the app for a session.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    let workout = WorkoutManager()
+
+    /// Starting a session on the iPhone launches the app here (HealthKit's `startWatchApp`).
+    /// The workout starts straight away, for heart rate and calories, and the session's
+    /// exercises arrive from the phone.
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { await workout.start() }
     }
 }

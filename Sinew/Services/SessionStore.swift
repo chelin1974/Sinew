@@ -10,6 +10,10 @@ final class SessionStore {
     private(set) var active: WorkoutSession?
     private(set) var history = TrainingHistory()
 
+    /// Called after every change to the session in progress, including starting and ending it,
+    /// so the watch always has the latest, even while the app is in the background.
+    @ObservationIgnored var onChange: (() -> Void)?
+
     @ObservationIgnored private let activeFile: PersistedFile<WorkoutSession>
     @ObservationIgnored private let historyFile: PersistedFile<TrainingHistory>
 
@@ -35,6 +39,7 @@ final class SessionStore {
     func start(_ session: WorkoutSession) {
         active = session
         activeFile.save(session)
+        onChange?()
     }
 
     /// Changes the session in progress and saves it.
@@ -43,6 +48,7 @@ final class SessionStore {
         change(&session)
         active = session
         activeFile.save(session)
+        onChange?()
     }
 
     /// Ends the session in progress and keeps what was done.
@@ -61,5 +67,6 @@ final class SessionStore {
     func discard() {
         active = nil
         activeFile.delete()
+        onChange?()
     }
 }

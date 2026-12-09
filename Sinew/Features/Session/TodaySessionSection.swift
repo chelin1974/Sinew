@@ -77,10 +77,9 @@ struct TodaySessionSection: View {
                 }
             }
             Button {
-                Task {
-                    await model.startSession(exercises)
-                    isPlaying = true
-                }
+                model.beginSession(exercises)
+                isPlaying = true
+                Task { await model.sessionStarted() }
             } label: {
                 Label("Start session", systemImage: "play.fill")
             }

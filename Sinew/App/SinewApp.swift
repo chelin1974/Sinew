@@ -23,6 +23,9 @@ struct SinewApp: App {
             .task { await account.start() }
             .task {
                 watchSync.onWorkoutReport = { model.watchWorkout = $0 }
+                // Every change to the session reaches the watch: exercises swapped, added or
+                // removed, sets, reps and weights.
+                model.sessions.onChange = { watchSync.update(session: model.watchSnapshot()) }
                 watchSync.onCommand = { command in
                     Task {
                         await model.apply(command)

@@ -46,8 +46,16 @@ extension AppModel {
 
     func startSession(_ plan: [PlannedExercise], now: Date = Date()) async {
         beginSession(plan, now: now)
-        // Asked once, so the rest alert can reach a locked phone and the watch.
+        await sessionStarted()
+    }
+
+    /// What follows starting a session, which the player doesn't wait for: Sinew opens on the
+    /// watch and starts tracking the workout, and notifications are allowed, asked once, so the
+    /// rest alert can reach a locked phone and the watch.
+    func sessionStarted() async {
+        async let launched = watchLauncher.launchWatchApp()
         _ = await notifications.requestAuthorization()
+        _ = await launched
     }
 
     func beginSession(_ plan: [PlannedExercise], now: Date = Date()) {
