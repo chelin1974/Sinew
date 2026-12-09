@@ -183,15 +183,13 @@ struct CheckInFlowView: View {
         do {
             try await model.saveCheckIn(photos: photos, measurements: measurements)
             dismiss()
-        } catch let error as PhotoVault.VaultError {
+        } catch {
             errorMessage = switch error {
             case .noPhotos: "Take at least one photo."
             case .invalidMeasurements: "Check the numbers: one looks too high or too low."
             case .unreadableImage: "One of the photos couldn't be read. Try taking it again."
             case .couldNotSave: "The photos couldn't be saved. Check your phone has free space."
             }
-        } catch {
-            errorMessage = "The check-in couldn't be saved."
         }
     }
 }

@@ -273,7 +273,7 @@ private struct ExerciseSetsView: View {
             } header: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.equipmentText(entry.exerciseID))
-                    Text("\(entry.dose.reps) reps · \(entry.dose.effort.inReserveText) · Rest \(WorkoutFormat.elapsed(TimeInterval(entry.dose.restSeconds)))")
+                    Text("\(entry.dose.reps.description) reps · \(entry.dose.effort.inReserveText) · Rest \(WorkoutFormat.elapsed(TimeInterval(entry.dose.restSeconds)))")
                 }
                 .textCase(nil)
             }

@@ -143,10 +143,8 @@ struct PhotoReviewConsentView: View {
         do {
             try await model.requestPhotoReview(for: checkIn.id)
             dismiss()
-        } catch let error as AppModel.PhotoReviewFailure {
-            errorMessage = error.message
         } catch {
-            errorMessage = "The review couldn't be done just now. Try again shortly."
+            errorMessage = error.message
         }
     }
 }

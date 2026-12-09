@@ -72,11 +72,7 @@ final class WorkoutManager: NSObject {
             let startDate = Date()
             startedAt = startDate
             session.startActivity(with: startDate)
-            builder.beginCollection(withStart: startDate) { [weak self] _, error in
-                guard let error else { return }
-                let message = error.localizedDescription
-                Task { @MainActor in self?.fail(message) }
-            }
+            try await builder.beginCollection(at: startDate)
             phase = .running
         } catch {
             fail(error.localizedDescription)
