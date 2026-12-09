@@ -198,7 +198,7 @@ Each exercise has a demo (video or animation), coaching cues, and common mistake
 
 **Apple Watch companion app.**
 
-- **During a session**: starts a workout on the watch (HealthKit workout session), mirrored with the iPhone so either can start, pause or end it. Shows live heart rate, elapsed time and active energy; the current exercise with its target sets, reps and load; and the rest timer, with a haptic tap when rest is over.
+- **During a session**: the watch runs the same session as the iPhone, in the same three steps: today's exercises (titled by what the session trains, e.g. Full body or Push) with live heart rate and active energy; an exercise's sets as a grid of reps and weights, adjusted with the Digital Crown, and one Complete button; then the rest countdown, with a haptic tap when it's over and the next set up. After an exercise's last set it goes back to the list. The phone owns the session: the watch sends each change to it and shows the change straight away until the phone confirms it. Opening an exercise starts a HealthKit workout on the watch for heart rate and calories; finishing the session ends it.
 - **Logging from the wrist**: reps and RIR with the Digital Crown, confirmed with one tap. This needs the session player (section 3.6, roadmap phase 1).
 - **The workout is saved by the watch** with heart rate and energy, so it closes the rings and appears in Fitness, exactly as Apple's own Workout app does.
 - **All-day steps and heart rate**: the watch already measures these and saves them to Apple Health. Sinew reads them from Health rather than running its own background measurement, which would drain the battery. A watch face complication shows today's planned session and steps.

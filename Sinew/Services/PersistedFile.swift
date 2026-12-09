@@ -35,4 +35,9 @@ struct PersistedFile<Value: Codable> {
             assertionFailure("Could not save \(url.lastPathComponent): \(error)")
         }
     }
+
+    func delete() {
+        guard let url else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
 }

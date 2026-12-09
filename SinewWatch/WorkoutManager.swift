@@ -22,6 +22,8 @@ final class WorkoutManager: NSObject {
     private(set) var phase: Phase = .idle
     private(set) var heartRate: Double?
     private(set) var activeEnergyKcal: Double = 0
+    /// When the current workout started; nil when there isn't one.
+    private(set) var startedAt: Date?
     private(set) var rest = RestTimer()
     var restDuration: TimeInterval = RestTimer.defaultDuration
 
@@ -30,6 +32,11 @@ final class WorkoutManager: NSObject {
     @ObservationIgnored private var restAlert: Task<Void, Never>?
 
     var isActive: Bool { phase == .running || phase == .paused }
+
+    /// What the phone records each set's calories from; nil when there's no workout.
+    func report(at now: Date = .now) -> WatchWorkoutReport? {
+        startedAt.map { WatchWorkoutReport(workoutStartedAt: $0, activeEnergyKcal: activeEnergyKcal, heartRate: heartRate, reportedAt: now) }
+    }
 
     /// Time in the workout, not counting pauses.
     func elapsed(at date: Date) -> TimeInterval {
@@ -63,6 +70,7 @@ final class WorkoutManager: NSObject {
             self.builder = builder
 
             let startDate = Date()
+            startedAt = startDate
             session.startActivity(with: startDate)
             builder.beginCollection(withStart: startDate) { [weak self] _, error in
                 guard let error else { return }
@@ -90,6 +98,7 @@ final class WorkoutManager: NSObject {
         guard isFinishedOrFailed else { return }
         session = nil
         builder = nil
+        startedAt = nil
         phase = .idle
     }
 

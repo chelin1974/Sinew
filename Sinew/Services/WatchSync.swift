@@ -2,12 +2,21 @@ import Foundation
 import SinewKit
 import WatchConnectivity
 
-/// Tells the Apple Watch app whether the user is signed in on the iPhone. The state goes in the
-/// WatchConnectivity application context, so the watch gets the latest one even if it was off.
+/// Tells the Apple Watch app whether the user is signed in on the iPhone, and what the session
+/// in progress looks like. Both go in the WatchConnectivity application context, so the watch
+/// gets the latest even if it was off; while the watch app is open, changes are also sent
+/// straight away.
 @MainActor
 final class WatchSync: NSObject {
     private let session: WCSession?
     private var signedIn: Bool?
+    private var snapshot: WatchSessionSnapshot?
+    /// Called with the watch's workout energy and heart rate while it tracks a workout, and nil
+    /// when it ends.
+    var onWorkoutReport: ((WatchWorkoutReport?) -> Void)?
+    /// Called when the user changes the session on the watch: picks an exercise, changes reps or
+    /// weight, completes a set or changes the rest.
+    var onCommand: ((WatchSessionCommand) -> Void)?
 
     override init() {
         session = WCSession.isSupported() ? .default : nil
@@ -21,10 +30,22 @@ final class WatchSync: NSObject {
         send()
     }
 
+    func update(session snapshot: WatchSessionSnapshot?) {
+        guard snapshot != self.snapshot else { return }
+        self.snapshot = snapshot
+        send()
+    }
+
     private func send() {
         guard let session, session.activationState == .activated, let signedIn else { return }
+        // The application context is replaced as a whole, so it always carries both.
+        var context = WatchSignIn.context(signedIn: signedIn)
+        context[WatchSessionSnapshot.contextKey] = WatchSessionSnapshot.contextValue(snapshot)
         // Fails when no watch is paired or the watch app isn't installed; nothing to tell then.
-        try? session.updateApplicationContext(WatchSignIn.context(signedIn: signedIn))
+        try? session.updateApplicationContext(context)
+        if session.isReachable {
+            session.sendMessage(context, replyHandler: nil)
+        }
     }
 }
 
@@ -38,5 +59,14 @@ extension WatchSync: WCSessionDelegate {
     /// The user switched to another watch: start talking to it.
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
         session.activate()
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let report = WatchWorkoutReport.report(in: message) {
+            Task { @MainActor in self.onWorkoutReport?(report) }
+        }
+        if let command = WatchSessionCommand.command(in: message) {
+            Task { @MainActor in self.onCommand?(command) }
+        }
     }
 }

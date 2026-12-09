@@ -3,23 +3,42 @@ import SwiftUI
 
 struct WatchRootView: View {
     @Environment(WorkoutManager.self) private var workout
-    @Environment(WatchAccount.self) private var account
+    @Environment(PhoneLink.self) private var phone
 
     var body: some View {
-        NavigationStack {
-            switch workout.phase {
-            // A workout that's under way carries on even if the phone signs out.
-            case .idle where !account.isSignedIn:
-                SignInOnPhoneView()
-            case .idle, .starting:
-                WatchHomeView()
-            case .running, .paused, .ending:
-                WorkoutPagesView()
-            case .finished(let summary):
-                WorkoutSummaryView(summary: summary)
-            case .failed(let message):
-                WorkoutFailedView(message: message)
+        Group {
+            if showsPhoneSession {
+                SessionFlowView()
+            } else {
+                NavigationStack {
+                    switch workout.phase {
+                    // A workout that's under way carries on even if the phone signs out.
+                    case .idle where !phone.isSignedIn:
+                        SignInOnPhoneView()
+                    case .idle, .starting:
+                        WatchHomeView()
+                    case .running, .paused, .ending:
+                        WorkoutPagesView()
+                    case .finished(let summary):
+                        WorkoutSummaryView(summary: summary)
+                    case .failed(let message):
+                        WorkoutFailedView(message: message)
+                    }
+                }
             }
+        }
+        // The session is finished on the phone (or the watch): the workout tracking it ends too.
+        .onChange(of: phone.session == nil) { _, ended in
+            if ended && workout.isActive { workout.end() }
+        }
+    }
+
+    /// A session is running on the phone, and the workout's summary or error isn't showing.
+    private var showsPhoneSession: Bool {
+        guard phone.session != nil else { return false }
+        switch workout.phase {
+        case .finished, .failed: return false
+        default: return true
         }
     }
 }
@@ -90,7 +109,7 @@ struct WatchHomeView: View {
 
 /// Swipe between live numbers, the rest timer and the controls.
 struct WorkoutPagesView: View {
-    @State private var page = 0
+    @State private var page = 1
 
     var body: some View {
         TabView(selection: $page) {
@@ -99,7 +118,6 @@ struct WorkoutPagesView: View {
             RestTimerView().tag(2)
         }
         .tabViewStyle(.verticalPage)
-        .onAppear { page = 1 }
     }
 }
 
@@ -246,5 +264,11 @@ struct WorkoutFailedView: View {
             }
         }
         .navigationTitle("Workout")
+    }
+}
+
+#Preview("Not signed in") {
+    NavigationStack {
+        SignInOnPhoneView()
     }
 }
