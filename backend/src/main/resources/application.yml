@@ -1,10 +1,12 @@
 # Settings shared by every environment. Secrets and machine-specific values come from the
-# environment or a `.env` file next to the working directory (see .env.example).
+# environment or a `.env` file: the nearest one at or above the working directory, up to the
+# repository root, so the repository's own `.env` is used from backend/ or backend/target too
+# (see .env.example and DotEnv). -Dsinew.env-file=/path/to/.env names it explicitly.
 spring:
   application:
     name: sinew-api
   config:
-    import: optional:file:.env[.properties]
+    import: optional:file:${sinew.env-file:.env}[.properties]
   main:
     banner-mode: off
   threads:
