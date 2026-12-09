@@ -25,6 +25,8 @@ final class AppModel {
     var watchWorkout: WatchWorkoutReport?
     /// The last session change from the watch that's been applied, which the watch is told.
     var watchAcknowledged = 0
+    /// Watch changes already applied, so one that arrives twice is applied once.
+    @ObservationIgnored var watchApplied: Set<Int> = []
     @ObservationIgnored let reminders: CheckInReminders
     @ObservationIgnored let notifications: any NotificationScheduling
     /// Opens Sinew on the watch when a session starts.

@@ -3,13 +3,18 @@ import Observation
 import SinewKit
 import WatchConnectivity
 import WatchKit
+import WidgetKit
 
 /// What the watch knows from the iPhone: whether the user is signed in there, and the session
 /// running in the iPhone app. The watch can't sign in by itself, so it follows the phone, and
 /// remembers the sign-in for when the phone isn't nearby.
 ///
 /// The user can run the session from the watch too. Each change goes to the phone as a
-/// command, and shows here straight away; the phone's next snapshot confirms it.
+/// command, and shows here straight away; the phone's next snapshot confirms it. When the
+/// phone is out of reach, changes queue up and reach it in order once it's back.
+///
+/// It also keeps today's plan for the watch face complication, and the user's age for
+/// heart-rate zones.
 @MainActor
 @Observable
 final class PhoneLink: NSObject {
@@ -19,6 +24,10 @@ final class PhoneLink: NSObject {
     private(set) var session: WatchSessionSnapshot?
     /// Set when a change made on the watch couldn't reach the phone.
     var commandError: String?
+    /// Changes made here are queued until the phone is back in reach.
+    private(set) var isWaitingForPhone = false
+    /// Heart-rate zones from the user's age, once the phone has sent it.
+    private(set) var zones: HeartRateZones?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let connection: WCSession?
@@ -26,20 +35,28 @@ final class PhoneLink: NSObject {
     @ObservationIgnored private var lastReport: Date?
     /// The session as the phone last sent it.
     @ObservationIgnored private var received: WatchSessionSnapshot?
-    /// Commands sent that the phone hasn't acknowledged yet, with when they were sent.
-    @ObservationIgnored private var pending: [(command: WatchSessionCommand, sentAt: Date)] = []
+    /// Commands sent that the phone hasn't acknowledged yet, with when they were sent, and
+    /// whether they're queued for when the phone is back.
+    @ObservationIgnored private var pending: [(command: WatchSessionCommand, sentAt: Date, queued: Bool)] = []
+    @ObservationIgnored private let complication = WatchComplicationStore()
     /// Starts from the clock, so it keeps rising when the watch app restarts.
     @ObservationIgnored private var lastSequence = Int(Date().timeIntervalSince1970 * 1000)
     /// Set in previews: commands change the session here without a phone.
     @ObservationIgnored private var isPreview = false
 
     private static let signedInKey = "signedInOnPhone"
-    /// A command the phone hasn't acknowledged by then is assumed lost, and stops showing.
+    private static let ageKey = "ageOnPhone"
+    /// A command sent straight away that the phone hasn't acknowledged by then is assumed
+    /// lost, and stops showing.
     private static let pendingTimeout: TimeInterval = 10
+    /// A queued command shows for this long at most, in case the phone never takes it.
+    private static let queuedTimeout: TimeInterval = 3 * 3600
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         isSignedIn = defaults.bool(forKey: Self.signedInKey)
+        let age = defaults.integer(forKey: Self.ageKey)
+        zones = age > 0 ? HeartRateZones(age: age) : nil
         connection = WCSession.isSupported() ? .default : nil
         super.init()
         connection?.delegate = self
@@ -52,17 +69,28 @@ final class PhoneLink: NSObject {
         let link = PhoneLink(defaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!)
         link.isPreview = true
         link.isSignedIn = true
+        link.zones = HeartRateZones(age: 42)
         link.received = session
         link.session = session
         return link
     }
     #endif
 
-    fileprivate func apply(signedIn: Bool?, session: WatchSessionSnapshot?) {
+    fileprivate func apply(signedIn: Bool?, session: WatchSessionSnapshot?, age: Int??, dayPlan: WatchDayPlan?) {
         if let signedIn {
             isSignedIn = signedIn
             defaults.set(signedIn, forKey: Self.signedInKey)
         }
+        if let age {
+            defaults.set(age ?? 0, forKey: Self.ageKey)
+            zones = age.flatMap(HeartRateZones.init(age:))
+        }
+        if let dayPlan, dayPlan != complication.dayPlan {
+            complication.save(dayPlan: dayPlan)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        // The session ended on the phone: changes still queued for it no longer apply.
+        if session == nil { pending.removeAll() }
         received = session
         refresh()
     }
@@ -78,29 +106,43 @@ final class PhoneLink: NSObject {
             refresh(now: now)
             return
         }
-        guard let connection, connection.activationState == .activated, connection.isReachable else {
+        guard let connection, connection.activationState == .activated else {
             commandError = Self.unreachable
             return
         }
-        pending.append((command, now))
+        // Once anything is queued, later changes queue behind it, so they arrive in order.
+        let waits = !connection.isReachable || pending.contains { $0.queued }
+        pending.append((command, now, waits))
         refresh(now: now)
-        connection.sendMessage([WatchSessionCommand.messageKey: command.messageValue], replyHandler: nil) { _ in
-            Task { @MainActor in self.failed(command) }
+        if waits {
+            connection.transferUserInfo([WatchSessionCommand.messageKey: command.messageValue])
+        } else {
+            connection.sendMessage([WatchSessionCommand.messageKey: command.messageValue], replyHandler: nil) { _ in
+                Task { @MainActor in self.queue(command) }
+            }
         }
     }
 
-    private static let unreachable = "Couldn't reach your iPhone. Keep it nearby and try again."
+    private static let unreachable = "Couldn't reach your iPhone. Open Sinew on your iPhone and try again."
 
-    private func failed(_ command: WatchSessionCommand) {
-        pending.removeAll { $0.command == command }
-        commandError = Self.unreachable
+    /// A change that didn't get through straight away waits for the phone instead. If it did
+    /// get through after all, the phone applies it once.
+    private func queue(_ command: WatchSessionCommand) {
+        guard let connection, let index = pending.firstIndex(where: { $0.command == command }) else { return }
+        pending[index].queued = true
+        connection.transferUserInfo([WatchSessionCommand.messageKey: command.messageValue])
         refresh()
     }
 
     /// The phone's session with the changes it hasn't confirmed yet laid over it.
     private func refresh(now: Date = .now) {
         let acknowledged = received?.acknowledged ?? 0
-        pending.removeAll { $0.command.sequence <= acknowledged || now.timeIntervalSince($0.sentAt) > Self.pendingTimeout }
+        pending.removeAll { item in
+            item.command.sequence <= acknowledged
+                || now.timeIntervalSince(item.sentAt) > (item.queued ? Self.queuedTimeout : Self.pendingTimeout)
+        }
+        let waiting = pending.contains { $0.queued }
+        if waiting != isWaitingForPhone { isWaitingForPhone = waiting }
         let shown = received.map { received in
             pending.reduce(received) { $0.applying($1.command.action, at: $1.sentAt) }
         }
@@ -155,6 +197,8 @@ extension PhoneLink: WCSessionDelegate {
         guard !context.isEmpty else { return }
         let signedIn = WatchSignIn.signedIn(in: context)
         let session = WatchSessionSnapshot.snapshot(in: context)
-        Task { @MainActor in self.apply(signedIn: signedIn, session: session) }
+        let age = WatchProfile.age(in: context)
+        let dayPlan = WatchDayPlan.plan(in: context)
+        Task { @MainActor in self.apply(signedIn: signedIn, session: session, age: age, dayPlan: dayPlan) }
     }
 }

@@ -13,12 +13,15 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         /// Nil for bodyweight, or a weight not entered yet.
         public var loadKg: Double?
         public var isCompleted: Bool
+        /// Reps in reserve, once the user gives it.
+        public var rir: Int?
 
-        public init(id: UUID, reps: Int, loadKg: Double?, isCompleted: Bool) {
+        public init(id: UUID, reps: Int, loadKg: Double?, isCompleted: Bool, rir: Int? = nil) {
             self.id = id
             self.reps = reps
             self.loadKg = loadKg
             self.isCompleted = isCompleted
+            self.rir = rir
         }
     }
 
@@ -29,13 +32,16 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         /// The smallest weight change, in kg. 0 for bodyweight, which has no weight to set.
         public var increment: Double
         public var restSeconds: Int
+        /// The effort the engine prescribed, as reps in reserve.
+        public var effort: RIRTarget?
         public var sets: [SetRow]
 
-        public init(id: UUID, name: String, increment: Double, restSeconds: Int, sets: [SetRow]) {
+        public init(id: UUID, name: String, increment: Double, restSeconds: Int, effort: RIRTarget? = nil, sets: [SetRow]) {
             self.id = id
             self.name = name
             self.increment = increment
             self.restSeconds = restSeconds
+            self.effort = effort
             self.sets = sets
         }
 
@@ -112,6 +118,12 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
     }
 
     public var isFinished: Bool { exercises.allSatisfy(\.isFinished) }
+
+    /// The set the last Complete recorded, while its reps in reserve can still be given.
+    public var lastCompletedSet: SetRow? {
+        guard canUndo, let lastExerciseID else { return nil }
+        return exercise(lastExerciseID)?.sets.last(where: \.isCompleted)
+    }
     public var setsCompleted: Int { exercises.reduce(0) { $0 + $1.setsCompleted } }
     public var totalSets: Int { exercises.reduce(0) { $0 + $1.sets.count } }
 
@@ -147,8 +159,8 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
     // MARK: Showing a change before the phone confirms it
 
     /// The snapshot as it will look once the phone applies `action`, sent at `now`. It follows
-    /// `WorkoutSession`'s rules, apart from what only the phone knows: lighter weights after
-    /// a short set, and undoing. The phone's next snapshot has the full result.
+    /// `WorkoutSession`'s rules, apart from what only the phone knows: weights that change after
+    /// a short, too easy or too hard set, and undoing. The phone's next snapshot has the full result.
     public func applying(_ action: WatchSessionCommand.Action, at now: Date) -> WatchSessionSnapshot {
         var copy = self
         switch action {
@@ -160,6 +172,15 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
             }
         case .setLoad(let setID, let kg):
             copy.setLoad(kg.map { max(0, $0) }, for: setID)
+        case .setRIR(let setID, let rir):
+            let clamped = rir.map { min(max($0, WorkoutSession.rirRange.lowerBound), WorkoutSession.rirRange.upperBound) }
+            let lastID = lastCompletedSet?.id
+            for e in copy.exercises.indices {
+                for s in copy.exercises[e].sets.indices where copy.exercises[e].sets[s].id == setID
+                    && (!copy.exercises[e].sets[s].isCompleted || setID == lastID) {
+                    copy.exercises[e].sets[s].rir = clamped
+                }
+            }
         case .complete(let exerciseID, let setID, _):
             copy.complete(setID, of: exerciseID, at: now)
         case .extendRest(let seconds):

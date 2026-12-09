@@ -1,6 +1,8 @@
 import Foundation
 @preconcurrency import HealthKit
 import Observation
+import SinewKit
+import WidgetKit
 
 /// Today's steps and latest heart rate, read from Apple Health. Sinew doesn't measure these
 /// itself; the watch already records them all day (docs/SPEC.md section 3.10).
@@ -16,6 +18,11 @@ final class WatchToday {
         async let steps = Self.steps(on: now)
         async let latest = Self.latestHeartRate()
         self.steps = await steps
+        // The complication shows them too, between its own updates.
+        if let steps = self.steps {
+            WatchComplicationStore().save(steps: steps, on: CalendarDay(now))
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         let reading = await latest
         heartRate = reading?.bpm
         heartRateDate = reading?.date

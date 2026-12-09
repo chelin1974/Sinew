@@ -198,11 +198,11 @@ Each exercise has a demo (video or animation), coaching cues, and common mistake
 
 **Apple Watch companion app.**
 
-- **During a session**: the watch runs the same session as the iPhone, in the same three steps: today's exercises (titled by what the session trains, e.g. Full body or Push) with live heart rate and active energy; an exercise's sets as a grid of reps and weights, adjusted with the Digital Crown, and one Complete button; then the rest countdown, with a haptic tap when it's over and the next set up. After an exercise's last set it goes back to the list. The phone owns the session: the watch sends each change to it and shows the change straight away until the phone confirms it. Opening an exercise starts a HealthKit workout on the watch for heart rate and calories; finishing the session ends it.
-- **Logging from the wrist**: reps and RIR with the Digital Crown, confirmed with one tap. This needs the session player (section 3.6, roadmap phase 1).
+- **During a session**: the watch runs the same session as the iPhone, in the same three steps: today's exercises (titled by what the session trains, e.g. Full body or Push) with live heart rate and active energy; an exercise's sets as a grid of reps and weights, adjusted with the Digital Crown, and one Complete button; then the rest countdown, with a haptic tap when it's over and the next set up. After an exercise's last set it goes back to the list. The phone owns the session: the watch sends each change to it and shows the change straight away until the phone confirms it. When the phone is out of reach, changes wait on the watch and reach the phone in order once it's back. If the watch app quits or crashes mid-session, watchOS relaunches it and the workout carries on. Opening an exercise starts a HealthKit workout on the watch for heart rate and calories; finishing the session ends it.
+- **Logging from the wrist**: reps and RIR with the Digital Crown, confirmed with one tap. RIR is given for the set just completed, during the rest that follows (or on the phone, until the next Complete); a set much too easy or too hard moves the exercise's next sets by one increment.
 - **The workout is saved by the watch** with heart rate and energy, so it closes the rings and appears in Fitness, exactly as Apple's own Workout app does.
-- **All-day steps and heart rate**: the watch already measures these and saves them to Apple Health. Sinew reads them from Health rather than running its own background measurement, which would drain the battery. A watch face complication shows today's planned session and steps.
-- **No medical alerts.** Sinew doesn't warn about heart rate; Apple's own high and low heart rate notifications do that. In a session, heart rate is shown as effort only (for example "zone 3"), with zones from the user's own maximum or an age estimate.
+- **All-day steps and heart rate**: the watch already measures these and saves them to Apple Health. Sinew reads them from Health rather than running its own background measurement, which would drain the battery. A watch face complication shows today's planned session (or that it's done, or a rest day) and steps.
+- **No medical alerts.** Sinew doesn't warn about heart rate; Apple's own high and low heart rate notifications do that. In a session, heart rate is shown as effort only (for example "zone 3"), with zones from an age estimate (the age the user gave on the phone).
 
 **Privacy.** Health data stays on the phone and the watch. It's never sent to the Sinew server or the AI, except that the coach may get a coarse readiness summary (for example "slept less than usual") when the user turns that on. Follows Apple's HealthKit rules (section 8).
 
@@ -426,8 +426,8 @@ ChatMessage       id, user_id, role, content, actions[], created_at
 ### Phase 4: Apple Health and Apple Watch (next)
 - HealthKit: read steps, heart rate, resting heart rate, HRV, sleep, body weight and other workouts; write Sinew sessions and check-in weight. Section 3.10.
 - Readiness baselines and dashboard activity from Health.
-- Apple Watch app: workout sessions with live heart rate, rest timer and saving to Health and Fitness (done); mirroring with the iPhone, heart-rate zones and a complication (next).
-- Logging sets from the wrist, once the session player (phase 1) exists.
+- Apple Watch app: workout sessions with live heart rate, rest timer and saving to Health and Fitness; running the phone's session from the watch, heart-rate zones, a complication and workout recovery (done).
+- Logging sets from the wrist, with reps, weight and RIR (done).
 
 ### Phase 5: Polish and expansion
 - Widgets and Live Activities for the current session.

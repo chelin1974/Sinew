@@ -70,11 +70,15 @@ targets:
     dependencies:
       - package: SinewKit
       - sdk: HealthKit.framework
+      - sdk: WidgetKit.framework
+      - target: SinewWatchWidgets  # the watch face complication, embedded in the watch app
     entitlements:
       path: SinewWatch/SinewWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # Shared with the complication: today's plan and steps.
+        com.apple.security.application-groups: [group.com.chelin1974.sinew]
     info:
       path: SinewWatch/Info.plist
       properties:
@@ -94,6 +98,39 @@ targets:
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Sinew reads your heart rate, steps and energy to show them during and outside a workout."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Sinew saves your workouts, with their heart rate and energy, to Apple Health so they count towards your Activity rings."
+
+  # The watch face complication: today's planned session and steps. See docs/SPEC.md section 3.10.
+  SinewWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: SinewWatchWidgets
+    dependencies:
+      - package: SinewKit
+      - sdk: HealthKit.framework
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: SinewWatchWidgets/SinewWatchWidgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.com.chelin1974.sinew]
+    info:
+      path: SinewWatchWidgets/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew.watchkitapp.widgets
+        PRODUCT_NAME: SinewWatchWidgets
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Sinew
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Sinew shows today's steps on your watch face."
 
   SinewTests:
     type: bundle.unit-test

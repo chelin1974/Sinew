@@ -19,13 +19,19 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         public var completedAt: Date?
         /// Active energy for this set and the rest before it, from the watch.
         public var activeEnergyKcal: Double?
+        /// Reps in reserve, if the user said how hard the set was.
+        public var rir: Int?
 
-        public init(id: UUID = UUID(), reps: Int, loadKg: Double?, completedAt: Date? = nil, activeEnergyKcal: Double? = nil) {
+        public init(
+            id: UUID = UUID(), reps: Int, loadKg: Double?, completedAt: Date? = nil,
+            activeEnergyKcal: Double? = nil, rir: Int? = nil
+        ) {
             self.id = id
             self.reps = reps
             self.loadKg = loadKg
             self.completedAt = completedAt
             self.activeEnergyKcal = activeEnergyKcal
+            self.rir = rir
         }
 
         public var isCompleted: Bool { completedAt != nil }
@@ -72,12 +78,17 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         var selectedExerciseID: ExerciseEntry.ID?
         var rest: RestTimer
         var energyMark: EnergyMark?
-        /// Weights of later sets before the Complete lowered them.
+        /// Weights of later sets before the Complete changed them.
         var loads: [SetEntry.ID: Double?]
+        /// The weight those sets were changed to.
+        var adjustedLoad: Double?
     }
 
     /// Reps a set can be set to.
     public static let repsRange = 0...100
+    /// Reps in reserve a set can be given. Above 5 the set barely trained anything, but the
+    /// user may still say so.
+    public static let rirRange = 0...10
 
     public let id: UUID
     public let day: CalendarDay
@@ -212,6 +223,24 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         setLoad(new > 0.001 ? (new * 1000).rounded() / 1000 : nil, for: setID)
     }
 
+    /// Whether the set's reps in reserve can be given: before it's done, or right after, until
+    /// the next Complete (which is when the user knows how hard it was).
+    public func canSetRIR(for setID: SetEntry.ID) -> Bool {
+        guard let set = set(setID) else { return false }
+        return !set.isCompleted || undo?.setID == setID
+    }
+
+    /// Sets how many more reps the user could have done; nil clears it. Given right after
+    /// Complete, it also corrects the weight of the exercise's next sets: a set that was much
+    /// too easy or too hard moves them by one increment. See docs/SPEC.md section 3.6.
+    public mutating func setRIR(_ rir: Int?, for setID: SetEntry.ID) {
+        guard canSetRIR(for: setID), let (exerciseIndex, setIndex) = position(of: setID) else { return }
+        exercises[exerciseIndex].sets[setIndex].rir = rir.map { min(max($0, Self.rirRange.lowerBound), Self.rirRange.upperBound) }
+        guard exercises[exerciseIndex].sets[setIndex].isCompleted, var undo else { return }
+        adjustLaterLoads(after: setID, undo: &undo)
+        self.undo = undo
+    }
+
     // MARK: Complete
 
     /// Records the current set as done, with its reps, weight and, if the watch is tracking the
@@ -236,14 +265,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
             energyMark = EnergyMark(workoutStartedAt: report.workoutStartedAt, activeEnergyKcal: report.activeEnergyKcal)
         }
 
-        if let load = set.loadKg, exercise.increment > 0 {
-            let next = Progression.nextSetLoad(after: LoggedSet(loadKg: load, reps: set.reps), dose: exercise.dose, increment: exercise.increment)
-            for index in exercise.sets.indices where index > setIndex
-                && !exercise.sets[index].isCompleted && exercise.sets[index].loadKg == load && next != load {
-                undo.loads[exercise.sets[index].id] = load
-                exercises[exerciseIndex].sets[index].loadKg = next
-            }
-        }
+        adjustLaterLoads(after: set.id, undo: &undo)
 
         // Once the chosen exercise is done, carry on from the first unfinished one in order.
         if exercises[exerciseIndex].isFinished { selectedExerciseID = nil }
@@ -262,6 +284,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         guard let undo, let (exerciseIndex, setIndex) = position(of: undo.setID) else { return }
         exercises[exerciseIndex].sets[setIndex].completedAt = nil
         exercises[exerciseIndex].sets[setIndex].activeEnergyKcal = nil
+        exercises[exerciseIndex].sets[setIndex].rir = nil
         for (setID, load) in undo.loads {
             if let (e, s) = position(of: setID) { exercises[e].sets[s].loadKg = load }
         }
@@ -312,7 +335,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         let exercises = exercises.map { exercise -> TrainingHistory.ExerciseRecord in
             let logged = exercise.sets
                 .filter(\.isCompleted)
-                .map { LoggedSet(loadKg: $0.loadKg ?? 0, reps: $0.reps, activeEnergyKcal: $0.activeEnergyKcal) }
+                .map { LoggedSet(loadKg: $0.loadKg ?? 0, reps: $0.reps, rir: $0.rir, activeEnergyKcal: $0.activeEnergyKcal) }
             let loaded = exercise.sets.contains { $0.isCompleted && $0.loadKg != nil }
             var nextLoad: Double?
             if loaded {
@@ -331,6 +354,37 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     }
 
     // MARK: Helpers
+
+    /// After a completed set that was short of the range, or much too easy or hard, the
+    /// exercise's next sets with the same weight move by one increment, unless the user
+    /// already changed their weight. A change made by an earlier call for the same set is put
+    /// back first, so it can run again when the set's RIR arrives. `undo` keeps what changed.
+    private mutating func adjustLaterLoads(after setID: SetEntry.ID, undo: inout Undo) {
+        if let adjusted = undo.adjustedLoad {
+            for (id, original) in undo.loads {
+                if let (e, s) = position(of: id), !exercises[e].sets[s].isCompleted, exercises[e].sets[s].loadKg == adjusted {
+                    exercises[e].sets[s].loadKg = original
+                }
+            }
+        }
+        undo.loads = [:]
+        undo.adjustedLoad = nil
+
+        guard let (exerciseIndex, setIndex) = position(of: setID) else { return }
+        let exercise = exercises[exerciseIndex]
+        let set = exercise.sets[setIndex]
+        guard let load = set.loadKg, exercise.increment > 0 else { return }
+        let next = Progression.nextSetLoad(
+            after: LoggedSet(loadKg: load, reps: set.reps, rir: set.rir), dose: exercise.dose, increment: exercise.increment
+        )
+        guard next != load else { return }
+        for index in exercise.sets.indices where index > setIndex
+            && !exercise.sets[index].isCompleted && exercise.sets[index].loadKg == load {
+            undo.loads[exercise.sets[index].id] = load
+            exercises[exerciseIndex].sets[index].loadKg = next
+        }
+        if !undo.loads.isEmpty { undo.adjustedLoad = next }
+    }
 
     private func position(of setID: SetEntry.ID) -> (Int, Int)? {
         for (exerciseIndex, exercise) in exercises.enumerated() {

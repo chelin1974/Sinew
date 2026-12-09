@@ -98,6 +98,12 @@ struct HeartRateZoneTests {
         #expect(zones.zone(for: 230) == 5)
     }
 
+    @Test func labelsTheZone() {
+        let zones = HeartRateZones(maximum: 200)
+        #expect(zones.label(for: 150) == "Zone 3")
+        #expect(zones.label(for: 80) == nil)
+    }
+
     @Test func zeroMaximumHasNoZones() {
         #expect(HeartRateZones(maximum: 0).zone(for: 120) == nil)
     }

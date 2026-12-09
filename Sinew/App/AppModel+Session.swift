@@ -186,7 +186,8 @@ extension AppModel {
                     name: exerciseName(entry.exerciseID),
                     increment: entry.increment,
                     restSeconds: entry.dose.restSeconds,
-                    sets: entry.sets.map { .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted) }
+                    effort: entry.dose.effort,
+                    sets: entry.sets.map { .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted, rir: $0.rir) }
                 )
             },
             currentExerciseID: session.currentExercise?.id,
@@ -199,8 +200,36 @@ extension AppModel {
         )
     }
 
-    /// Applies a change the user made on the watch, as if made here.
+    /// Today's session for the watch face: planned, under way, done or a rest day.
+    func watchDayPlan(now: Date = Date()) -> WatchDayPlan {
+        let day = CalendarDay(now, calendar: calendar)
+        if let session = sessions.active {
+            return WatchDayPlan(day: day, status: .inProgress, title: sessionTitle(session), exerciseCount: session.exercises.count)
+        }
+        if let done = sessions.history.sessions.last(where: { $0.day == day }) {
+            let title = SessionBuilder.focus(of: done.exercises.compactMap { library?.exercise($0.exerciseID)?.pattern })
+            return WatchDayPlan(day: day, status: .done, title: title, exerciseCount: done.exercises.count)
+        }
+        switch todaysPlan(now: now) {
+        case .success(.training(let plan)):
+            let title = SessionBuilder.focus(of: plan.compactMap { library?.exercise($0.exerciseID)?.pattern })
+            return WatchDayPlan(day: day, status: .planned, title: title, exerciseCount: plan.count)
+        case .success(.restDay):
+            return WatchDayPlan(day: day, status: .restDay)
+        case .failure:
+            return WatchDayPlan(day: day, status: .notReady)
+        }
+    }
+
+    /// The user's age, for heart-rate zones on the watch.
+    var watchAge: Int? {
+        profileStore.profile.age
+    }
+
+    /// Applies a change the user made on the watch, as if made here. A command that arrives
+    /// twice (sent, then queued again when the watch didn't hear back) is applied once.
     func apply(_ command: WatchSessionCommand, now: Date = Date()) async {
+        guard watchApplied.insert(command.sequence).inserted else { return }
         switch command.action {
         case .doNext(let entryID):
             await doNext(entryID)
@@ -208,6 +237,8 @@ extension AppModel {
             sessions.update { $0.setReps(reps, for: setID) }
         case .setLoad(let setID, let kg):
             sessions.update { $0.setLoad(kg, for: setID) }
+        case .setRIR(let setID, let rir):
+            sessions.update { $0.setRIR(rir, for: setID) }
         case .complete(let entryID, let setID, let workout):
             // Only the set the watch showed as next, so a repeated tap records one set.
             sessions.update { $0.select(entryID) }

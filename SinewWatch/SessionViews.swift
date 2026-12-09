@@ -43,6 +43,14 @@ struct SessionHomeView: View {
             List {
                 Section {
                     WorkoutMetricsRow()
+                    if phone.isWaitingForPhone {
+                        Label("Saved here. Waiting for your iPhone", systemImage: "iphone.slash")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let last = session.lastCompletedSet, let exercise = session.lastExerciseID.flatMap(session.exercise) {
+                        RIRButton(exercise: exercise, set: last)
+                    }
                     if session.restEndsAt != nil {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             Label("Rest \(WorkoutFormat.countdown(session.restRemaining(at: context.date) ?? 0))", systemImage: "timer")
@@ -89,16 +97,22 @@ struct SessionHomeView: View {
     }
 }
 
-/// Heart rate and active calories from the workout the watch tracks.
+/// Heart rate, its zone, and active calories from the workout the watch tracks.
 private struct WorkoutMetricsRow: View {
     @Environment(WorkoutManager.self) private var workout
     @Environment(WatchToday.self) private var today
+    @Environment(PhoneLink.self) private var phone
 
     var body: some View {
-        HStack {
-            metric(heartRateText, unit: "bpm", systemImage: "heart.fill", color: .red)
-            Spacer()
-            metric(workout.isActive ? "\(Int(workout.activeEnergyKcal.rounded()))" : "—", unit: "kcal", systemImage: "flame.fill", color: .orange)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                metric(heartRateText, unit: "bpm", systemImage: "heart.fill", color: .red)
+                Spacer()
+                metric(workout.isActive ? "\(Int(workout.activeEnergyKcal.rounded()))" : "—", unit: "kcal", systemImage: "flame.fill", color: .orange)
+            }
+            if let heartRate = workout.heartRate, let zones = phone.zones {
+                HeartRateZoneLabel(zones: zones, heartRate: heartRate)
+            }
         }
     }
 
@@ -310,7 +324,7 @@ private struct ValueCell: View {
 /// Changes one set's reps or weight, with the Digital Crown or − and +.
 struct SetValueEditor: View {
     struct Target: Identifiable {
-        enum Field { case reps, weight }
+        enum Field { case reps, weight, rir }
         let exercise: WatchSessionSnapshot.Exercise
         let set: WatchSessionSnapshot.SetRow
         let number: Int
@@ -331,14 +345,17 @@ struct SetValueEditor: View {
         switch target.field {
         case .reps: _value = State(initialValue: Double(target.set.reps))
         case .weight: _value = State(initialValue: target.set.loadKg ?? 0)
+        // Starts at the top of the target, so one tap on Done confirms an on-target set.
+        case .rir: _value = State(initialValue: Double(target.set.rir ?? target.exercise.effort?.upper ?? 2))
         }
     }
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(target.field == .reps ? "Set \(target.number) reps" : "Set \(target.number) weight")
+            Text(title)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             HStack {
                 Button {
                     value = max(range.lowerBound, value - step)
@@ -352,7 +369,7 @@ struct SetValueEditor: View {
                         .foregroundStyle(.green)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    Text(target.field == .reps ? "reps" : unit.rawValue)
+                    Text(unitText)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -375,24 +392,41 @@ struct SetValueEditor: View {
         .onDisappear(perform: save)
     }
 
+    private var title: String {
+        switch target.field {
+        case .reps: "Set \(target.number) reps"
+        case .weight: "Set \(target.number) weight"
+        case .rir: "Set \(target.number): how many more could you do?"
+        }
+    }
+
+    private var unitText: String {
+        switch target.field {
+        case .reps: "reps"
+        case .weight: unit.rawValue
+        case .rir: target.exercise.effort.map { "in reserve · aim \($0.lower)–\($0.upper)" } ?? "in reserve"
+        }
+    }
+
     private var range: ClosedRange<Double> {
         switch target.field {
         case .reps: Double(WorkoutSession.repsRange.lowerBound)...Double(WorkoutSession.repsRange.upperBound)
         case .weight: 0...500
+        case .rir: Double(WorkoutSession.rirRange.lowerBound)...Double(WorkoutSession.rirRange.upperBound)
         }
     }
 
     /// One rep; the exercise's smallest jump in kg, or 5 lb.
     private var step: Double {
         switch target.field {
-        case .reps: 1
+        case .reps, .rir: 1
         case .weight: unit == .kg ? target.exercise.increment : 5 / WatchSessionSnapshot.WeightUnit.poundsPerKilogram
         }
     }
 
     private var valueText: String {
         switch target.field {
-        case .reps: "\(Int(value.rounded()))"
+        case .reps, .rir: "\(Int(value.rounded()))"
         case .weight: value > 0.001 ? unit.number(value) : "—"
         }
     }
@@ -405,6 +439,9 @@ struct SetValueEditor: View {
         case .weight:
             let kg = value > 0.001 ? (value * 1000).rounded() / 1000 : nil
             if kg != target.set.loadKg { phone.send(.setLoad(set: target.set.id, kg: kg)) }
+        case .rir:
+            let rir = Int(value.rounded())
+            if rir != target.set.rir { phone.send(.setRIR(set: target.set.id, rir: rir)) }
         }
     }
 }
@@ -435,6 +472,10 @@ private struct RestView: View {
                 .frame(width: 110, height: 110)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Rest, \(WorkoutFormat.countdown(remaining)) left")
+
+                if let last = session.lastCompletedSet {
+                    RIRButton(exercise: exercise, set: last)
+                }
 
                 if let next = exercise.currentSet, let index = exercise.sets.firstIndex(where: { $0.id == next.id }) {
                     Text("Next: set \(index + 1) · \(SetText.numbers(next, unit: session.weightUnit))")
@@ -470,6 +511,72 @@ private struct RestView: View {
     }
 }
 
+/// How hard the set just completed was, as reps in reserve: tap, turn the Digital Crown, Done.
+/// Much too easy or hard changes the weight of the exercise's next sets.
+private struct RIRButton: View {
+    let exercise: WatchSessionSnapshot.Exercise
+    let set: WatchSessionSnapshot.SetRow
+    @State private var isEditing = false
+
+    var body: some View {
+        Button {
+            isEditing = true
+        } label: {
+            HStack {
+                Label("Reps left", systemImage: "gauge.with.dots.needle.67percent")
+                Spacer()
+                Text(set.rir.map { "\($0)" } ?? "—")
+                    .font(.system(.body, design: .rounded).monospacedDigit().weight(.semibold))
+                    .foregroundStyle(set.rir == nil ? Color.secondary : Color.green)
+            }
+            .font(.footnote)
+        }
+        .accessibilityLabel("Reps in reserve for the last set")
+        .accessibilityValue(set.rir.map { "\($0)" } ?? "Not given")
+        .sheet(isPresented: $isEditing) {
+            SetValueEditor(target: .init(exercise: exercise, set: set, number: number, field: .rir), unit: .kg)
+        }
+    }
+
+    private var number: Int {
+        (exercise.sets.firstIndex { $0.id == set.id } ?? 0) + 1
+    }
+}
+
+/// "Zone 3", as effort only: Apple's own notifications cover high and low heart rate.
+struct HeartRateZoneLabel: View {
+    let zones: HeartRateZones
+    let heartRate: Double
+
+    var body: some View {
+        if let zone = zones.zone(for: heartRate) {
+            HStack(spacing: 3) {
+                ForEach(1...5, id: \.self) { index in
+                    Capsule()
+                        .fill(index <= zone ? Self.color(for: zone) : Color.gray.opacity(0.3))
+                        .frame(width: 10, height: 4)
+                }
+                Text("Zone \(zone)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Self.color(for: zone))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Heart rate zone \(zone) of 5")
+        }
+    }
+
+    /// Calm colours, with no red: a zone is effort, not a warning.
+    static func color(for zone: Int) -> Color {
+        switch zone {
+        case 1: .blue
+        case 2: .teal
+        case 3: .green
+        case 4: .yellow
+        default: .orange
+        }
+    }
+}
+
 enum SetText {
     /// "10 × 24 kg", or "10 reps" without a weight.
     static func numbers(_ set: WatchSessionSnapshot.SetRow, unit: WatchSessionSnapshot.WeightUnit) -> String {
@@ -482,8 +589,8 @@ enum SetText {
 extension WatchSessionSnapshot {
     /// Previews: a full-body session with the first exercise under way.
     static func preview(resting: Bool) -> WatchSessionSnapshot {
-        let squat = Exercise(id: UUID(), name: "Barbell back squat", increment: 2.5, restSeconds: 120, sets: [
-            .init(id: UUID(), reps: 8, loadKg: 60, isCompleted: true),
+        let squat = Exercise(id: UUID(), name: "Barbell back squat", increment: 2.5, restSeconds: 120, effort: RIRTarget(1, 3), sets: [
+            .init(id: UUID(), reps: 8, loadKg: 60, isCompleted: true, rir: 2),
             .init(id: UUID(), reps: 8, loadKg: 60, isCompleted: false),
             .init(id: UUID(), reps: 8, loadKg: 60, isCompleted: false),
         ])
@@ -539,6 +646,13 @@ extension WatchSessionSnapshot {
     }
     .environment(PhoneLink.preview(session: session))
     .environment(WorkoutManager())
+}
+
+#Preview("Reps in reserve") {
+    let session = WatchSessionSnapshot.preview(resting: true)
+    let squat = session.exercises[0]
+    SetValueEditor(target: .init(exercise: squat, set: squat.sets[0], number: 1, field: .rir), unit: .kg)
+        .environment(PhoneLink.preview(session: session))
 }
 
 #Preview("Edit weight") {

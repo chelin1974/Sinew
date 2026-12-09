@@ -384,8 +384,11 @@ private struct SetRow: View {
                 Spacer()
                 Text(recordedText)
                     .foregroundStyle(.secondary)
+                if canSetRIR {
+                    rirMenu
+                }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: canSetRIR ? .contain : .combine)
             .accessibilityLabel("Set \(number) done, \(recordedText)")
         } else {
             VStack(alignment: .leading, spacing: 10) {
@@ -440,10 +443,36 @@ private struct SetRow: View {
         }
     }
 
-    /// "10 reps · 40 kg · 12 kcal"
+    /// The set was just completed: the user can say how hard it was, until the next Complete.
+    private var canSetRIR: Bool {
+        model.sessions.active?.canSetRIR(for: set.id) ?? false
+    }
+
+    /// How many more reps the user could have done. Much too easy or hard changes the weight
+    /// of the exercise's next sets.
+    private var rirMenu: some View {
+        Menu {
+            Picker("Reps in reserve", selection: Binding(
+                get: { set.rir },
+                set: { rir in model.sessions.update { $0.setRIR(rir, for: set.id) } }
+            )) {
+                ForEach(0...5, id: \.self) { rir in
+                    Text(rir == 0 ? "0, couldn't do another" : rir == 5 ? "5 or more" : "\(rir) more").tag(Int?.some(rir))
+                }
+            }
+        } label: {
+            Text(set.rir.map { "RIR \($0)" } ?? "RIR?")
+                .font(.callout.weight(.semibold))
+        }
+        .accessibilityLabel("Reps in reserve for set \(number)")
+        .accessibilityValue(set.rir.map { "\($0)" } ?? "Not given")
+    }
+
+    /// "10 reps · 40 kg · RIR 2 · 12 kcal"
     private var recordedText: String {
         var parts = [set.reps == 1 ? "1 rep" : "\(set.reps) reps"]
         if let load = set.loadKg { parts.append(units.weightText(load)) }
+        if let rir = set.rir, !canSetRIR { parts.append("RIR \(rir)") }
         if let kcal = set.activeEnergyKcal { parts.append("\(Int(kcal.rounded())) kcal") }
         return parts.joined(separator: " · ")
     }

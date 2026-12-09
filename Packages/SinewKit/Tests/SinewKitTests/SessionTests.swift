@@ -337,6 +337,66 @@ struct WorkoutSessionTests {
         #expect(workout.exercises[0].sets[2].loadKg == 45, "a weight the user chose is kept")
     }
 
+    @Test func repsInReserveCorrectTheNextSetsWeight() throws {
+        var workout = session()
+        let sets = workout.exercises[0].sets
+        workout.completeCurrentSet(at: monday)
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [40, 40, 40], "8 reps is in range")
+
+        workout.setRIR(5, for: sets[0].id)
+        #expect(workout.exercises[0].sets[0].rir == 5)
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [40, 42, 42], "much too easy: up one increment")
+
+        workout.setRIR(2, for: sets[0].id)
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [40, 40, 40], "on target: the change is put back")
+
+        workout.setRIR(5, for: sets[0].id)
+        workout.setLoad(50, for: sets[2].id)
+        workout.setRIR(2, for: sets[0].id)
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [40, 40, 50], "a weight the user chose is kept")
+
+        workout.setRIR(99, for: sets[0].id)
+        #expect(workout.exercises[0].sets[0].rir == WorkoutSession.rirRange.upperBound)
+    }
+
+    @Test func repsInReserveCanBeGivenUntilTheNextComplete() throws {
+        var workout = session()
+        let sets = workout.exercises[0].sets
+        workout.setRIR(3, for: sets[1].id)
+        #expect(workout.exercises[0].sets[1].rir == 3, "a set not done yet can have it")
+
+        workout.completeCurrentSet(at: monday)
+        workout.setRIR(2, for: sets[0].id)
+        #expect(workout.canSetRIR(for: sets[0].id))
+        workout.completeCurrentSet(at: monday.addingTimeInterval(120))
+        #expect(!workout.canSetRIR(for: sets[0].id))
+        workout.setRIR(4, for: sets[0].id)
+        #expect(workout.exercises[0].sets[0].rir == 2, "earlier sets are final")
+
+        workout.undoLastComplete()
+        #expect(workout.exercises[0].sets[1].rir == nil, "undo clears what the set recorded")
+    }
+
+    @Test func undoPutsBackAWeightChangedByRepsInReserve() {
+        var workout = session()
+        let sets = workout.exercises[0].sets
+        workout.completeCurrentSet(at: monday)
+        workout.setRIR(5, for: sets[0].id)
+        workout.undoLastComplete()
+        #expect(workout.exercises[0].sets.map(\.loadKg) == [40, 40, 40])
+        #expect(workout.exercises[0].sets[0].rir == nil)
+        #expect(!workout.exercises[0].sets[0].isCompleted)
+    }
+
+    @Test func recordsRepsInReserve() {
+        var workout = session()
+        let first = workout.exercises[0].sets[0].id
+        workout.completeCurrentSet(at: monday)
+        workout.setRIR(2, for: first)
+        let record = workout.record(at: monday)
+        #expect(record.exercises[0].sets.first?.rir == 2)
+    }
+
     @Test func restCanBeChangedAndSkipped() {
         var workout = session()
         workout.completeCurrentSet(at: monday)
@@ -473,6 +533,22 @@ struct WatchSessionSnapshotTests {
         #expect(all.restEndsAt == nil, "no rest after the last set")
     }
 
+    @Test func showsRepsInReserveBeforeThePhoneConfirmsIt() {
+        let first = squat.sets[0].id
+        let second = squat.sets[1].id
+        var shown = snapshot.applying(.setRIR(set: first, rir: 2), at: monday)
+        #expect(shown.exercises[0].sets[0].rir == 2, "an open set")
+
+        shown = shown.applying(.complete(exercise: squat.id, set: first, workout: nil), at: monday)
+        #expect(shown.lastCompletedSet?.id == first)
+        shown = shown.applying(.setRIR(set: first, rir: 1), at: monday)
+        #expect(shown.exercises[0].sets[0].rir == 1, "the set just completed")
+
+        shown = shown.applying(.complete(exercise: squat.id, set: second, workout: nil), at: monday)
+        shown = shown.applying(.setRIR(set: first, rir: 4), at: monday)
+        #expect(shown.exercises[0].sets[0].rir == 1, "not an earlier set")
+    }
+
     @Test func restCanBeChanged() {
         let resting = snapshot.applying(.complete(exercise: squat.id, set: squat.sets[0].id, workout: nil), at: monday)
         let longer = resting.applying(.extendRest(seconds: 15), at: monday)
@@ -487,6 +563,8 @@ struct WatchSessionSnapshotTests {
             workout: WatchWorkoutReport(workoutStartedAt: monday, activeEnergyKcal: 40, heartRate: 120, reportedAt: monday)
         ))
         #expect(WatchSessionCommand.command(in: [WatchSessionCommand.messageKey: command.messageValue]) == command)
+        let rir = WatchSessionCommand(sequence: 8, action: .setRIR(set: UUID(), rir: 2))
+        #expect(WatchSessionCommand.command(in: [WatchSessionCommand.messageKey: rir.messageValue]) == rir)
         #expect(WatchSessionCommand.command(in: [WatchWorkoutReport.messageKey: Data()]) == nil)
     }
 
@@ -497,5 +575,73 @@ struct WatchSessionSnapshotTests {
         #expect(SessionBuilder.focus(of: [.horizontalPush, .horizontalPull]) == "Upper body")
         #expect(SessionBuilder.focus(of: SessionBuilder.rotation[0].map(\.pattern)) == "Full body")
         #expect(SessionBuilder.focus(of: [.mobility]) == "Mobility")
+    }
+}
+
+@Suite("Watch day plan")
+struct WatchDayPlanTests {
+    let today = CalendarDay(monday, calendar: utc)
+
+    private func text(_ plan: WatchDayPlan, on date: Date) -> [String?] {
+        let lines = plan.lines(on: date, calendar: utc)
+        return [lines.headline, lines.detail]
+    }
+
+    @Test func describesTodaysSession() {
+        let planned = WatchDayPlan(day: today, status: .planned, title: "Full body", exerciseCount: 6)
+        #expect(text(planned, on: monday) == ["Full body", "6 exercises"])
+        #expect(planned.inlineText(on: monday, calendar: utc) == "Full body")
+
+        let done = WatchDayPlan(day: today, status: .done, title: "Push", exerciseCount: 5)
+        #expect(text(done, on: monday) == ["Push", "Done"])
+        #expect(done.inlineText(on: monday, calendar: utc) == "Push done")
+
+        #expect(text(WatchDayPlan(day: today, status: .restDay), on: monday) == ["Rest day", nil])
+        #expect(WatchDayPlan(day: today, status: .inProgress, title: "Legs").lines(on: monday, calendar: utc).detail == "In progress")
+        #expect(WatchDayPlan(day: today, status: .notReady).lines(on: monday, calendar: utc).detail == "Set up on iPhone")
+    }
+
+    @Test func saysNothingAboutAnotherDay() {
+        let plan = WatchDayPlan(day: today, status: .done, title: "Push", exerciseCount: 5)
+        let tomorrow = monday.addingTimeInterval(86_400)
+        #expect(text(plan, on: tomorrow) == ["Sinew", nil])
+        #expect(plan.inlineText(on: tomorrow, calendar: utc) == "Sinew")
+    }
+
+    @Test func travelsInTheApplicationContext() {
+        let plan = WatchDayPlan(day: today, status: .planned, title: "Full body", exerciseCount: 6)
+        #expect(WatchDayPlan.plan(in: [WatchDayPlan.contextKey: plan.data]) == plan)
+        #expect(WatchDayPlan.plan(in: [:]) == nil)
+        #expect(WatchDayPlan(data: plan.data) == plan)
+    }
+
+    @Test func carriesTheAgeForHeartRateZones() {
+        #expect(WatchProfile.age(in: [WatchProfile.ageKey: WatchProfile.contextValue(age: 42)]) == .some(42))
+        #expect(WatchProfile.age(in: [WatchProfile.ageKey: WatchProfile.contextValue(age: nil)]) == .some(nil))
+        #expect(WatchProfile.age(in: [:]) == nil)
+    }
+}
+
+@Suite("Watch complication store")
+struct WatchComplicationStoreTests {
+    private func store() -> WatchComplicationStore {
+        WatchComplicationStore(defaults: UserDefaults(suiteName: "complication-\(UUID().uuidString)"))
+    }
+
+    @Test func keepsTodaysPlan() {
+        let store = store()
+        #expect(store.dayPlan == nil)
+        let plan = WatchDayPlan(day: CalendarDay("2026-12-07")!, status: .planned, title: "Push", exerciseCount: 5)
+        store.save(dayPlan: plan)
+        #expect(store.dayPlan == plan)
+    }
+
+    @Test func keepsStepsForTheDayTheyWereRead() {
+        let store = store()
+        let monday = CalendarDay("2026-12-07")!
+        #expect(store.steps(on: monday) == nil)
+        store.save(steps: 4210, on: monday)
+        #expect(store.steps(on: monday) == 4210)
+        #expect(store.steps(on: CalendarDay("2026-12-08")!) == nil, "yesterday's steps aren't today's")
     }
 }

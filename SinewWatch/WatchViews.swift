@@ -123,6 +123,7 @@ struct WorkoutPagesView: View {
 
 struct LiveMetricsView: View {
     @Environment(WorkoutManager.self) private var workout
+    @Environment(PhoneLink.self) private var phone
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -135,6 +136,9 @@ struct LiveMetricsView: View {
                     systemImage: "heart.fill"
                 )
                 .foregroundStyle(.red)
+                if let heartRate = workout.heartRate, let zones = phone.zones {
+                    HeartRateZoneLabel(zones: zones, heartRate: heartRate)
+                }
                 Label("\(Int(workout.activeEnergyKcal.rounded())) kcal", systemImage: "flame.fill")
                     .foregroundStyle(.orange)
                 if let remaining = workout.rest.remaining(at: context.date) {
