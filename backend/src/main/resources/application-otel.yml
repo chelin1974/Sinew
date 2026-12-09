@@ -1,0 +1,27 @@
+# Export traces, metrics and logs over OTLP (HTTP) to an OpenTelemetry Collector.
+# Run with SPRING_PROFILES_ACTIVE=otel and OTEL_EXPORTER_OTLP_ENDPOINT, for example
+# http://localhost:4318. The Collector sends them on to the vendor backend.
+management:
+  tracing:
+    export:
+      otlp:
+        enabled: true
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/logs
+  logging:
+    export:
+      otlp:
+        enabled: true
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics
+        step: 30s
