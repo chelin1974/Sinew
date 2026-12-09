@@ -430,4 +430,23 @@ struct WatchSessionSnapshotTests {
         #expect(snapshot.restProgress(at: monday) == 0.5)
         #expect(snapshot.restRemaining(at: monday.addingTimeInterval(100)) == 0)
     }
+
+    @Test func carriesTheOtherExercisesToChooseFrom() {
+        let choice = WatchSessionSnapshot.Choice(id: UUID(), name: "Lat pulldown", setsLeft: 3, next: .init(reps: 10, weight: "45 kg"))
+        #expect(choice.detail == "3 sets left · 10 reps · 45 kg")
+        #expect(WatchSessionSnapshot.Choice(id: UUID(), name: "Row", setsLeft: 1, next: nil).detail == "1 set left")
+
+        let snapshot = WatchSessionSnapshot(
+            exerciseName: "Squat", setsCompleted: 0, setsTotal: 3, next: nil, last: nil,
+            restEndsAt: nil, restDuration: 90, choices: [choice]
+        )
+        let context: [String: Any] = [WatchSessionSnapshot.contextKey: WatchSessionSnapshot.contextValue(snapshot)]
+        #expect(WatchSessionSnapshot.snapshot(in: context)?.choices == [choice])
+    }
+
+    @Test func commandsTravelInAMessage() {
+        let command = WatchSessionCommand.doNext(UUID())
+        #expect(WatchSessionCommand.command(in: [WatchSessionCommand.messageKey: command.messageValue]) == command)
+        #expect(WatchSessionCommand.command(in: [WatchWorkoutReport.messageKey: Data()]) == nil)
+    }
 }

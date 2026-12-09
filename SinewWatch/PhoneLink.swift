@@ -13,6 +13,8 @@ final class PhoneLink: NSObject {
     private(set) var isSignedIn: Bool
     /// The session in progress on the phone: exercise, sets done, reps, weight and rest.
     private(set) var session: WatchSessionSnapshot?
+    /// Set when a change made on the watch couldn't reach the phone.
+    var commandError: String?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let connection: WCSession?
@@ -63,6 +65,23 @@ final class PhoneLink: NSObject {
     }
 
     private static let reportInterval: TimeInterval = 5
+
+    /// Asks the phone to make `entryID` the next exercise. The phone sends back the session with
+    /// it selected. Returns false when the phone can't be reached.
+    @discardableResult
+    func doNext(_ entryID: UUID) -> Bool {
+        guard let connection, connection.activationState == .activated, connection.isReachable else {
+            commandError = Self.unreachable
+            return false
+        }
+        let command = WatchSessionCommand.doNext(entryID)
+        connection.sendMessage([WatchSessionCommand.messageKey: command.messageValue], replyHandler: nil) { _ in
+            Task { @MainActor in self.commandError = Self.unreachable }
+        }
+        return true
+    }
+
+    private static let unreachable = "Couldn't reach your iPhone. Bring it closer and try again, or change it on the phone."
 
     /// A tap on the wrist when rest is over, while the watch app is open. When it isn't, the
     /// phone's "Rest over" notification reaches the watch instead.

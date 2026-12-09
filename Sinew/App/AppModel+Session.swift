@@ -148,7 +148,8 @@ extension AppModel {
         return names.joined(separator: ", ")
     }
 
-    /// What the watch shows: the current exercise, its sets done, the next set and the rest.
+    /// What the watch shows: the current exercise, its sets done, the next set and the rest, and
+    /// the other exercises left, to pick on the watch when the current machine is taken.
     func watchSnapshot(units: BodyUnits = .current) -> WatchSessionSnapshot? {
         guard let session = sessions.active,
               let exercise = session.currentExercise ?? session.lastCompletedSet?.exercise
@@ -165,7 +166,15 @@ extension AppModel {
             next: next.map(numbers),
             last: last.map(numbers),
             restEndsAt: session.rest.endsAt,
-            restDuration: session.rest.duration
+            restDuration: session.rest.duration,
+            choices: session.otherUnfinishedExercises.map { other in
+                .init(
+                    id: other.id,
+                    name: exerciseName(other.exerciseID),
+                    setsLeft: other.sets.count - other.setsCompleted,
+                    next: other.sets.first { !$0.isCompleted }.map(numbers)
+                )
+            }
         )
     }
 

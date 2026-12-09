@@ -22,6 +22,30 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         }
     }
 
+    /// Another unfinished exercise in the session, which the user can pick on the watch to do
+    /// next, for example when its machine is free and the current one is taken.
+    public struct Choice: Codable, Sendable, Hashable, Identifiable {
+        /// The session's entry for it, which the watch sends back to select it.
+        public var id: UUID
+        public var name: String
+        public var setsLeft: Int
+        /// Its next set.
+        public var next: SetNumbers?
+
+        public init(id: UUID, name: String, setsLeft: Int, next: SetNumbers?) {
+            self.id = id
+            self.name = name
+            self.setsLeft = setsLeft
+            self.next = next
+        }
+
+        /// "3 sets left · 10 reps · 60 kg".
+        public var detail: String {
+            let sets = setsLeft == 1 ? "1 set left" : "\(setsLeft) sets left"
+            return next.map { "\(sets) · \($0.text)" } ?? sets
+        }
+    }
+
     public var exerciseName: String
     public var setsCompleted: Int
     public var setsTotal: Int
@@ -31,6 +55,8 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
     public var last: SetNumbers?
     public var restEndsAt: Date?
     public var restDuration: TimeInterval
+    /// The other exercises still to do, in session order.
+    public var choices: [Choice]
 
     public init(
         exerciseName: String,
@@ -39,7 +65,8 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         next: SetNumbers?,
         last: SetNumbers?,
         restEndsAt: Date?,
-        restDuration: TimeInterval
+        restDuration: TimeInterval,
+        choices: [Choice] = []
     ) {
         self.exerciseName = exerciseName
         self.setsCompleted = setsCompleted
@@ -48,6 +75,7 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         self.last = last
         self.restEndsAt = restEndsAt
         self.restDuration = restDuration
+        self.choices = choices
     }
 
     /// The application-context key. A missing or empty value means no session is running.

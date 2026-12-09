@@ -21,7 +21,19 @@ struct SinewApp: App {
             }
             .environment(account)
             .task { await account.start() }
-            .task { watchSync.onWorkoutReport = { model.watchWorkout = $0 } }
+            .task {
+                watchSync.onWorkoutReport = { model.watchWorkout = $0 }
+                watchSync.onCommand = { command in
+                    switch command {
+                    case .doNext(let entryID):
+                        Task {
+                            await model.doNext(entryID)
+                            // The phone app may be in the background, so answer the watch now.
+                            watchSync.update(session: model.watchSnapshot())
+                        }
+                    }
+                }
+            }
             // The watch follows the phone's sign-in, once the saved one has been checked.
             .onChange(of: account.status, initial: true) { _, status in
                 if status != .checking {

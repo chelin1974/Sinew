@@ -148,8 +148,13 @@ struct SessionPlayerTests {
         let session = try #require(model.sessions.active)
         let other = session.exercises[2]
 
+        let choices = try #require(model.watchSnapshot()?.choices)
+        #expect(choices.map(\.id) == session.otherUnfinishedExercises.map(\.id), "the watch can pick the others")
+        #expect(choices.first?.setsLeft == session.exercises[1].sets.count)
+
         await model.doNext(other.id)
         #expect(model.watchSnapshot()?.exerciseName == model.exerciseName(other.exerciseID), "the watch follows")
+        #expect(model.watchSnapshot()?.choices.contains { $0.id == other.id } == false)
         await model.completeCurrentSet()
         #expect(model.sessions.active?.exercises[2].setsCompleted == 1)
         #expect(notifications.scheduled[AppModel.restNotificationID] != nil)

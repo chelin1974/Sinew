@@ -149,6 +149,15 @@ struct PhoneSessionView: View {
                                 .font(.footnote)
                         }
 
+                        if !session.choices.isEmpty {
+                            NavigationLink {
+                                ExerciseChoiceView()
+                            } label: {
+                                Label("Change exercise", systemImage: "arrow.triangle.2.circlepath")
+                            }
+                            .padding(.top, 6)
+                        }
+
                         if showsTrackButton {
                             Button {
                                 Task { await workout.start() }
@@ -163,7 +172,16 @@ struct PhoneSessionView: View {
                 }
             }
             .navigationTitle("Session")
+            .alert("Not changed", isPresented: commandFailed) {
+                Button("OK") {}
+            } message: {
+                Text(phone.commandError ?? "")
+            }
         }
+    }
+
+    private var commandFailed: Binding<Bool> {
+        Binding { phone.commandError != nil } set: { if !$0 { phone.commandError = nil } }
     }
 
     private func restRing(_ session: WatchSessionSnapshot, remaining: TimeInterval, at now: Date) -> some View {
@@ -186,6 +204,31 @@ struct PhoneSessionView: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Rest, \(WorkoutFormat.countdown(remaining)) left")
+    }
+}
+
+/// The session's other exercises, to do one next when the current machine is taken. The
+/// iPhone makes the change, as with "Do this next" there, and the watch follows it.
+struct ExerciseChoiceView: View {
+    @Environment(PhoneLink.self) private var phone
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List(phone.session?.choices ?? []) { choice in
+            Button {
+                if phone.doNext(choice.id) { dismiss() }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(choice.name)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Text(choice.detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Do next")
     }
 }
 
@@ -345,4 +388,41 @@ struct WorkoutFailedView: View {
         restEndsAt: Date().addingTimeInterval(72), restDuration: 90
     )))
     .environment(WorkoutManager())
+}
+
+#Preview("Phone session, ready") {
+    NavigationStack {
+        PhoneSessionView(showsTrackButton: true)
+    }
+    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
+        exerciseName: "Barbell back squat", setsCompleted: 2, setsTotal: 4,
+        next: .init(reps: 8, weight: "60 kg"), last: .init(reps: 8, weight: "60 kg"),
+        restEndsAt: nil, restDuration: 120, choices: previewChoices
+    )))
+    .environment(WorkoutManager())
+}
+
+#Preview("Choose next exercise") {
+    NavigationStack {
+        ExerciseChoiceView()
+    }
+    .environment(PhoneLink.preview(session: WatchSessionSnapshot(
+        exerciseName: "Barbell back squat", setsCompleted: 2, setsTotal: 4,
+        next: .init(reps: 8, weight: "60 kg"), last: .init(reps: 8, weight: "60 kg"),
+        restEndsAt: nil, restDuration: 120, choices: previewChoices
+    )))
+}
+
+#if DEBUG
+private let previewChoices: [WatchSessionSnapshot.Choice] = [
+    .init(id: UUID(), name: "Lat pulldown", setsLeft: 3, next: .init(reps: 10, weight: "45 kg")),
+    .init(id: UUID(), name: "Dumbbell bench press", setsLeft: 3, next: .init(reps: 10, weight: "20 kg")),
+    .init(id: UUID(), name: "Seated cable row", setsLeft: 2, next: .init(reps: 12, weight: "35 kg")),
+]
+#endif
+
+#Preview("Not signed in") {
+    NavigationStack {
+        SignInOnPhoneView()
+    }
 }
