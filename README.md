@@ -122,6 +122,25 @@ It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, ope
 
 The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
 
+### Observability
+
+The backend uses OpenTelemetry for traces, metrics and logs:
+
+- **Traces:** a span for every request (for example `POST /v1/coach/messages`), with `Coach.respond` or `PhotoReviewer.review` inside it, and a `chat claude-opus-5-5` span for each call to Claude.
+- **Metrics:** request duration and errors (`http.server.request.duration`); `sinew.coach.respond` and `sinew.photos.review`, tagged with how each ended (`reply`, `red_flag`, `refusal`, …); and Claude's call duration and token usage (`gen_ai.client.operation`, `gen_ai.client.token.usage`).
+- **Logs:** JSON on the console, with `traceId` and `spanId` on every line.
+- **Health:** liveness and readiness at `/actuator/health`.
+
+Messages, notes and photos are never recorded, only fixed values such as outcomes, models and red-flag IDs.
+
+Nothing is exported by default. To send everything to an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) over OTLP/HTTP, which then forwards it to your observability backend:
+
+```bash
+SPRING_PROFILES_ACTIVE=otel OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 ./mvnw spring-boot:run
+```
+
+`DEPLOYMENT_ENVIRONMENT` sets `deployment.environment.name` (default `local`), and `TRACING_SAMPLING_PROBABILITY` sets the share of traces kept (default `1.0`).
+
 ## Progress photos
 
 The Progress tab runs regular photo check-ins (spec section 3.7).

@@ -16,6 +16,7 @@ import com.chelin1974.sinew.claude.MessageCreator;
 import com.chelin1974.sinew.photos.ContentGuard.Violation;
 import com.chelin1974.sinew.shared.Json;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -67,10 +68,16 @@ public final class PhotoReviewer {
 
     private final MessageCreator messages;
     private final EventLog log;
+    private final ObservationRegistry observations;
 
     public PhotoReviewer(MessageCreator messages, EventLog log) {
+        this(messages, log, ObservationRegistry.NOOP);
+    }
+
+    public PhotoReviewer(MessageCreator messages, EventLog log, ObservationRegistry observations) {
         this.messages = messages;
         this.log = log;
+        this.observations = observations;
     }
 
     /** The request sent to Claude. Exposed for tests. */
@@ -93,7 +100,22 @@ public final class PhotoReviewer {
                 .build();
     }
 
+    /**
+     * Reviews a check-in, as the "PhotoReviewer.review" span and the {@code sinew.photos.review}
+     * timer, tagged with the review's outcome and whether it was in supportive mode.
+     */
     public PhotoReview review(PhotoReviewRequest request) {
+        var observation = io.micrometer.observation.Observation.createNotStarted("sinew.photos.review", observations)
+                .contextualName("PhotoReviewer.review");
+        return observation.observe(() -> {
+            var review = reviewUnobserved(request);
+            observation.lowCardinalityKeyValue("sinew.outcome", String.valueOf(review.getOutcome()));
+            observation.lowCardinalityKeyValue("sinew.photos.supportive", String.valueOf(Boolean.TRUE.equals(review.getSupportive())));
+            return review;
+        });
+    }
+
+    private PhotoReview reviewUnobserved(PhotoReviewRequest request) {
         var current = request.getCurrent();
         var earlier = request.getEarlier();
         var risk = EatingRiskScreen.assess(

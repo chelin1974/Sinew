@@ -3,10 +3,13 @@ package com.chelin1974.sinew.config;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.chelin1974.sinew.claude.EventLog;
+import com.chelin1974.sinew.claude.ObservedMessages;
 import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.photos.PhotoReviewer;
 import com.chelin1974.sinew.shared.RedFlagGate;
 import com.chelin1974.sinew.shared.SharedData;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,14 +39,21 @@ public class ApiConfiguration {
     }
 
     @Bean
-    Coach coach(AnthropicClient client, RedFlagGate gate, SharedData sharedData) {
-        return new Coach(client.messages()::create, gate, sharedData.equipmentIds(), EventLog.slf4j(Coach.class));
+    Coach coach(
+            AnthropicClient client,
+            RedFlagGate gate,
+            SharedData sharedData,
+            ObservationRegistry observations,
+            MeterRegistry meters) {
+        var messages = new ObservedMessages(client.messages()::create, "coach", observations, meters);
+        return new Coach(messages, gate, sharedData.equipmentIds(), EventLog.slf4j(Coach.class), observations);
     }
 
     @Bean
-    PhotoReviewer photoReviewer(AnthropicClient client) {
+    PhotoReviewer photoReviewer(AnthropicClient client, ObservationRegistry observations, MeterRegistry meters) {
         // Vision requests with up to six photos take longer.
         var photoClient = client.withOptions(options -> options.timeout(Duration.ofSeconds(120)));
-        return new PhotoReviewer(photoClient.messages()::create, EventLog.slf4j(PhotoReviewer.class));
+        var messages = new ObservedMessages(photoClient.messages()::create, "photos", observations, meters);
+        return new PhotoReviewer(messages, EventLog.slf4j(PhotoReviewer.class), observations);
     }
 }

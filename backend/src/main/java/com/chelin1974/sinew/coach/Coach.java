@@ -21,6 +21,8 @@ import com.chelin1974.sinew.claude.EventLog;
 import com.chelin1974.sinew.claude.MessageCreator;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.shared.RedFlagGate;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,13 +48,24 @@ public final class Coach {
     private final EventLog log;
     private final List<Tool> tools;
     private final ToolCallValidator validator;
+    private final ObservationRegistry observations;
 
     public Coach(MessageCreator messages, RedFlagGate gate, List<String> equipmentIds, EventLog log) {
+        this(messages, gate, equipmentIds, log, ObservationRegistry.NOOP);
+    }
+
+    public Coach(
+            MessageCreator messages,
+            RedFlagGate gate,
+            List<String> equipmentIds,
+            EventLog log,
+            ObservationRegistry observations) {
         this.messages = messages;
         this.gate = gate;
         this.log = log;
         this.tools = CoachTools.all(equipmentIds);
         this.validator = new ToolCallValidator(equipmentIds);
+        this.observations = observations;
     }
 
     /** The request sent to Claude for `request`. Exposed for tests. */
@@ -72,12 +85,23 @@ public final class Coach {
         return builder.build();
     }
 
+    /**
+     * Answers one turn, as the "Coach.respond" span and the {@code sinew.coach.respond} timer,
+     * tagged with how it ended: {@code reply}, {@code red_flag} or {@code refusal}.
+     */
     public CoachResponse respond(CoachRequest request) {
+        var observation = Observation.createNotStarted("sinew.coach.respond", observations)
+                .contextualName("Coach.respond");
+        return observation.observe(() -> respond(request, observation));
+    }
+
+    private CoachResponse respond(CoachRequest request, Observation observation) {
         // Earlier messages were checked when they were sent; only the newest is new.
         var latest = request.getMessages().getLast().getText();
         var flags = gate.check(latest);
         if (!flags.isEmpty()) {
             log.info("coach.red_flag", Map.of("flags", flags.stream().map(RedFlag::getId).toList()));
+            observation.lowCardinalityKeyValue("sinew.outcome", "red_flag");
             return new CoachRedFlags(CoachRedFlags.StatusEnum.RED_FLAG, flags);
         }
 
@@ -90,6 +114,7 @@ public final class Coach {
         log.info("coach.response", usage);
 
         if (response.stopReason().filter(StopReason.REFUSAL::equals).isPresent()) {
+            observation.lowCardinalityKeyValue("sinew.outcome", "refusal");
             return reply(REFUSAL_REPLY, List.of(), List.of());
         }
 
@@ -112,6 +137,9 @@ public final class Coach {
                 : !proposals.isEmpty() ? PROPOSALS_ONLY_REPLY
                 : !memory.isEmpty() ? MEMORY_ONLY_REPLY
                 : EMPTY_REPLY;
+        observation.lowCardinalityKeyValue("sinew.outcome", "reply");
+        observation.highCardinalityKeyValue("sinew.coach.proposals", String.valueOf(proposals.size()));
+        observation.highCardinalityKeyValue("sinew.coach.memory_changes", String.valueOf(memory.size()));
         return reply(reply, proposals, memory);
     }
 

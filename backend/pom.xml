@@ -19,6 +19,7 @@
 
     <properties>
         <java.version>25</java.version>
+        <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
         <anthropic-java.version>3.18.0</anthropic-java.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <!-- The contract and SinewKit's shared data live outside this folder. -->
@@ -39,6 +40,21 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- Traces, metrics and log correlation, exported over OTLP to an OpenTelemetry Collector. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Sends log events to OpenTelemetry, so the otel profile can export them over OTLP. -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+            <version>${opentelemetry-logback-appender.version}</version>
         </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
