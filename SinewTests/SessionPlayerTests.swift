@@ -210,6 +210,47 @@ struct SessionPlayerTests {
         #expect(model.sessions.active == nil)
     }
 
+    @Test func theWatchLogsRepsInReserve() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let first = try #require(model.sessions.active?.currentSet)
+
+        await model.apply(WatchSessionCommand(sequence: 1, action: .complete(exercise: first.exercise.id, set: first.set.id, workout: nil)))
+        await model.apply(WatchSessionCommand(sequence: 2, action: .setRIR(set: first.set.id, rir: 2)))
+        let recorded = try #require(model.sessions.active?.exercises.first { $0.id == first.exercise.id })
+        #expect(recorded.sets[0].rir == 2)
+        #expect(model.watchSnapshot()?.lastCompletedSet?.rir == 2, "the watch sees it")
+        #expect(model.watchSnapshot()?.exercises.first?.effort == first.exercise.dose.effort)
+    }
+
+    @Test func aWatchChangeThatArrivesTwiceIsAppliedOnce() async throws {
+        let model = try model()
+        await model.startSession(try plannedExercises(model))
+        let set = try #require(model.sessions.active?.currentSet?.set)
+        let more = WatchSessionCommand(sequence: 1, action: .setReps(set: set.id, reps: set.reps + 1))
+        await model.apply(more)
+        await model.apply(WatchSessionCommand(sequence: 2, action: .setReps(set: set.id, reps: set.reps + 3)))
+        // The first one again, queued after it seemed not to get through.
+        await model.apply(more)
+        #expect(model.sessions.active?.currentSet?.set.reps == set.reps + 3)
+    }
+
+    @Test func theWatchFaceShowsTodaysPlan() async throws {
+        let model = try model()
+        let planned = model.watchDayPlan()
+        #expect(planned.status == .planned)
+        #expect(planned.exerciseCount == 6)
+        #expect(planned.title != nil)
+
+        await model.startSession(try plannedExercises(model))
+        #expect(model.watchDayPlan().status == .inProgress)
+
+        let first = try #require(model.sessions.active?.currentSet)
+        await model.apply(WatchSessionCommand(sequence: 1, action: .complete(exercise: first.exercise.id, set: first.set.id, workout: nil)))
+        model.finishSession()
+        #expect(model.watchDayPlan().status == .done)
+    }
+
     @Test func startingASessionOpensTheWatchApp() async throws {
         let model = try model()
         await model.startSession(try plannedExercises(model))

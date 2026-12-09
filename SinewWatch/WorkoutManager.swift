@@ -79,6 +79,43 @@ final class WorkoutManager: NSObject {
         }
     }
 
+    /// Picks up a workout that was running when the app quit or crashed: watchOS relaunches
+    /// the app and keeps the workout going, so the heart rate, calories and time carry on and
+    /// it's still saved to Apple Health at the end.
+    func recover() {
+        guard phase == .idle else { return }
+        WatchHealth.store.recoverActiveWorkoutSession { [weak self] session, _ in
+            // HKWorkoutSession isn't Sendable; it's only used on the main actor from here.
+            let recovered = session.map(RecoveredSession.init)
+            Task { @MainActor in self?.resume(recovered?.session) }
+        }
+    }
+
+    private func resume(_ session: HKWorkoutSession?) {
+        guard let session, phase == .idle else { return }
+        let builder = session.associatedWorkoutBuilder()
+        if builder.dataSource == nil {
+            builder.dataSource = HKLiveWorkoutDataSource(healthStore: WatchHealth.store, workoutConfiguration: session.workoutConfiguration)
+        }
+        session.delegate = self
+        builder.delegate = self
+        self.session = session
+        self.builder = builder
+        startedAt = builder.startDate ?? session.startDate ?? .now
+        heartRate = builder.statistics(for: HKQuantityType(.heartRate))?.mostRecentQuantity()?.doubleValue(for: WatchHealth.beatsPerMinute)
+        activeEnergyKcal = builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0
+        switch session.state {
+        case .paused:
+            phase = .paused
+        case .ended, .stopped:
+            // It ended while the app was down: save it now.
+            phase = .ending
+            finish(at: session.endDate ?? .now)
+        default:
+            phase = .running
+        }
+    }
+
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
@@ -189,6 +226,11 @@ final class WorkoutManager: NSObject {
         if let heartRate { self.heartRate = heartRate }
         if let activeEnergyKcal { self.activeEnergyKcal = activeEnergyKcal }
     }
+}
+
+/// Carries a recovered workout session to the main actor.
+private struct RecoveredSession: @unchecked Sendable {
+    let session: HKWorkoutSession
 }
 
 enum WorkoutError: LocalizedError {

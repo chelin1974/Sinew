@@ -5,6 +5,7 @@ struct SinewApp: App {
     @State private var model = AppModel.live()
     @State private var account = AccountModel()
     @State private var watchSync = WatchSync()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -43,6 +44,17 @@ struct SinewApp: App {
             // The watch shows the session in progress: exercise, sets done, reps, weight and rest.
             .onChange(of: model.watchSnapshot(), initial: true) { _, snapshot in
                 watchSync.update(session: snapshot)
+            }
+            // The watch face shows today's plan, and heart-rate zones come from the user's age.
+            .onChange(of: model.watchDayPlan(), initial: true) { _, plan in
+                watchSync.update(dayPlan: plan)
+            }
+            .onChange(of: model.watchAge, initial: true) { _, age in
+                watchSync.update(age: age)
+            }
+            // A new day has a new plan.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { watchSync.update(dayPlan: model.watchDayPlan()) }
             }
         }
     }

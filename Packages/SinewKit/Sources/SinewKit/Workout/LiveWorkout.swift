@@ -78,6 +78,11 @@ public struct HeartRateZones: Sendable, Hashable {
         guard let index = Self.lowerBounds.lastIndex(where: { fraction >= $0 }) else { return nil }
         return index + 1
     }
+
+    /// "Zone 3", or nil below zone 1. Effort only: never a warning.
+    public func label(for heartRate: Double) -> String? {
+        zone(for: heartRate).map { "Zone \($0)" }
+    }
 }
 
 /// Text for live workout numbers.

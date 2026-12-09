@@ -52,7 +52,8 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, Apple Health (`HealthModel`, `HealthKitSource`), location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
-| `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), rest timer, today's steps and heart rate |
+| `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), the phone's session run from the wrist (`PhoneLink`, `SessionViews`), rest timer, today's steps and heart rate |
+| `SinewWatchWidgets` | The watch face complication: today's planned session and steps |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
 | `backend` | The Sinew API (Java 25, Spring Boot 4.2): the coach chat and photo review endpoints, which call Claude. Its HTTP interfaces and models are generated from `contract/openapi.yaml`. |
@@ -200,10 +201,15 @@ The watch app (`SinewWatch/`) is installed with the iPhone app (spec section 3.1
 - **Rest timer** on the page below: 1:00, 1:30, 2:00 or 3:00, with ±15 s while it runs. The watch taps your wrist when rest is over, even with the screen down.
 - **Saved to Apple Health** when you end it, with its heart rate and energy, so it appears in Fitness and counts towards your rings, as Apple's Workout app does. The iPhone app doesn't count these as "workouts from other apps".
 - **Home screen**: today's steps and your latest heart rate, read from Health. The watch already measures these all day; Sinew doesn't run its own measurement.
+- **Heart-rate zones**: "Zone 3" under the heart rate, from the age you gave on the iPhone. Effort only, never a warning.
+- **Reps in reserve**: after Complete, tap "Reps left" during the rest (or on the exercise list after an exercise's last set), turn the Digital Crown and tap Done. A set much too easy or hard moves the next sets' weight by one increment. The iPhone has the same choice next to the set just done.
+- **Out of reach**: changes made on the watch while the iPhone is away are kept and reach it in order when it's back ("Saved here. Waiting for your iPhone").
+- **Crash recovery**: if the watch app quits mid-workout, watchOS relaunches it and the workout carries on.
+- **Complication** (`SinewWatchWidgets/`): today's session ("Full body · 6 exercises", "In progress", "Done" or "Rest day") and steps, in rectangular, circular, corner and inline styles. It shares the plan and the last step count with the watch app through the app group `group.com.chelin1974.sinew`, and reads steps from Health itself.
 
 The rest timer, formatting, workout summary and heart-rate zones are plain code in SinewKit (`Workout/`), tested on Linux. CI builds the watch app for the watch simulator; heart rate, energy and ring credit need a real watch.
 
-Not built yet: starting or mirroring the workout from the iPhone, logging sets from the wrist (needs the session player), heart-rate zones on screen (needs your age or maximum heart rate), and the complication.
+Sensors, ring credit, the complication and crash recovery need a real iPhone and Apple Watch to check.
 
 ## Progression engine
 

@@ -10,6 +10,8 @@ public struct WatchSessionCommand: Codable, Sendable, Hashable {
         case setReps(set: UUID, reps: Int)
         /// Nil for bodyweight.
         case setLoad(set: UUID, kg: Double?)
+        /// Reps in reserve, for a set not done yet or the one just completed. Nil clears it.
+        case setRIR(set: UUID, rir: Int?)
         /// Records the set, with the watch's workout energy at that moment for its calories.
         /// Ignored unless it's still the exercise's next set, so a repeated tap records one set.
         case complete(exercise: UUID, set: UUID, workout: WatchWorkoutReport?)
