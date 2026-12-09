@@ -109,14 +109,16 @@ The coach also keeps short notes about you (your schedule, preferences, what wor
 The app needs the backend running. You need Java 25 and Claude API access: run `ant auth login` (Anthropic's CLI) to sign in with your Claude Console account, or set `ANTHROPIC_API_KEY`.
 
 ```bash
-cd backend && cp .env.example .env
+cp .env.example .env
 ```
 
 Put a long random token in `.env` as `SINEW_API_TOKEN` (for example from `openssl rand -hex 32`), then start the server:
 
 ```bash
-./mvnw spring-boot:run
+cd backend && ./mvnw spring-boot:run
 ```
+
+The server reads the `.env` at the top of the repository whether it's started from there, from `backend/` or from `backend/target`. Elsewhere, put `.env` in the folder you start it from, or name it with `-Dsinew.env-file=/path/to/.env`.
 
 It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example with `tailscale serve 8787` (reachable only from your own devices) or on a host, and enter that address instead.
 
