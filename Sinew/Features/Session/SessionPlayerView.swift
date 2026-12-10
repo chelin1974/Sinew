@@ -458,7 +458,7 @@ private struct SetRow: View {
 
     /// "Set 2" or "Warm-up 1".
     private var title: String {
-        set.isWarmUp ? "Warm-up \(number)" : "Set \(number)"
+        self.set.isWarmUp ? "Warm-up \(number)" : "Set \(number)"
     }
 
     /// The set was just completed: the user can say how hard it was, until the next Complete.
