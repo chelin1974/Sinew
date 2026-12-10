@@ -218,7 +218,7 @@ struct FocusPlanTests {
         #expect(bench.exerciseID == "barbell-bench-press")
         #expect(bench.dose.loadKg == 80)
         #expect(bench.warmUps == [WarmUpSet(loadKg: 30, reps: 8), WarmUpSet(loadKg: 47.5, reps: 5), WarmUpSet(loadKg: 62.5, reps: 3)])
-        #expect(planned.filter { $0.role == .accessory }.allSatisfy(\.warmUps.isEmpty))
+        #expect(planned.filter { $0.role == .accessory }.allSatisfy { $0.warmUps.isEmpty })
     }
 
     @Test func newLiftsGetOneLightWarmUp() throws {
@@ -230,7 +230,7 @@ struct FocusPlanTests {
 
     @Test func bodyweightSessionsHaveNoWarmUpSets() throws {
         let session = try plan(.fullBody, gymPreset: "bodyweight-only")
-        #expect(session.allSatisfy(\.warmUps.isEmpty))
+        #expect(session.allSatisfy { $0.warmUps.isEmpty })
     }
 
     @Test func readinessEasesEffort() throws {
