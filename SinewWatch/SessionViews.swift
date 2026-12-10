@@ -218,8 +218,8 @@ private struct SetsMatrixView: View {
                     }
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                        row(set, number: index + 1)
+                    ForEach(exercise.sets) { set in
+                        row(set, number: exercise.number(of: set))
                     }
                 }
             }
@@ -245,11 +245,11 @@ private struct SetsMatrixView: View {
         }
     }
 
-    /// "Set 2 of 3"
+    /// "Set 2 of 3", or "Warm-up 1"
     private var title: String {
-        guard let current = exercise.currentSet,
-              let index = exercise.sets.firstIndex(where: { $0.id == current.id }) else { return "Done" }
-        return "Set \(index + 1) of \(exercise.sets.count)"
+        guard let current = exercise.currentSet else { return "Done" }
+        let number = exercise.number(of: current)
+        return current.isWarmUp ? "Warm-up \(number)" : "Set \(number) of \(exercise.workingSetCount)"
     }
 
     @ViewBuilder
@@ -259,11 +259,12 @@ private struct SetsMatrixView: View {
             Group {
                 if set.isCompleted {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .accessibilityLabel("Set \(number) done")
+                        .foregroundStyle(set.isWarmUp ? Color.secondary : Color.green)
+                        .accessibilityLabel("\(set.isWarmUp ? "Warm-up" : "Set") \(number) done")
                 } else {
-                    Text("\(number)")
-                        .foregroundStyle(isNext ? .green : .primary)
+                    Text(set.isWarmUp ? "W\(number)" : "\(number)")
+                        .foregroundStyle(isNext ? Color.green : set.isWarmUp ? Color.secondary : Color.primary)
+                        .accessibilityLabel(set.isWarmUp ? "Warm-up \(number)" : "Set \(number)")
                 }
             }
             .font(.system(.body, design: .rounded).weight(.semibold))
@@ -477,8 +478,8 @@ private struct RestView: View {
                     RIRButton(exercise: exercise, set: last)
                 }
 
-                if let next = exercise.currentSet, let index = exercise.sets.firstIndex(where: { $0.id == next.id }) {
-                    Text("Next: set \(index + 1) · \(SetText.numbers(next, unit: session.weightUnit))")
+                if let next = exercise.currentSet {
+                    Text("Next: \(next.isWarmUp ? "warm-up" : "set") \(exercise.number(of: next)) · \(SetText.numbers(next, unit: session.weightUnit))")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                 }
@@ -580,7 +581,10 @@ struct HeartRateZoneLabel: View {
 enum SetText {
     /// "10 × 24 kg", or "10 reps" without a weight.
     static func numbers(_ set: WatchSessionSnapshot.SetRow, unit: WatchSessionSnapshot.WeightUnit) -> String {
-        guard let load = set.loadKg else { return set.reps == 1 ? "1 rep" : "\(set.reps) reps" }
+        guard let load = set.loadKg else {
+            if set.isWarmUp { return "\(set.reps) × light" }
+            return set.reps == 1 ? "1 rep" : "\(set.reps) reps"
+        }
         return "\(set.reps) × \(unit.text(load))"
     }
 }

@@ -19,17 +19,38 @@ extension AppModel {
         library.map { SessionBuilder(library: $0) }
     }
 
-    /// Today's plan, or why there isn't one yet.
-    func todaysPlan(now: Date = Date()) -> Result<SessionPlan, SessionBlocker> {
+    /// What Sinew suggests training today, and for how long, from the training history, how
+    /// recovered each muscle group is, workouts from other apps and Apple Health's readiness.
+    /// Nil until Sinew knows enough to plan.
+    func sessionRecommendation(now: Date = Date()) -> SessionRecommendation? {
+        guard let library, let athlete = profileStore.profile.athleteProfile else { return nil }
+        return SessionRecommender(library: library).recommend(
+            profile: athlete,
+            history: sessions.history,
+            externalWorkouts: health.recentWorkouts,
+            healthSuggestsEasier: health.suggestsEasierSession,
+            adjustment: profileStore.adjustment(on: CalendarDay(now, calendar: calendar)),
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    /// Today's plan for a focus and length, or why there isn't one yet. Without a focus, the
+    /// recommended one; without minutes, the standard dose with no time limit (other than the coach's).
+    func todaysPlan(focus: SessionFocus? = nil, minutes: Int? = nil, now: Date = Date()) -> Result<SessionPlan, SessionBlocker> {
         guard let builder else { return .failure(.libraryUnavailable) }
         guard let athlete = profileStore.profile.athleteProfile else { return .failure(.needsProfile) }
         guard let gym = selectedGym else { return .failure(.needsGym) }
+        let recommendation = sessionRecommendation(now: now)
         return .success(builder.plan(
             profile: athlete,
             gym: gym,
             conditions: profileStore.conditions,
             adjustment: profileStore.adjustment(on: CalendarDay(now, calendar: calendar)),
             history: sessions.history,
+            focus: focus ?? recommendation?.focus ?? .fullBody,
+            minutes: minutes,
+            readiness: recommendation?.readiness,
             on: now,
             calendar: calendar
         ))
@@ -187,7 +208,9 @@ extension AppModel {
                     increment: entry.increment,
                     restSeconds: entry.dose.restSeconds,
                     effort: entry.dose.effort,
-                    sets: entry.sets.map { .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted, rir: $0.rir) }
+                    sets: entry.sets.map {
+                        .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted, rir: $0.rir, isWarmUp: $0.isWarmUp)
+                    }
                 )
             },
             currentExerciseID: session.currentExercise?.id,
@@ -274,7 +297,8 @@ extension AppModel {
               let dose = builder.dose(for: exercise, role: role, profile: athlete, conditions: profileStore.conditions,
                                       history: sessions.history, on: now, calendar: calendar)
         else { return nil }
-        return PlannedExercise(exerciseID: exercise.id, role: role, dose: dose)
+        let planned = PlannedExercise(exerciseID: exercise.id, role: role, dose: dose)
+        return builder.addingWarmUps(to: [planned]).first ?? planned
     }
 
     /// Schedules the "rest is over" alert for a locked phone (and the watch), or cancels it.

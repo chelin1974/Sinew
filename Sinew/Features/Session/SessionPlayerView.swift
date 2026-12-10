@@ -258,12 +258,18 @@ private struct ExerciseSetsView: View {
         model.sessions.active?.exercises.first { $0.id == entryID }?.isFinished ?? true
     }
 
+    /// Warm-ups and working sets are numbered separately: "Warm-up 2", "Set 1".
+    static func number(of set: WorkoutSession.SetEntry, in entry: WorkoutSession.ExerciseEntry) -> Int {
+        let sameKind = entry.sets.filter { $0.isWarmUp == set.isWarmUp }
+        return (sameKind.firstIndex { $0.id == set.id } ?? 0) + 1
+    }
+
     private func setsList(_ entry: WorkoutSession.ExerciseEntry) -> some View {
         let next = entry.sets.first { !$0.isCompleted }
         return List {
             Section {
-                ForEach(Array(entry.sets.enumerated()), id: \.element.id) { index, set in
-                    SetRow(entry: entry, set: set, number: index + 1, isCurrent: set.id == next?.id)
+                ForEach(entry.sets) { set in
+                    SetRow(entry: entry, set: set, number: Self.number(of: set, in: entry), isCurrent: set.id == next?.id)
                 }
                 Button {
                     model.sessions.update { $0.addSet(to: entry.id) }
@@ -353,10 +359,10 @@ private struct RestScreen: View {
 
     /// "Next: set 2 · 10 × 40 kg"
     private var nextText: String? {
-        guard let index = entry.sets.firstIndex(where: { !$0.isCompleted }) else { return nil }
-        let set = entry.sets[index]
+        guard let set = entry.sets.first(where: { !$0.isCompleted }) else { return nil }
         let numbers = set.loadKg.map { "\(set.reps) × \(units.weightText($0))" } ?? "\(set.reps) reps"
-        return "Next: set \(index + 1) · \(numbers)"
+        let number = ExerciseSetsView.number(of: set, in: entry)
+        return "Next: \(set.isWarmUp ? "warm-up" : "set") \(number) · \(numbers)"
     }
 }
 
@@ -379,8 +385,9 @@ private struct SetRow: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .accessibilityHidden(true)
-                Text("Set \(number)")
+                Text(title)
                     .font(.headline)
+                    .foregroundStyle(set.isWarmUp ? Color.secondary : Color.primary)
                 Spacer()
                 Text(recordedText)
                     .foregroundStyle(.secondary)
@@ -389,12 +396,18 @@ private struct SetRow: View {
                 }
             }
             .accessibilityElement(children: canSetRIR ? .contain : .combine)
-            .accessibilityLabel("Set \(number) done, \(recordedText)")
+            .accessibilityLabel("\(title) done, \(recordedText)")
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Set \(number)")
+                    Text(title)
                         .font(.headline)
+                        .foregroundStyle(set.isWarmUp ? Color.secondary : Color.primary)
+                    if set.isWarmUp, set.loadKg == nil {
+                        Text("About half your working weight")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if isCurrent {
                         Text("Next")
                             .font(.caption.weight(.semibold))
@@ -422,7 +435,7 @@ private struct SetRow: View {
             }
             .padding(.vertical, 4)
             .listRowBackground(isCurrent ? Color.accentColor.opacity(0.08) : nil)
-            .alert("Weight for set \(number)", isPresented: $isEnteringWeight) {
+            .alert("Weight for \(title.lowercased())", isPresented: $isEnteringWeight) {
                 TextField(units.weightUnit, text: $weightInput)
                     .keyboardType(.decimalPad)
                 Button("Save") {
@@ -443,9 +456,15 @@ private struct SetRow: View {
         }
     }
 
+    /// "Set 2" or "Warm-up 1".
+    private var title: String {
+        set.isWarmUp ? "Warm-up \(number)" : "Set \(number)"
+    }
+
     /// The set was just completed: the user can say how hard it was, until the next Complete.
+    /// Warm-ups are meant to be easy, so they aren't asked.
     private var canSetRIR: Bool {
-        model.sessions.active?.canSetRIR(for: set.id) ?? false
+        !set.isWarmUp && (model.sessions.active?.canSetRIR(for: set.id) ?? false)
     }
 
     /// How many more reps the user could have done. Much too easy or hard changes the weight
@@ -464,7 +483,7 @@ private struct SetRow: View {
             Text(set.rir.map { "RIR \($0)" } ?? "RIR?")
                 .font(.callout.weight(.semibold))
         }
-        .accessibilityLabel("Reps in reserve for set \(number)")
+        .accessibilityLabel("Reps in reserve for \(title.lowercased())")
         .accessibilityValue(set.rir.map { "\($0)" } ?? "Not given")
     }
 
