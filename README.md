@@ -158,7 +158,14 @@ deploy/k8s/sinew-k8s.sh deploy
 
 - **Secrets**: `SINEW_API_TOKEN` and `ANTHROPIC_API_KEY` from `.env`, both required. `ant auth login` can't be used inside a container, so the cluster needs an API key. The secret is created from `.env` through kubectl, never written into the repository.
 - **The phone**: as with the launchd service, put HTTPS in front with `tailscale serve --bg 8787` and point the app at the Mac's Tailscale address.
-- **One or the other**: the launchd service also uses port 8787, so run `deploy/macos/sinew-backend.sh uninstall` (or `stop`) before switching to the cluster.
+- **One or the other**: the launchd service also uses port 8787. To move an installed launchd service into the cluster, keeping its token and port, run:
+
+  ```bash
+  deploy/k8s/migrate-from-launchd.sh check     # what would happen, changes nothing
+  deploy/k8s/migrate-from-launchd.sh migrate
+  ```
+
+  It builds the image while launchd still serves, then stops launchd, deploys with the secrets from `~/sinew-server/.env` (asking for an Anthropic API key if there's none, since `ant auth login` can't work in the cluster) and waits until the cluster answers. If it doesn't, launchd is started again. `rollback` goes back to launchd. After migrating, don't run `deploy/macos/sinew-backend.sh update`, which reinstalls the launchd service; update with the command `migrate` prints.
 - **Observability**: to export to an OpenTelemetry Collector, set `SPRING_PROFILES_ACTIVE: otel` and `OTEL_EXPORTER_OTLP_ENDPOINT` in `deploy/k8s/configmap.yaml`.
 
 To build the image without the script: `docker build -f backend/Dockerfile -t sinew-api:dev .` from the repository root.
