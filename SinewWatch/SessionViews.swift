@@ -210,6 +210,17 @@ private struct SetsMatrixView: View {
                 Text(exercise.name)
                     .font(.headline)
                     .lineLimit(2)
+                if let muscles = exercise.muscles, !muscles.isEmpty {
+                    Text(muscles.map(\.displayName).joined(separator: ", "))
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+                if let cue = exercise.cue {
+                    Text(cue)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                     GridRow {
                         Text("Set")
@@ -331,6 +342,59 @@ struct SetValueEditor: View {
         let number: Int
         let field: Field
         var id: String { "\(set.id)-\(field)" }
+
+        /// What the editor starts at: reps, kg, or reps in reserve.
+        var initialValue: Double {
+            switch field {
+            case .reps: Double(set.reps)
+            case .weight: set.loadKg ?? 0
+            // Starts at the top of the target, so one tap on Done confirms an on-target set.
+            case .rir: Double(set.rir ?? exercise.effort?.upper ?? 2)
+            }
+        }
+
+        var range: ClosedRange<Double> {
+            switch field {
+            case .reps: Double(WorkoutSession.repsRange.lowerBound)...Double(WorkoutSession.repsRange.upperBound)
+            case .weight: 0...500
+            case .rir: Double(WorkoutSession.rirRange.lowerBound)...Double(WorkoutSession.rirRange.upperBound)
+            }
+        }
+
+        /// One rep; the exercise's smallest jump in kg, or 5 lb.
+        func step(in unit: WatchSessionSnapshot.WeightUnit) -> Double {
+            switch field {
+            case .reps, .rir: 1
+            case .weight: unit == .kg ? exercise.increment : 5 / WatchSessionSnapshot.WeightUnit.poundsPerKilogram
+            }
+        }
+
+        /// One step up or down, kept in range.
+        func adjusted(_ value: Double, by steps: Int, in unit: WatchSessionSnapshot.WeightUnit) -> Double {
+            min(range.upperBound, max(range.lowerBound, value + Double(steps) * step(in: unit)))
+        }
+
+        func valueText(_ value: Double, in unit: WatchSessionSnapshot.WeightUnit) -> String {
+            switch field {
+            case .reps, .rir: "\(Int(value.rounded()))"
+            case .weight: value > 0.001 ? unit.number(value) : "—"
+            }
+        }
+
+        /// The change to send to the phone when the editor closes on `value`; nil if nothing changed.
+        func change(to value: Double) -> WatchSessionCommand.Action? {
+            switch field {
+            case .reps:
+                let reps = Int(value.rounded())
+                return reps == set.reps ? nil : WatchSessionCommand.Action.setReps(set: set.id, reps: reps)
+            case .weight:
+                let kg = value > 0.001 ? (value * 1000).rounded() / 1000 : nil
+                return kg == set.loadKg ? nil : WatchSessionCommand.Action.setLoad(set: set.id, kg: kg)
+            case .rir:
+                let rir = Int(value.rounded())
+                return rir == set.rir ? nil : WatchSessionCommand.Action.setRIR(set: set.id, rir: rir)
+            }
+        }
     }
 
     @Environment(PhoneLink.self) private var phone
@@ -343,12 +407,7 @@ struct SetValueEditor: View {
     init(target: Target, unit: WatchSessionSnapshot.WeightUnit) {
         self.target = target
         self.unit = unit
-        switch target.field {
-        case .reps: _value = State(initialValue: Double(target.set.reps))
-        case .weight: _value = State(initialValue: target.set.loadKg ?? 0)
-        // Starts at the top of the target, so one tap on Done confirms an on-target set.
-        case .rir: _value = State(initialValue: Double(target.set.rir ?? target.exercise.effort?.upper ?? 2))
-        }
+        _value = State(initialValue: target.initialValue)
     }
 
     var body: some View {
@@ -359,13 +418,13 @@ struct SetValueEditor: View {
                 .multilineTextAlignment(.center)
             HStack {
                 Button {
-                    value = max(range.lowerBound, value - step)
+                    value = target.adjusted(value, by: -1, in: unit)
                 } label: {
                     Image(systemName: "minus")
                 }
                 .accessibilityLabel("Less")
                 VStack(spacing: 0) {
-                    Text(valueText)
+                    Text(target.valueText(value, in: unit))
                         .font(.system(size: 40, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.green)
                         .lineLimit(1)
@@ -376,10 +435,10 @@ struct SetValueEditor: View {
                 }
                 .frame(minWidth: 70)
                 .focusable()
-                .digitalCrownRotation($value, from: range.lowerBound, through: range.upperBound, by: step,
+                .digitalCrownRotation($value, from: target.range.lowerBound, through: target.range.upperBound, by: target.step(in: unit),
                                       sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
                 Button {
-                    value = min(range.upperBound, value + step)
+                    value = target.adjusted(value, by: 1, in: unit)
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -409,41 +468,8 @@ struct SetValueEditor: View {
         }
     }
 
-    private var range: ClosedRange<Double> {
-        switch target.field {
-        case .reps: Double(WorkoutSession.repsRange.lowerBound)...Double(WorkoutSession.repsRange.upperBound)
-        case .weight: 0...500
-        case .rir: Double(WorkoutSession.rirRange.lowerBound)...Double(WorkoutSession.rirRange.upperBound)
-        }
-    }
-
-    /// One rep; the exercise's smallest jump in kg, or 5 lb.
-    private var step: Double {
-        switch target.field {
-        case .reps, .rir: 1
-        case .weight: unit == .kg ? target.exercise.increment : 5 / WatchSessionSnapshot.WeightUnit.poundsPerKilogram
-        }
-    }
-
-    private var valueText: String {
-        switch target.field {
-        case .reps, .rir: "\(Int(value.rounded()))"
-        case .weight: value > 0.001 ? unit.number(value) : "—"
-        }
-    }
-
     private func save() {
-        switch target.field {
-        case .reps:
-            let reps = Int(value.rounded())
-            if reps != target.set.reps { phone.send(.setReps(set: target.set.id, reps: reps)) }
-        case .weight:
-            let kg = value > 0.001 ? (value * 1000).rounded() / 1000 : nil
-            if kg != target.set.loadKg { phone.send(.setLoad(set: target.set.id, kg: kg)) }
-        case .rir:
-            let rir = Int(value.rounded())
-            if rir != target.set.rir { phone.send(.setRIR(set: target.set.id, rir: rir)) }
-        }
+        if let change = target.change(to: value) { phone.send(change) }
     }
 }
 

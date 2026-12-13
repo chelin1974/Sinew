@@ -210,7 +210,9 @@ extension AppModel {
                     effort: entry.dose.effort,
                     sets: entry.sets.map {
                         .init(id: $0.id, reps: $0.reps, loadKg: $0.loadKg, isCompleted: $0.isCompleted, rir: $0.rir, isWarmUp: $0.isWarmUp)
-                    }
+                    },
+                    cue: library?.exercise(entry.exerciseID)?.cues.first,
+                    muscles: library?.exercise(entry.exerciseID)?.primaryMuscles
                 )
             },
             currentExerciseID: session.currentExercise?.id,

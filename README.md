@@ -52,17 +52,20 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, Apple Health (`HealthModel`, `HealthKitSource`), location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
+| `SinewWatchTests` | Watch app unit tests: the link to the phone, editing a set, the rest timer |
 | `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), the phone's session run from the wrist (`PhoneLink`, `SessionViews`), rest timer, today's steps and heart rate |
 | `SinewWatchWidgets` | The watch face complication: today's planned session and steps |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
 | `deploy` | Running the backend: as a launchd service on a Mac (`deploy/macos`) or in Kubernetes (`deploy/k8s`, with `backend/Dockerfile`) |
 | `backend` | The Sinew API (Java 25, Spring Boot 4.2): the coach chat and photo review endpoints, which call Claude. Its HTTP interfaces and models are generated from `contract/openapi.yaml`. |
+| `tools/motions` | The script that draws the exercise animations: it writes `motions.json` and the test samples, and can write an HTML preview of every animation. |
 | `contract` | The API contract: `openapi.yaml`, the source of truth for both the app's API client and the backend's interfaces, plus example requests and responses and the red-flag and eating-risk test cases that the app's and the backend's tests share. |
 
 ## Tests
 
 - App: run the **Sinew** scheme's tests in Xcode (⌘U).
+- Watch app: run the **SinewWatch** scheme's tests in Xcode (⌘U), on an Apple Watch simulator.
 - Domain package, without Xcode:
 
 ```bash
@@ -75,7 +78,7 @@ cd Packages/SinewKit && swift test
 cd backend && ./mvnw verify
 ```
 
-CI runs all three on every pull request.
+CI runs all four on every pull request. The runner needs an iPhone and an Apple Watch simulator; if the watch one is missing, install it with `xcodebuild -downloadPlatform watchOS`.
 
 ## Today's session
 
@@ -280,6 +283,18 @@ The AI planner may only choose exercises from the curated library (spec section 
 The library is checked when it loads: unknown equipment, broken links between exercises, or missing summaries or cues make the tests fail.
 
 All content is marked `draft`. **Rehab content must be reviewed by a licensed physiotherapist before launch.**
+
+### How-to animations
+
+Every exercise has a looping stick-figure animation on the iPhone, shown from the "How to" button on a planned exercise and during a session. The muscles it works are drawn in colour on the figure, and the screen lists the cues, common mistakes and easier or harder variations. On the watch, each exercise shows its first cue and target muscles.
+
+The animations are written in `tools/motions/motions.py` as a few key poses per exercise; inverse kinematics keeps hands and feet on the floor, bar or handle. The script checks that knees and elbows bend the right way, nothing goes through the floor and fixed points stay put, then writes `Packages/SinewKit/Sources/SinewKit/Resources/motions.json` and the samples that the Swift tests compare against. After changing a motion, run:
+
+```bash
+python3 tools/motions/motions.py --preview /tmp/motions.html
+```
+
+and open the preview to watch every animation (add `#frames` to the URL for key-frame strips).
 
 ## Gym recognition
 
