@@ -56,6 +56,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `SinewWatchWidgets` | The watch face complication: today's planned session and steps |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
 | `Packages/SinewKit/Sources/SinewKit/Resources` | The curated exercise library as JSON: `equipment.json` (catalogue and gym presets), `exercises.json` (main exercises) and `rehab.json` (therapeutic exercises). Also `red-flags.json`, the red-flag rules shared with the backend. |
+| `deploy` | Running the backend: as a launchd service on a Mac (`deploy/macos`) or in Kubernetes (`deploy/k8s`, with `backend/Dockerfile`) |
 | `backend` | The Sinew API (Java 25, Spring Boot 4.2): the coach chat and photo review endpoints, which call Claude. Its HTTP interfaces and models are generated from `contract/openapi.yaml`. |
 | `contract` | The API contract: `openapi.yaml`, the source of truth for both the app's API client and the backend's interfaces, plus example requests and responses and the red-flag and eating-risk test cases that the app's and the backend's tests share. |
 
@@ -138,6 +139,29 @@ It clones `main` into `~/sinew-server` (its own copy, so your branches and CI ru
 The script exports `.env` into the server's environment, so an `ANTHROPIC_API_KEY` there reaches the Claude SDK (`./mvnw spring-boot:run` reads `.env` only as Spring settings, so set the key in your shell for that).
 
 The token is a stand-in until accounts with Sign in with Apple exist. Don't put this server on the internet with only the token protecting it.
+
+### Running in Kubernetes
+
+The backend also runs in a Kubernetes cluster, for example a single-machine cluster on the Mac mini. It keeps nothing between requests, so it needs no volume or database. `backend/Dockerfile` builds a small image (a Java 25 JRE, running as a non-root user with a read-only filesystem), and `deploy/k8s` holds the manifests: a namespace, a Deployment with health probes, a ConfigMap and a LoadBalancer Service on port 8787.
+
+On a Mac, the simplest cluster is [OrbStack](https://orbstack.dev) (`brew install orbstack`, then turn on Kubernetes in its settings). Images you build are available to its cluster straight away, and a LoadBalancer service is published on the Mac itself. Docker Desktop and Rancher Desktop work the same way; kind, k3d and minikube work too (the script loads the image into them).
+
+```bash
+kubectl config use-context orbstack
+```
+
+```bash
+deploy/k8s/sinew-k8s.sh deploy
+```
+
+`deploy` builds the image from your checkout (tagged with the commit), creates the `sinew-api` Secret from your `.env`, applies `deploy/k8s`, rolls out the new pod and waits until it's healthy on `http://127.0.0.1:8787`. Run it again after pulling `main` to update. `secret` updates only the secret (after changing `.env`), and `status`, `logs`, `restart` and `delete` do what they say.
+
+- **Secrets**: `SINEW_API_TOKEN` and `ANTHROPIC_API_KEY` from `.env`, both required. `ant auth login` can't be used inside a container, so the cluster needs an API key. The secret is created from `.env` through kubectl, never written into the repository.
+- **The phone**: as with the launchd service, put HTTPS in front with `tailscale serve --bg 8787` and point the app at the Mac's Tailscale address.
+- **One or the other**: the launchd service also uses port 8787, so run `deploy/macos/sinew-backend.sh uninstall` (or `stop`) before switching to the cluster.
+- **Observability**: to export to an OpenTelemetry Collector, set `SPRING_PROFILES_ACTIVE: otel` and `OTEL_EXPORTER_OTLP_ENDPOINT` in `deploy/k8s/configmap.yaml`.
+
+To build the image without the script: `docker build -f backend/Dockerfile -t sinew-api:dev .` from the repository root.
 
 ### Observability
 
