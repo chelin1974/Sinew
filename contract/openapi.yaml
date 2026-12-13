@@ -3,7 +3,8 @@ info:
   title: Sinew API
   version: 1.0.0
   description: |
-    The API between the Sinew iPhone app and its backend: the coach chat and photo review.
+    The API between the Sinew iPhone app and its backend: the coach chat, photo review and
+    advice after a workout.
 
     This file is the source of truth. The backend's Spring interfaces and models and the
     app's API client are generated from it, and both test suites check the examples in
@@ -25,6 +26,7 @@ tags:
   - name: health
   - name: coach
   - name: photos
+  - name: workouts
 
 security:
   - bearerAuth: []
@@ -125,6 +127,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorBody"
 
+  /v1/workouts/advice:
+    post:
+      operationId: adviseAfterWorkout
+      tags: [workouts]
+      summary: Advice on rest, stretching and food after a workout.
+      description: |
+        Sent once the user finishes on the phone. The app shows the workout's numbers straight away
+        and this advice when it arrives. Nutrition advice is left out when the server's eating-risk
+        screen finds something. Bodies can be up to 128 KB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutAdviceRequest"
+      responses:
+        "200":
+          description: The advice.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutAdvice"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "502":
+          description: "The advice couldn't be written (`advice_unavailable`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "503":
+          description: "Rate limited (`advice_busy`). Try again shortly."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -172,7 +215,8 @@ components:
           description: |
             A machine-readable code: `invalid_request`, `unauthorized`, `not_found`,
             `method_not_allowed`, `too_large`, `coach_unavailable`, `coach_busy`,
-            `review_unavailable`, `review_busy` or `internal`.
+            `review_unavailable`, `review_busy`, `advice_unavailable`, `advice_busy` or
+            `internal`.
         message:
           type: string
           description: What went wrong, for logs and developers.
@@ -790,3 +834,261 @@ components:
         note:
           type: string
           maxLength: 300
+
+    # MARK: Workout advice
+
+    WorkoutAdviceRequest:
+      type: object
+      description: |
+        A finished workout: strength, cardio or both. At least one of `strength` and `cardio` is
+        there. Weigh-ins are only used for the eating-risk screen, and are on or before `day`,
+        the earlier one before the latest.
+      required: [day, goals, experience, conditions, sessions_last_7_days]
+      properties:
+        day:
+          $ref: "#/components/schemas/CalendarDay"
+        goals:
+          type: array
+          maxItems: 8
+          description: No goal twice.
+          items:
+            $ref: "#/components/schemas/Goal"
+        experience:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        strength:
+          $ref: "#/components/schemas/StrengthSummary"
+        cardio:
+          $ref: "#/components/schemas/CardioSummary"
+        active_energy_kcal:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 5000
+          description: From the watch, for the whole workout.
+        heart_rate:
+          $ref: "#/components/schemas/HeartRateSummary"
+        conditions:
+          type: array
+          maxItems: 30
+          description: Health conditions that aren't resolved.
+          items:
+            $ref: "#/components/schemas/AdviceCondition"
+        sessions_last_7_days:
+          type: integer
+          minimum: 1
+          maximum: 21
+          description: Workouts in the 7 days up to and including `day`, this one included.
+        next_session:
+          type: string
+          format: date
+          nullable: true
+          description: The next planned training day, if there is one. After `day`.
+        body_weight_kg:
+          type: number
+          format: double
+          nullable: true
+          minimum: 25
+          maximum: 350
+          description: The latest weigh-in, for protein amounts and the eating-risk screen.
+        weighed_on:
+          type: string
+          format: date
+          nullable: true
+          description: The day of `body_weight_kg`.
+        earlier_weight_kg:
+          type: number
+          format: double
+          nullable: true
+          minimum: 25
+          maximum: 350
+          description: A weigh-in a few weeks earlier, for the eating-risk screen.
+        earlier_weighed_on:
+          type: string
+          format: date
+          nullable: true
+        height_cm:
+          type: number
+          format: double
+          nullable: true
+          minimum: 100
+          maximum: 250
+          description: Used only for the eating-risk screen.
+
+    StrengthSummary:
+      type: object
+      required: [minutes, total_volume_kg, exercises]
+      properties:
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 600
+        total_volume_kg:
+          type: number
+          format: double
+          minimum: 0
+          description: Load times reps over all working sets.
+        exercises:
+          type: array
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/ExerciseSummary"
+
+    ExerciseSummary:
+      type: object
+      required: [name, pattern, sets, reps, effort, new_record]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        pattern:
+          $ref: "#/components/schemas/MovementPattern"
+        sets:
+          type: integer
+          minimum: 0
+          maximum: 30
+          description: Working sets done. Warm-ups aren't counted.
+        reps:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Reps over all working sets.
+        top_load_kg:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 1000
+        effort:
+          type: string
+          enum: [as_planned, easier, harder]
+          description: How hard the sets were compared with the plan, from the user's reps in reserve.
+        new_record:
+          type: boolean
+          description: The best estimated one-rep max so far for this exercise.
+
+    CardioSummary:
+      type: object
+      required: [machine, goal, minutes, felt]
+      properties:
+        machine:
+          type: string
+          enum: [treadmill, bike, rower]
+        goal:
+          type: string
+          enum: [steady, intervals]
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 300
+        felt:
+          type: string
+          nullable: true
+          enum: [easy, right, hard]
+          description: What the user said when they finished. Null if they didn't say.
+        finisher:
+          type: boolean
+          default: false
+          description: Done straight after strength.
+
+    HeartRateSummary:
+      type: object
+      required: [average_bpm, peak_bpm, minutes_in_zones]
+      properties:
+        average_bpm:
+          type: integer
+          minimum: 30
+          maximum: 250
+        peak_bpm:
+          type: integer
+          minimum: 30
+          maximum: 250
+        minutes_in_zones:
+          type: array
+          minItems: 5
+          maxItems: 5
+          description: Minutes in heart-rate zones 1 to 5, rounded. Empty zones are 0.
+          items:
+            type: integer
+            minimum: 0
+            maximum: 600
+
+    AdviceCondition:
+      type: object
+      required: [kind, status]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ConditionKind"
+        region:
+          type: string
+          nullable: true
+          enum: [neck, shoulder, elbow, wrist, upperBack, lowerBack, hip, knee, ankle, foot]
+        status:
+          $ref: "#/components/schemas/ConditionStatus"
+
+    WorkoutAdvice:
+      type: object
+      required: [headline, next_session, recovery, stretches, nutrition, supportive]
+      properties:
+        headline:
+          type: string
+          maxLength: 200
+          description: One sentence on how the workout went.
+        next_session:
+          $ref: "#/components/schemas/NextSessionAdvice"
+        recovery:
+          type: array
+          maxItems: 3
+          description: Rest, sleep, fluids and easy movement.
+          items:
+            type: string
+            maxLength: 300
+        stretches:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/Stretch"
+        nutrition:
+          type: array
+          maxItems: 3
+          description: Always empty when `supportive` is true.
+          items:
+            type: string
+            maxLength: 300
+        supportive:
+          type: boolean
+          description: The server's eating-risk screen found something, so there's no advice on food, weight or size.
+
+    NextSessionAdvice:
+      type: object
+      required: [intensity, note]
+      properties:
+        intensity:
+          $ref: "#/components/schemas/Intensity"
+        note:
+          type: string
+          maxLength: 300
+          description: Why, and what to do before then.
+
+    Stretch:
+      type: object
+      required: [name, target, seconds, note]
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        target:
+          type: string
+          maxLength: 60
+          description: The muscles it stretches, for example "Hip flexors".
+        seconds:
+          type: integer
+          minimum: 15
+          maximum: 120
+          description: How long to hold it, each side where there are two.
+        note:
+          type: string
+          maxLength: 200
+          description: How to do it.
