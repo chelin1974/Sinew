@@ -210,6 +210,17 @@ private struct SetsMatrixView: View {
                 Text(exercise.name)
                     .font(.headline)
                     .lineLimit(2)
+                if let muscles = exercise.muscles, !muscles.isEmpty {
+                    Text(muscles.map(\.displayName).joined(separator: ", "))
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+                if let cue = exercise.cue {
+                    Text(cue)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                     GridRow {
                         Text("Set")

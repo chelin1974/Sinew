@@ -235,6 +235,7 @@ private struct ExerciseSetsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let entryID: WorkoutSession.ExerciseEntry.ID
+    @State private var howTo: HowToTarget?
 
     var body: some View {
         Group {
@@ -247,7 +248,19 @@ private struct ExerciseSetsView: View {
                     }
                 }
                 .navigationTitle(model.exerciseName(entry.exerciseID))
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            howTo = HowToTarget(id: entry.exerciseID)
+                        } label: {
+                            Label("How to", systemImage: "play.circle")
+                        }
+                    }
+                }
             }
+        }
+        .sheet(item: $howTo) { target in
+            ExerciseHowToView(exerciseID: target.id)
         }
         .onChange(of: isFinished) { _, finished in
             if finished { dismiss() }

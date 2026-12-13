@@ -49,14 +49,20 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         /// The effort the engine prescribed, as reps in reserve.
         public var effort: RIRTarget?
         public var sets: [SetRow]
+        /// The first coaching cue, a reminder of how to do it. The full instructions are on the phone.
+        public var cue: String?
+        /// The muscles it mainly works.
+        public var muscles: [Muscle]?
 
-        public init(id: UUID, name: String, increment: Double, restSeconds: Int, effort: RIRTarget? = nil, sets: [SetRow]) {
+        public init(id: UUID, name: String, increment: Double, restSeconds: Int, effort: RIRTarget? = nil, sets: [SetRow], cue: String? = nil, muscles: [Muscle]? = nil) {
             self.id = id
             self.name = name
             self.increment = increment
             self.restSeconds = restSeconds
             self.effort = effort
             self.sets = sets
+            self.cue = cue
+            self.muscles = muscles
         }
 
         public var setsCompleted: Int { sets.filter(\.isCompleted).count }

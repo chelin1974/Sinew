@@ -1,0 +1,5775 @@
+{
+ "version": 1,
+ "lengths": {
+  "torso": 0.5,
+  "neck": 0.08,
+  "headRadius": 0.11,
+  "upperArm": 0.3,
+  "forearm": 0.26,
+  "hand": 0.08,
+  "thigh": 0.44,
+  "shin": 0.43,
+  "foot": 0.17,
+  "heel": 0.05,
+  "shoulderHalfWidth": 0.18,
+  "hipHalfWidth": 0.09
+ },
+ "motions": {
+  "ab-wheel-rollout": {
+   "view": "side",
+   "anchor": {
+    "point": "nearKnee",
+    "at": [
+     0.0,
+     0.03
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 140,
+      "head": -30,
+      "nearUpperArm": 21.5,
+      "nearForearm": 21.7,
+      "farUpperArm": 21.5,
+      "farForearm": 21.7,
+      "nearThigh": 15,
+      "nearShin": -90,
+      "nearFoot": -100,
+      "farThigh": 15,
+      "farShin": -90,
+      "farFoot": -100
+     },
+     "duration": 1.1,
+     "hold": 0.4,
+     "label": "Pull back with your abs"
+    },
+    {
+     "pose": {
+      "torso": 105,
+      "head": -60,
+      "nearUpperArm": -25.9,
+      "nearForearm": 82.9,
+      "farUpperArm": -25.9,
+      "farForearm": 82.9,
+      "nearThigh": -55,
+      "nearShin": -90,
+      "nearFoot": -100,
+      "farThigh": -55,
+      "farShin": -90,
+      "farFoot": -100
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Roll out, back flat"
+    }
+   ],
+   "fixed": [
+    "nearKnee"
+   ],
+   "props": [
+    {
+     "kind": "abWheel",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "ankle-alphabet": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 140,
+      "farThigh": 90
+     },
+     "duration": 0.7,
+     "hold": 0.0,
+     "label": "Trace the alphabet with your toes"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 200,
+      "farThigh": 90
+     },
+     "duration": 0.7,
+     "hold": 0.0,
+     "label": "Trace the alphabet with your toes"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 170,
+      "farThigh": 90
+     },
+     "duration": 0.6,
+     "hold": 0.0,
+     "label": "Trace the alphabet with your toes"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    }
+   ]
+  },
+  "back-extension": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     1.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 130,
+      "nearUpperArm": 40,
+      "nearForearm": 120,
+      "farUpperArm": 40,
+      "farForearm": 120,
+      "nearThigh": -50,
+      "nearShin": -50,
+      "nearFoot": 40,
+      "farThigh": -50,
+      "farShin": -50,
+      "farFoot": 40
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Rise until in line with your legs"
+    },
+    {
+     "pose": {
+      "torso": 15,
+      "nearUpperArm": -20,
+      "nearForearm": 60,
+      "farUpperArm": -20,
+      "farForearm": 60,
+      "nearThigh": -50,
+      "nearShin": -50,
+      "nearFoot": 40,
+      "farThigh": -50,
+      "farShin": -50,
+      "farFoot": 40
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearAnkle"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "at": "pelvis",
+     "angle": 40,
+     "length": 0.25,
+     "offset": [
+      0.06,
+      -0.07
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": "nearAnkle",
+     "angle": 40,
+     "length": 0.15,
+     "offset": [
+      0.06,
+      0.05
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.666,
+      0,
+      0.1,
+      0.9
+     ]
+    }
+   ]
+  },
+  "band-assisted-pull-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHand",
+    "at": [
+     0.0,
+     2.25
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower all the way"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 25,
+      "nearForearm": 178,
+      "farUpperArm": 25,
+      "farForearm": 178,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.1,
+     "hold": 0.4,
+     "label": "Pull up, the band helping"
+    }
+   ],
+   "fixed": [
+    "nearHand"
+   ],
+   "props": [
+    {
+     "kind": "bar",
+     "point": [
+      0.0,
+      2.25
+     ]
+    },
+    {
+     "kind": "band",
+     "fromPoint": "nearHand",
+     "to": "nearKnee"
+    }
+   ]
+  },
+  "band-external-rotation": {
+   "view": "front",
+   "anchor": {
+    "point": "nearAnkle",
+    "at": [
+     0.09,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearForearm": 90,
+      "farForearm": 90,
+      "nearForearmScale": 0.2,
+      "farForearmScale": 0.2
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Let it come back slowly"
+    },
+    {
+     "pose": {
+      "nearForearm": 90,
+      "farForearm": 90,
+      "farForearmScale": 0.2
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Rotate your forearm out"
+    }
+   ],
+   "fixed": [
+    "nearAnkle"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      -0.6,
+      1.08
+     ],
+     "to": "nearHand"
+    }
+   ]
+  },
+  "band-pull-apart": {
+   "view": "front",
+   "anchor": {
+    "point": "nearAnkle",
+    "at": [
+     0.09,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearUpperArmScale": 0.2,
+      "nearForearmScale": 0.2,
+      "farUpperArmScale": 0.2,
+      "farForearmScale": 0.2
+     },
+     "duration": 1.3,
+     "hold": 0.3,
+     "label": "Hands together in front"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Pull the band apart"
+    }
+   ],
+   "fixed": [
+    "nearAnkle"
+   ],
+   "props": [
+    {
+     "kind": "band",
+     "fromPoint": "farHand",
+     "to": "nearHand"
+    }
+   ]
+  },
+  "banded-ankle-eversion": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 170,
+      "farThigh": 90
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Back slowly"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 150,
+      "farThigh": 90
+     },
+     "duration": 0.8,
+     "hold": 0.5,
+     "label": "Turn the sole of your foot out"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "cable",
+     "from": [
+      0.95,
+      0.15
+     ],
+     "to": "nearToe"
+    }
+   ]
+  },
+  "banded-terminal-knee-extension": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 18,
+      "nearShin": -18,
+      "farThigh": -15,
+      "farShin": -15,
+      "farFoot": 100
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Let the band bend your knee"
+    },
+    {
+     "pose": {
+      "farThigh": -15,
+      "farShin": -15,
+      "farFoot": 100
+     },
+     "duration": 0.8,
+     "hold": 1.0,
+     "label": "Straighten your knee fully"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      0.9,
+      0.5
+     ],
+     "to": "nearKnee"
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.9,
+      0.0,
+      0.9,
+      0.9
+     ]
+    }
+   ]
+  },
+  "barbell-back-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": -50,
+      "nearForearm": 110,
+      "farUpperArm": -50,
+      "farForearm": 110
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 138,
+      "nearUpperArm": -50,
+      "nearForearm": 110,
+      "farUpperArm": -50,
+      "farForearm": 110,
+      "nearThigh": 94,
+      "nearShin": -36,
+      "farThigh": 94,
+      "farShin": -36
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit down and back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearShoulder",
+     "offset": [
+      -0.06,
+      0.03
+     ]
+    }
+   ]
+  },
+  "barbell-bench-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.51
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 78.8,
+      "nearShin": 9.2,
+      "farThigh": 78.8,
+      "farShin": 9.2
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Press up"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 20,
+      "nearForearm": 178,
+      "farUpperArm": 20,
+      "farForearm": 178,
+      "nearThigh": 78.8,
+      "nearShin": 9.2,
+      "farThigh": 78.8,
+      "farShin": 9.2
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower to your lower chest"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.81,
+      0.45,
+      0.2,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.69,
+      0.45,
+      -0.69,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.1,
+      0.45,
+      0.1,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.8,
+      0,
+      -0.8,
+      1.4
+     ]
+    }
+   ]
+  },
+  "barbell-bent-over-row": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 110,
+      "nearThigh": 25,
+      "nearShin": -12,
+      "farThigh": 25,
+      "farShin": -12
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower with control"
+    },
+    {
+     "pose": {
+      "torso": 110,
+      "nearUpperArm": -55,
+      "nearForearm": 35,
+      "farUpperArm": -55,
+      "farForearm": 35,
+      "nearThigh": 25,
+      "nearShin": -12,
+      "farThigh": 25,
+      "farShin": -12
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Pull to your belly"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "barbell-deadlift": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Push the floor away"
+    },
+    {
+     "pose": {
+      "torso": 118,
+      "nearUpperArm": -31.9,
+      "nearForearm": 29.7,
+      "farUpperArm": -31.9,
+      "farForearm": 29.7,
+      "nearThigh": 70,
+      "nearShin": -25,
+      "farThigh": 70,
+      "farShin": -25
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower the bar to the floor"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "barbell-front-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 75,
+      "nearForearm": 235,
+      "farUpperArm": 75,
+      "farForearm": 235,
+      "nearForearmScale": 0.5,
+      "farForearmScale": 0.5
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 158,
+      "nearUpperArm": 75,
+      "nearForearm": 235,
+      "farUpperArm": 75,
+      "farForearm": 235,
+      "nearThigh": 98,
+      "nearShin": -48,
+      "farThigh": 98,
+      "farShin": -48,
+      "nearForearmScale": 0.5,
+      "farForearmScale": 0.5
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit down and back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearShoulder",
+     "offset": [
+      0.07,
+      0.0
+     ]
+    }
+   ]
+  },
+  "barbell-hip-thrust": {
+   "view": "side",
+   "anchor": {
+    "point": "nearShoulder",
+    "at": [
+     0.0,
+     0.47
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 232,
+      "head": -20,
+      "nearUpperArm": 150,
+      "nearForearm": 150,
+      "farUpperArm": 150,
+      "farForearm": 150,
+      "nearThigh": 127.5,
+      "nearShin": 0.9,
+      "farThigh": 127.5,
+      "farShin": 0.9
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower"
+    },
+    {
+     "pose": {
+      "torso": 268,
+      "head": -20,
+      "nearUpperArm": 150,
+      "nearForearm": 150,
+      "farUpperArm": 150,
+      "farForearm": 150,
+      "nearThigh": 81.6,
+      "nearShin": -25.5,
+      "farThigh": 81.6,
+      "farShin": -25.5
+     },
+     "duration": 1.0,
+     "hold": 0.8,
+     "label": "Drive your hips up"
+    }
+   ],
+   "fixed": [
+    "nearShoulder",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "pelvis",
+     "offset": [
+      0.0,
+      0.12
+     ]
+    },
+    {
+     "kind": "box",
+     "rect": [
+      -0.5,
+      0,
+      0.47,
+      0.4
+     ]
+    }
+   ]
+  },
+  "barbell-overhead-press": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 20,
+      "nearForearm": 170,
+      "farUpperArm": 20,
+      "farForearm": 170
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Lower to your collarbones"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Press, head through at the top"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "barbell-romanian-deadlift": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Squeeze up"
+    },
+    {
+     "pose": {
+      "torso": 95,
+      "nearThigh": 12,
+      "nearShin": -8,
+      "farThigh": 12,
+      "farShin": -8
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Push your hips back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearHand",
+     "offset": [
+      0.0,
+      -0.02
+     ]
+    }
+   ]
+  },
+  "bird-dog": {
+   "view": "side",
+   "anchor": {
+    "point": "nearKnee",
+    "at": [
+     0.0,
+     0.03
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 90,
+      "head": -80,
+      "nearUpperArm": -46.2,
+      "nearForearm": 39.5,
+      "farUpperArm": -46.2,
+      "farForearm": 39.5,
+      "nearShin": -90,
+      "nearFoot": 180,
+      "farShin": -90,
+      "farFoot": 180
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Back to all fours"
+    },
+    {
+     "pose": {
+      "torso": 90,
+      "head": -80,
+      "nearUpperArm": -46.2,
+      "nearForearm": 39.5,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearShin": -90,
+      "nearFoot": 180,
+      "farThigh": -90,
+      "farShin": -90,
+      "farFoot": 180
+     },
+     "duration": 1.5,
+     "hold": 0.8,
+     "label": "Reach opposite arm and leg long"
+    }
+   ],
+   "fixed": [
+    "nearKnee",
+    "nearHand"
+   ]
+  },
+  "bodyweight-calf-raise": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.17,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower your heels"
+    },
+    {
+     "pose": {
+      "nearFoot": 45,
+      "farFoot": 45
+     },
+     "duration": 0.9,
+     "hold": 0.6,
+     "label": "Rise onto your toes"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ]
+  },
+  "bodyweight-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 140,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 95,
+      "nearShin": -38,
+      "farThigh": 95,
+      "farShin": -38
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit down and back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "box-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 135,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 88,
+      "nearShin": -25,
+      "farThigh": 88,
+      "farShin": -25
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit back to the box"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "box",
+     "rect": [
+      -0.508,
+      0,
+      0.36,
+      0.345
+     ]
+    }
+   ]
+  },
+  "bulgarian-split-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 25,
+      "nearShin": 5,
+      "farThigh": -35,
+      "farShin": -120,
+      "farFoot": 170
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Push through the front foot"
+    },
+    {
+     "pose": {
+      "torso": 165,
+      "nearThigh": 88,
+      "nearShin": -18,
+      "farThigh": -8,
+      "farShin": -150,
+      "farFoot": 170
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower straight down"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.754,
+      0.488,
+      -0.404,
+      0.488
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.654,
+      0.488,
+      -0.654,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.504,
+      0.488,
+      -0.504,
+      0
+     ]
+    }
+   ]
+  },
+  "cable-pull-through": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": -20,
+      "nearForearm": -20,
+      "farUpperArm": -20,
+      "farForearm": -20
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Drive your hips forward"
+    },
+    {
+     "pose": {
+      "torso": 100,
+      "nearUpperArm": -30,
+      "nearForearm": -25,
+      "farUpperArm": -30,
+      "farForearm": -25,
+      "nearThigh": 20,
+      "nearShin": -12,
+      "farThigh": 20,
+      "farShin": -12
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Hinge back, rope between your legs"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      -1.3,
+      0.25
+     ],
+     "to": "nearHand"
+    }
+   ]
+  },
+  "cable-triceps-pushdown": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 172,
+      "nearUpperArm": -5,
+      "nearForearm": 110,
+      "farUpperArm": -5,
+      "farForearm": 110
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Let your hands rise"
+    },
+    {
+     "pose": {
+      "torso": 172,
+      "nearUpperArm": -5,
+      "nearForearm": -5,
+      "farUpperArm": -5,
+      "farForearm": -5
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Push down, elbows at your sides"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      0.32,
+      2.2
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "cat-cow": {
+   "view": "side",
+   "anchor": {
+    "point": "nearKnee",
+    "at": [
+     0.0,
+     0.03
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 82,
+      "head": -120,
+      "nearUpperArm": -55.9,
+      "nearForearm": 46.9,
+      "farUpperArm": -55.9,
+      "farForearm": 46.9,
+      "nearShin": -90,
+      "nearFoot": 180,
+      "farShin": -90,
+      "farFoot": 180
+     },
+     "duration": 1.6,
+     "hold": 0.5,
+     "label": "Drop your belly, look up"
+    },
+    {
+     "pose": {
+      "torso": 98,
+      "head": -45,
+      "nearUpperArm": -34.9,
+      "nearForearm": 30.3,
+      "farUpperArm": -34.9,
+      "farForearm": 30.3,
+      "nearShin": -90,
+      "nearFoot": 180,
+      "farShin": -90,
+      "farFoot": 180
+     },
+     "duration": 1.6,
+     "hold": 0.5,
+     "label": "Round your back, chin in"
+    }
+   ],
+   "fixed": [
+    "nearKnee"
+   ]
+  },
+  "chest-supported-dumbbell-row": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 135,
+      "nearThigh": 5,
+      "nearShin": -5,
+      "nearFoot": 100,
+      "farThigh": 5,
+      "farShin": -5,
+      "farFoot": 100
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower with control"
+    },
+    {
+     "pose": {
+      "torso": 135,
+      "nearUpperArm": -55,
+      "nearForearm": 40,
+      "farUpperArm": -55,
+      "farForearm": 40,
+      "nearThigh": 5,
+      "nearShin": -5,
+      "nearFoot": 100,
+      "farThigh": 5,
+      "farShin": -5,
+      "farFoot": 100
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Pull your elbows back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      0.148,
+      0.895,
+      0.522,
+      1.169
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.198,
+      0,
+      0.198,
+      0.875
+     ]
+    }
+   ]
+  },
+  "chin-tuck": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "head": 12
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Relax"
+    },
+    {
+     "pose": {
+      "torso": 181,
+      "head": -8
+     },
+     "duration": 1.0,
+     "hold": 2.0,
+     "label": "Draw your chin straight back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "chin-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHand",
+    "at": [
+     0.0,
+     2.25
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower all the way"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 25,
+      "nearForearm": 178,
+      "farUpperArm": 25,
+      "farForearm": 178,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.1,
+     "hold": 0.4,
+     "label": "Pull your chin over the bar"
+    }
+   ],
+   "fixed": [
+    "nearHand"
+   ],
+   "props": [
+    {
+     "kind": "bar",
+     "point": [
+      0.0,
+      2.25
+     ]
+    }
+   ]
+  },
+  "dead-bug": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 180,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 180,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Back to the start"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 268,
+      "nearForearm": 268,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 180,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 98,
+      "farShin": 98,
+      "farFoot": 180
+     },
+     "duration": 1.6,
+     "hold": 0.4,
+     "label": "Reach opposite arm and leg away"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "dips": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHand",
+    "at": [
+     0.0,
+     1.2
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 172,
+      "nearThigh": -10,
+      "nearShin": -40,
+      "nearFoot": 50,
+      "farThigh": -10,
+      "farShin": -40,
+      "farFoot": 50
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Press up"
+    },
+    {
+     "pose": {
+      "torso": 150,
+      "nearUpperArm": -70,
+      "farUpperArm": -70,
+      "nearThigh": -10,
+      "nearShin": -40,
+      "nearFoot": 50,
+      "farThigh": -10,
+      "farShin": -40,
+      "farFoot": 50
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower, leaning slightly forward"
+    }
+   ],
+   "fixed": [
+    "nearHand"
+   ],
+   "props": [
+    {
+     "kind": "bar",
+     "point": [
+      0.0,
+      1.17
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.0,
+      1.17,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "dumbbell-bench-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.51
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 78.8,
+      "nearShin": 9.2,
+      "farThigh": 78.8,
+      "farShin": 9.2
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Press up"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 20,
+      "nearForearm": 178,
+      "farUpperArm": 20,
+      "farForearm": 178,
+      "nearThigh": 78.8,
+      "nearShin": 9.2,
+      "farThigh": 78.8,
+      "farShin": 9.2
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower to your chest"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.81,
+      0.45,
+      0.2,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.69,
+      0.45,
+      -0.69,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.1,
+      0.45,
+      0.1,
+      0
+     ]
+    }
+   ]
+  },
+  "dumbbell-biceps-curl": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 10,
+      "nearForearm": 150,
+      "farUpperArm": 10,
+      "farForearm": 150
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Curl, elbows still"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "dumbbell-lateral-raise": {
+   "view": "front",
+   "anchor": {
+    "point": "nearAnkle",
+    "at": [
+     0.09,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 10,
+      "nearForearm": 12,
+      "farUpperArm": 10,
+      "farForearm": 12
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 85,
+      "nearForearm": 88,
+      "farUpperArm": 85,
+      "farForearm": 88
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Raise to shoulder height"
+    }
+   ],
+   "fixed": [
+    "nearAnkle"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    }
+   ]
+  },
+  "dumbbell-reverse-lunge": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Push back to standing"
+    },
+    {
+     "pose": {
+      "nearThigh": 80,
+      "nearShin": -10,
+      "farThigh": -15,
+      "farShin": -95,
+      "farFoot": 145
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Step back and lower"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    }
+   ]
+  },
+  "dumbbell-romanian-deadlift": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Squeeze up"
+    },
+    {
+     "pose": {
+      "torso": 95,
+      "nearThigh": 12,
+      "nearShin": -8,
+      "farThigh": 12,
+      "farShin": -8
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Push your hips back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "offset": [
+      0.0,
+      -0.02
+     ]
+    }
+   ]
+  },
+  "dumbbell-step-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.45
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 160,
+      "nearThigh": 95,
+      "nearShin": -30,
+      "farThigh": 19.2,
+      "farShin": -31.0
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Step onto the box"
+    },
+    {
+     "pose": {
+      "farThigh": 5,
+      "farShin": -5
+     },
+     "duration": 1.3,
+     "hold": 0.4,
+     "label": "Stand tall on top"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    },
+    {
+     "kind": "box",
+     "rect": [
+      -0.15,
+      0,
+      0.5,
+      0.45
+     ]
+    }
+   ]
+  },
+  "dumbbell-walking-lunge": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 25,
+      "farThigh": -22,
+      "farShin": -38,
+      "farFoot": 125
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Drive into the next step"
+    },
+    {
+     "pose": {
+      "nearThigh": 80,
+      "nearShin": -10,
+      "farThigh": -15,
+      "farShin": -95,
+      "farFoot": 145
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Step forward and lower"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    }
+   ]
+  },
+  "eccentric-wrist-extension": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 45.1,
+      "nearForearm": 45.3,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "farThigh": 90
+     },
+     "duration": 0.8,
+     "hold": 0.3,
+     "label": "Help it back up with your other hand"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 45.1,
+      "nearForearm": 45.3,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "farThigh": 90,
+      "nearWristBend": -60
+     },
+     "duration": 3.0,
+     "hold": 0.3,
+     "label": "Lower slowly by bending your wrist"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "face-pull": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 8,
+      "farThigh": -8,
+      "farShin": -8,
+      "farFoot": 95
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Arms out straight"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 95,
+      "nearForearm": 195,
+      "farUpperArm": 95,
+      "farForearm": 195,
+      "nearThigh": 8,
+      "farThigh": -8,
+      "farShin": -8,
+      "farFoot": 95
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Pull to your face, elbows high"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      1.3,
+      1.65
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "farmers-carry": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.9
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 22,
+      "nearShin": 5,
+      "nearFoot": 95,
+      "farThigh": -18,
+      "farShin": -28,
+      "farFoot": 110
+     },
+     "duration": 0.5,
+     "hold": 0.0,
+     "label": "Walk tall, shoulders down"
+    },
+    {
+     "pose": {
+      "nearThigh": -18,
+      "nearShin": -28,
+      "nearFoot": 110,
+      "farThigh": 22,
+      "farShin": 5,
+      "farFoot": 95
+     },
+     "duration": 0.5,
+     "hold": 0.0,
+     "label": "Walk tall, shoulders down"
+    }
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "both": true
+    }
+   ]
+  },
+  "front-plank": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 96.4,
+      "head": -15,
+      "nearForearm": 90,
+      "farForearm": 90,
+      "nearThigh": -83,
+      "nearShin": -83,
+      "nearFoot": 8,
+      "farThigh": -83,
+      "farShin": -83,
+      "farFoot": 8
+     },
+     "duration": 1.0,
+     "hold": 2.5,
+     "label": "Hold a straight line"
+    },
+    {
+     "pose": {
+      "torso": 96.4,
+      "head": -15,
+      "nearForearm": 90,
+      "farForearm": 90,
+      "nearThigh": -83,
+      "nearShin": -83,
+      "nearFoot": 8,
+      "farThigh": -83,
+      "farShin": -83,
+      "farFoot": 8
+     },
+     "duration": 0.1,
+     "hold": 0.0,
+     "label": "Brace and breathe"
+    }
+   ],
+   "fixed": [
+    "nearToe",
+    "nearElbow"
+   ]
+  },
+  "glute-bridge": {
+   "view": "side",
+   "anchor": {
+    "point": "nearShoulder",
+    "at": [
+     0.0,
+     0.08
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 272,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 137.8,
+      "nearShin": -10.1,
+      "farThigh": 137.8,
+      "farShin": -10.1
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower"
+    },
+    {
+     "pose": {
+      "torso": 297,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 102.3,
+      "nearShin": -21.2,
+      "farThigh": 102.3,
+      "farShin": -21.2
+     },
+     "duration": 1.0,
+     "hold": 0.8,
+     "label": "Squeeze your glutes up"
+    }
+   ],
+   "fixed": [
+    "nearShoulder",
+    "nearHeel"
+   ]
+  },
+  "goblet-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 22,
+      "nearForearm": 165,
+      "farUpperArm": 22,
+      "farForearm": 165
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 150,
+      "nearUpperArm": 22,
+      "nearForearm": 165,
+      "farUpperArm": 22,
+      "farForearm": 165,
+      "nearThigh": 98,
+      "nearShin": -42,
+      "farThigh": 98,
+      "farShin": -42
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit down and back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "offset": [
+      0.0,
+      0.03
+     ]
+    }
+   ]
+  },
+  "hack-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 168,
+      "nearUpperArm": 10,
+      "nearForearm": 155,
+      "farUpperArm": 10,
+      "farForearm": 155,
+      "nearThigh": -8,
+      "nearShin": -10,
+      "nearFoot": 98,
+      "farThigh": -8,
+      "farShin": -10,
+      "farFoot": 98
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 168,
+      "nearUpperArm": 10,
+      "nearForearm": 155,
+      "farUpperArm": 10,
+      "farForearm": 155,
+      "nearThigh": 85,
+      "nearShin": -45,
+      "nearFoot": 98,
+      "farThigh": 85,
+      "farShin": -45,
+      "farFoot": 98
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Lower until your thighs are flat"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.205,
+      0.2,
+      -0.111,
+      2.0
+     ]
+    }
+   ]
+  },
+  "hammer-curl": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 10,
+      "nearForearm": 145,
+      "farUpperArm": 10,
+      "farForearm": 145
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Curl, thumbs up"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "heel-slide": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.8,
+     "hold": 0.5,
+     "label": "Slide it back out"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 141.2,
+      "nearShin": 23.9,
+      "nearFoot": 180,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.8,
+     "hold": 0.5,
+     "label": "Slide your heel towards you"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "hip-90-90": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 20,
+      "nearForearm": 20,
+      "farUpperArm": 20,
+      "farForearm": 20,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": -90,
+      "farShin": -90,
+      "farFoot": -90,
+      "nearShinScale": 0.3,
+      "farThighScale": 0.3
+     },
+     "duration": 1.6,
+     "hold": 0.6,
+     "label": "Sit tall"
+    },
+    {
+     "pose": {
+      "torso": 135,
+      "nearUpperArm": 70,
+      "nearForearm": 70,
+      "farUpperArm": 70,
+      "farForearm": 70,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": -90,
+      "farShin": -90,
+      "farFoot": -90,
+      "nearShinScale": 0.3,
+      "farThighScale": 0.3
+     },
+     "duration": 1.6,
+     "hold": 1.0,
+     "label": "Lean over your front shin"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "incline-dumbbell-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 220,
+      "nearUpperArm": 172,
+      "nearForearm": 172,
+      "farUpperArm": 172,
+      "farForearm": 172,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Press up and slightly back"
+    },
+    {
+     "pose": {
+      "torso": 220,
+      "nearUpperArm": 30,
+      "nearForearm": 175,
+      "farUpperArm": 30,
+      "farForearm": 175,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower to your upper chest"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      0.02,
+      0.45,
+      -0.396,
+      0.951
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.05,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    }
+   ]
+  },
+  "incline-push-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 128,
+      "head": -15,
+      "nearUpperArm": -34.7,
+      "nearForearm": 30.1,
+      "farUpperArm": -34.7,
+      "farForearm": 30.1,
+      "nearThigh": -52,
+      "nearShin": -52,
+      "nearFoot": 30,
+      "farThigh": -52,
+      "farShin": -52,
+      "farFoot": 30
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Push away"
+    },
+    {
+     "pose": {
+      "torso": 118,
+      "head": -15,
+      "nearUpperArm": -44.7,
+      "nearForearm": 66.1,
+      "farUpperArm": -44.7,
+      "farForearm": 66.1,
+      "nearThigh": -62,
+      "nearShin": -62,
+      "nearFoot": 22,
+      "farThigh": -62,
+      "farShin": -62,
+      "farFoot": 22
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower your chest to the bench"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      0.844,
+      0.42,
+      1.394,
+      0.42
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.944,
+      0.42,
+      0.944,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      1.294,
+      0.42,
+      1.294,
+      0
+     ]
+    }
+   ]
+  },
+  "inverted-row": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 106.9,
+      "head": 10.0,
+      "nearUpperArm": 150.7,
+      "nearForearm": 223.8,
+      "farUpperArm": 150.7,
+      "farForearm": 223.8,
+      "nearThigh": -73.1,
+      "nearShin": -73.1,
+      "nearFoot": 150.0,
+      "farThigh": -73.1,
+      "farShin": -73.1,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.0,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 110.5,
+      "head": 10.0,
+      "nearUpperArm": 136.2,
+      "nearForearm": 232.2,
+      "farUpperArm": 136.2,
+      "farForearm": 232.2,
+      "nearThigh": -69.5,
+      "nearShin": -69.5,
+      "nearFoot": 150.0,
+      "farThigh": -69.5,
+      "farShin": -69.5,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.0,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 114.2,
+      "head": 10.0,
+      "nearUpperArm": 121.7,
+      "nearForearm": 236.5,
+      "farUpperArm": 121.7,
+      "farForearm": 236.5,
+      "nearThigh": -65.8,
+      "nearShin": -65.8,
+      "nearFoot": 150.0,
+      "farThigh": -65.8,
+      "farShin": -65.8,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.0,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 117.8,
+      "head": 10.0,
+      "nearUpperArm": 104.6,
+      "nearForearm": 235.6,
+      "farUpperArm": 104.6,
+      "farForearm": 235.6,
+      "nearThigh": -62.2,
+      "nearShin": -62.2,
+      "nearFoot": 150.0,
+      "farThigh": -62.2,
+      "farShin": -62.2,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.0,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 121.4,
+      "head": 10.0,
+      "nearUpperArm": 81.5,
+      "nearForearm": 225.9,
+      "farUpperArm": 81.5,
+      "farForearm": 225.9,
+      "nearThigh": -58.6,
+      "nearShin": -58.6,
+      "nearFoot": 150.0,
+      "farThigh": -58.6,
+      "farShin": -58.6,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.0,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 125.0,
+      "head": 10.0,
+      "nearUpperArm": 49.5,
+      "nearForearm": 202.2,
+      "farUpperArm": 49.5,
+      "farForearm": 202.2,
+      "nearThigh": -55.0,
+      "nearShin": -55.0,
+      "nearFoot": 150.0,
+      "farThigh": -55.0,
+      "farShin": -55.0,
+      "farFoot": 150.0
+     },
+     "duration": 0.16666666666666666,
+     "hold": 0.4,
+     "label": "Pull your chest to the bar"
+    },
+    {
+     "pose": {
+      "torso": 121.4,
+      "head": 10.0,
+      "nearUpperArm": 81.5,
+      "nearForearm": 225.9,
+      "farUpperArm": 81.5,
+      "farForearm": 225.9,
+      "nearThigh": -58.6,
+      "nearShin": -58.6,
+      "nearFoot": 150.0,
+      "farThigh": -58.6,
+      "farShin": -58.6,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.0,
+     "label": "Lower until your arms are straight"
+    },
+    {
+     "pose": {
+      "torso": 117.8,
+      "head": 10.0,
+      "nearUpperArm": 104.6,
+      "nearForearm": 235.6,
+      "farUpperArm": 104.6,
+      "farForearm": 235.6,
+      "nearThigh": -62.2,
+      "nearShin": -62.2,
+      "nearFoot": 150.0,
+      "farThigh": -62.2,
+      "farShin": -62.2,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.0,
+     "label": "Lower until your arms are straight"
+    },
+    {
+     "pose": {
+      "torso": 114.2,
+      "head": 10.0,
+      "nearUpperArm": 121.7,
+      "nearForearm": 236.5,
+      "farUpperArm": 121.7,
+      "farForearm": 236.5,
+      "nearThigh": -65.8,
+      "nearShin": -65.8,
+      "nearFoot": 150.0,
+      "farThigh": -65.8,
+      "farShin": -65.8,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.0,
+     "label": "Lower until your arms are straight"
+    },
+    {
+     "pose": {
+      "torso": 110.5,
+      "head": 10.0,
+      "nearUpperArm": 136.2,
+      "nearForearm": 232.2,
+      "farUpperArm": 136.2,
+      "farForearm": 232.2,
+      "nearThigh": -69.5,
+      "nearShin": -69.5,
+      "nearFoot": 150.0,
+      "farThigh": -69.5,
+      "farShin": -69.5,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.0,
+     "label": "Lower until your arms are straight"
+    },
+    {
+     "pose": {
+      "torso": 106.9,
+      "head": 10.0,
+      "nearUpperArm": 150.7,
+      "nearForearm": 223.8,
+      "farUpperArm": 150.7,
+      "farForearm": 223.8,
+      "nearThigh": -73.1,
+      "nearShin": -73.1,
+      "nearFoot": 150.0,
+      "farThigh": -73.1,
+      "farShin": -73.1,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.0,
+     "label": "Lower until your arms are straight"
+    },
+    {
+     "pose": {
+      "torso": 103.3,
+      "head": 10.0,
+      "nearUpperArm": 169.2,
+      "nearForearm": 209.5,
+      "farUpperArm": 169.2,
+      "farForearm": 209.5,
+      "nearThigh": -76.7,
+      "nearShin": -76.7,
+      "nearFoot": 150.0,
+      "farThigh": -76.7,
+      "farShin": -76.7,
+      "farFoot": 150.0
+     },
+     "duration": 0.2333333333333333,
+     "hold": 0.3,
+     "label": "Lower until your arms are straight"
+    }
+   ],
+   "fixed": [
+    "nearHand",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "bar",
+     "point": [
+      1.247,
+      0.949
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      1.247,
+      0.949,
+      1.247,
+      0.0
+     ]
+    }
+   ]
+  },
+  "isometric-external-rotation": {
+   "view": "front",
+   "anchor": {
+    "point": "nearAnkle",
+    "at": [
+     0.09,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearForearm": 90,
+      "farForearm": 90,
+      "nearForearmScale": 0.2,
+      "farForearmScale": 0.2
+     },
+     "duration": 0.6,
+     "hold": 0.5,
+     "label": "Relax"
+    },
+    {
+     "pose": {
+      "nearForearm": 90,
+      "farForearm": 90,
+      "nearForearmScale": 0.3,
+      "farForearmScale": 0.2
+     },
+     "duration": 0.6,
+     "hold": 4.0,
+     "label": "Press the back of your hand out into the frame"
+    }
+   ],
+   "fixed": [
+    "nearAnkle"
+   ],
+   "props": [
+    {
+     "kind": "line",
+     "points": [
+      0.329,
+      0,
+      0.329,
+      2.1
+     ]
+    }
+   ]
+  },
+  "kettlebell-swing": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90
+     },
+     "duration": 0.6,
+     "hold": 0.1,
+     "label": "Snap the hips through"
+    },
+    {
+     "pose": {
+      "torso": 105,
+      "nearUpperArm": -20,
+      "nearForearm": -15,
+      "farUpperArm": -20,
+      "farForearm": -15,
+      "nearThigh": 25,
+      "nearShin": -15,
+      "farThigh": 25,
+      "farShin": -15
+     },
+     "duration": 0.7,
+     "hold": 0.0,
+     "label": "Hike it back between your legs"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "kettlebell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "knee-to-wall": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 172,
+      "nearUpperArm": 32.7,
+      "nearForearm": 127.3,
+      "farUpperArm": 32.7,
+      "farForearm": 127.3,
+      "nearThigh": 12,
+      "nearShin": -12,
+      "farThigh": -35.0,
+      "farShin": -35.2,
+      "farFoot": 115
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Ease back"
+    },
+    {
+     "pose": {
+      "torso": 172,
+      "nearUpperArm": 63.5,
+      "nearForearm": 138.7,
+      "farUpperArm": 63.5,
+      "farForearm": 138.7,
+      "nearThigh": 48,
+      "nearShin": -38,
+      "farThigh": -23.3,
+      "farShin": -57.8,
+      "farFoot": 115
+     },
+     "duration": 1.5,
+     "hold": 1.0,
+     "label": "Knee to the wall, heel down"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "line",
+     "points": [
+      0.57,
+      0,
+      0.57,
+      2.0
+     ]
+    }
+   ]
+  },
+  "landmine-press": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 170,
+      "nearUpperArm": 15,
+      "nearForearm": 160,
+      "nearThigh": 10,
+      "farThigh": -15,
+      "farShin": -15,
+      "farFoot": 100
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Lower to your shoulder"
+    },
+    {
+     "pose": {
+      "torso": 165,
+      "nearUpperArm": 130,
+      "nearForearm": 130,
+      "nearThigh": 10,
+      "farThigh": -15,
+      "farShin": -15,
+      "farFoot": 100
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Press up and forward"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "lever",
+     "from": [
+      1.6,
+      0.05
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "lat-pulldown": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 170,
+      "nearUpperArm": 175,
+      "nearForearm": 175,
+      "farUpperArm": 175,
+      "farForearm": 175,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Let the bar rise"
+    },
+    {
+     "pose": {
+      "torso": 165,
+      "nearUpperArm": 10,
+      "nearForearm": 170,
+      "farUpperArm": 10,
+      "farForearm": 170,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Pull to your upper chest"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      0.15,
+      2.35
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": "nearKnee",
+     "angle": 90,
+     "length": 0.12,
+     "offset": [
+      0.0,
+      0.07
+     ]
+    }
+   ]
+  },
+  "lateral-step-down": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.2
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "farThigh": 20,
+      "farShin": 20
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Press back up"
+    },
+    {
+     "pose": {
+      "torso": 165,
+      "nearUpperArm": 60,
+      "nearForearm": 60,
+      "farUpperArm": 60,
+      "farForearm": 60,
+      "nearThigh": 60,
+      "nearShin": -25,
+      "farThigh": 35.9,
+      "farShin": 35.7
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower your heel to the floor"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "box",
+     "rect": [
+      -0.1,
+      0,
+      0.36,
+      0.2
+     ]
+    }
+   ]
+  },
+  "leg-extension": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.62
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 172,
+      "nearForearm": 30,
+      "farForearm": 30,
+      "nearThigh": 90,
+      "farThigh": 90
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 172,
+      "nearForearm": 30,
+      "farForearm": 30,
+      "nearThigh": 90,
+      "nearShin": 85,
+      "nearFoot": 170,
+      "farThigh": 90,
+      "farShin": 85,
+      "farFoot": 170
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Straighten your knees"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.56,
+      0.4,
+      0.56
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.09,
+      0.58,
+      -0.12,
+      1.2
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.1,
+      0.56,
+      0.1,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": "nearAnkle",
+     "angle": 0,
+     "length": 0.12,
+     "offset": [
+      0.06,
+      0.0
+     ]
+    }
+   ]
+  },
+  "leg-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 238,
+      "nearUpperArm": 60,
+      "nearForearm": 60,
+      "farUpperArm": 60,
+      "farForearm": 60,
+      "nearThigh": 128,
+      "nearShin": 120,
+      "nearFoot": 218,
+      "farThigh": 128,
+      "farShin": 120,
+      "farFoot": 218
+     },
+     "duration": 1.3,
+     "hold": 0.4,
+     "label": "Press the platform away"
+    },
+    {
+     "pose": {
+      "torso": 238,
+      "nearUpperArm": 60,
+      "nearForearm": 60,
+      "farUpperArm": 60,
+      "farForearm": 60,
+      "nearThigh": 168,
+      "nearShin": 78,
+      "nearFoot": 218,
+      "farThigh": 168,
+      "farShin": 78,
+      "farFoot": 218
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Lower under control"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      0.0,
+      0.5,
+      -0.468,
+      0.792
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": "nearAnkle",
+     "angle": 218,
+     "length": 0.5,
+     "offset": [
+      0.03,
+      0.03
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.2,
+      0,
+      -0.2,
+      0.45
+     ]
+    }
+   ]
+  },
+  "lying-leg-curl": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.72
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 90,
+      "head": -80,
+      "nearUpperArm": 120,
+      "nearForearm": 150,
+      "farUpperArm": 120,
+      "farForearm": 150,
+      "nearThigh": -90,
+      "nearShin": -90,
+      "nearFoot": -180,
+      "farThigh": -90,
+      "farShin": -90,
+      "farFoot": -180
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 90,
+      "head": -80,
+      "nearUpperArm": 120,
+      "nearForearm": 150,
+      "farUpperArm": 120,
+      "farForearm": 150,
+      "nearThigh": -90,
+      "nearShin": -170,
+      "nearFoot": -100,
+      "farThigh": -90,
+      "farShin": -170,
+      "farFoot": -100
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Curl your heels up"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.8,
+      0.64,
+      0.65,
+      0.64
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.6,
+      0.64,
+      -0.6,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.45,
+      0.64,
+      0.45,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "at": "nearAnkle",
+     "angle": 90,
+     "length": 0.12,
+     "offset": [
+      0.0,
+      0.06
+     ]
+    }
+   ]
+  },
+  "machine-chest-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Press the handles away"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -10,
+      "nearForearm": 80,
+      "farUpperArm": -10,
+      "farForearm": 80,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Let them come back slowly"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.1,
+      0.47,
+      -0.13,
+      1.15
+     ]
+    },
+    {
+     "kind": "lever",
+     "from": [
+      0.1,
+      1.6
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "machine-row": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Let your arms straighten"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": -35,
+      "nearForearm": 95,
+      "farUpperArm": -35,
+      "farForearm": 95,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Pull your elbows back"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      0.3,
+      0.75,
+      0.3,
+      1.15
+     ]
+    },
+    {
+     "kind": "lever",
+     "from": [
+      0.85,
+      0.3
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "machine-shoulder-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 15,
+      "nearForearm": 165,
+      "farUpperArm": 15,
+      "farForearm": 165,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Press overhead"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.1,
+      0.47,
+      -0.13,
+      1.15
+     ]
+    },
+    {
+     "kind": "lever",
+     "from": [
+      -0.55,
+      1.25
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "mcgill-curl-up": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 131.9,
+      "nearShin": 23.7,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 262,
+      "head": -10,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 131.9,
+      "nearShin": 23.7,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.0,
+     "hold": 2.0,
+     "label": "Lift your head and shoulders a little and hold"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "neck-isometric": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 68.4,
+      "nearForearm": 207.9
+     },
+     "duration": 0.8,
+     "hold": 0.5,
+     "label": "Relax"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 68.4,
+      "nearForearm": 207.9
+     },
+     "duration": 0.4,
+     "hold": 4.0,
+     "label": "Press into your hand, head still"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "one-arm-dumbbell-row": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 95,
+      "farUpperArm": -41.7,
+      "farForearm": 47.2,
+      "nearThigh": 10,
+      "nearShin": -5,
+      "farThigh": 73.3,
+      "farShin": -48.4
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower with control"
+    },
+    {
+     "pose": {
+      "torso": 95,
+      "nearUpperArm": -60,
+      "nearForearm": 35,
+      "farUpperArm": -41.7,
+      "farForearm": 47.2,
+      "nearThigh": 10,
+      "nearShin": -5,
+      "farThigh": 73.3,
+      "farShin": -48.4
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Pull to your hip"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      0.133,
+      0.42,
+      0.709,
+      0.42
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.233,
+      0.42,
+      0.233,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.609,
+      0.42,
+      0.609,
+      0
+     ]
+    }
+   ]
+  },
+  "overhead-dumbbell-triceps-extension": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 175,
+      "nearForearm": 175,
+      "farUpperArm": 175,
+      "farForearm": 175
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Straighten your arms"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 175,
+      "nearForearm": 330,
+      "farUpperArm": 175,
+      "farForearm": 330
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower behind your head"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "pallof-press": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 10,
+      "nearForearm": 150,
+      "farUpperArm": 10,
+      "farForearm": 150,
+      "nearThigh": 8,
+      "farThigh": 8
+     },
+     "duration": 1.2,
+     "hold": 0.3,
+     "label": "Bring your hands to your chest"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 8,
+      "farThigh": 8
+     },
+     "duration": 1.0,
+     "hold": 1.0,
+     "label": "Press out and resist the twist"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "pec-deck-fly": {
+   "view": "front",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.62
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 180,
+      "farUpperArm": 90,
+      "farForearm": 180,
+      "nearThigh": 8,
+      "farThigh": 8,
+      "nearThighScale": 0.2,
+      "farThighScale": 0.2
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Open slowly"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 90,
+      "nearForearm": 180,
+      "farUpperArm": 90,
+      "farForearm": 180,
+      "nearThigh": 8,
+      "farThigh": 8,
+      "nearUpperArmScale": 0.5,
+      "farUpperArmScale": 0.5,
+      "nearThighScale": 0.2,
+      "farThighScale": 0.2
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Squeeze the pads together"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "at": "nearWrist",
+     "angle": 0,
+     "length": 0.3
+    },
+    {
+     "kind": "pad",
+     "at": "farWrist",
+     "angle": 0,
+     "length": 0.3
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.25,
+      0.56,
+      0.25,
+      0.56
+     ]
+    }
+   ]
+  },
+  "pendulum": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 100,
+      "nearUpperArm": -12,
+      "nearForearm": -12,
+      "farUpperArm": -14.5,
+      "farForearm": 107.2,
+      "nearThigh": 15,
+      "nearShin": -5,
+      "farThigh": 15,
+      "farShin": -5
+     },
+     "duration": 1.0,
+     "hold": 0.0,
+     "label": "Let your arm swing gently"
+    },
+    {
+     "pose": {
+      "torso": 100,
+      "nearUpperArm": 12,
+      "nearForearm": 12,
+      "farUpperArm": -14.5,
+      "farForearm": 107.2,
+      "nearThigh": 15,
+      "nearShin": -5,
+      "farThigh": 15,
+      "farShin": -5
+     },
+     "duration": 1.0,
+     "hold": 0.0,
+     "label": "Small, relaxed circles"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      0.566,
+      0.72,
+      0.966,
+      0.72
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.666,
+      0.72,
+      0.666,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.866,
+      0.72,
+      0.866,
+      0
+     ]
+    }
+   ]
+  },
+  "pike-push-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 45,
+      "head": 60,
+      "nearUpperArm": -45.9,
+      "nearForearm": 51.3,
+      "farUpperArm": -45.9,
+      "farForearm": 51.3,
+      "nearThigh": -45,
+      "nearShin": -45,
+      "nearFoot": 20,
+      "farThigh": -45,
+      "farShin": -45,
+      "farFoot": 20
+     },
+     "duration": 0.5,
+     "hold": 0.4,
+     "label": "Push back up"
+    },
+    {
+     "pose": {
+      "torso": 53.5,
+      "head": 60.0,
+      "nearUpperArm": -23.1,
+      "nearForearm": 45.6,
+      "farUpperArm": -23.1,
+      "farForearm": 45.6,
+      "nearThigh": -41.5,
+      "nearShin": -41.5,
+      "nearFoot": 20.0,
+      "farThigh": -41.5,
+      "farShin": -41.5,
+      "farFoot": 20.0
+     },
+     "duration": 0.8,
+     "hold": 0.0,
+     "label": "Lower your head towards the floor"
+    },
+    {
+     "pose": {
+      "torso": 62,
+      "head": 60,
+      "nearUpperArm": 18.0,
+      "nearForearm": 18.2,
+      "farUpperArm": 18.0,
+      "farForearm": 18.2,
+      "nearThigh": -38,
+      "nearShin": -38,
+      "nearFoot": 20,
+      "farThigh": -38,
+      "farShin": -38,
+      "farFoot": 20
+     },
+     "duration": 0.8,
+     "hold": 0.3,
+     "label": "Lower your head towards the floor"
+    },
+    {
+     "pose": {
+      "torso": 53.5,
+      "head": 60.0,
+      "nearUpperArm": -23.1,
+      "nearForearm": 45.6,
+      "farUpperArm": -23.1,
+      "farForearm": 45.6,
+      "nearThigh": -41.5,
+      "nearShin": -41.5,
+      "nearFoot": 20.0,
+      "farThigh": -41.5,
+      "farShin": -41.5,
+      "farFoot": 20.0
+     },
+     "duration": 0.5,
+     "hold": 0.0,
+     "label": "Push back up"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ]
+  },
+  "pull-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHand",
+    "at": [
+     0.0,
+     2.25
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower all the way"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 25,
+      "nearForearm": 178,
+      "farUpperArm": 25,
+      "farForearm": 178,
+      "nearThigh": -5,
+      "nearShin": -15,
+      "nearFoot": 60,
+      "farThigh": -5,
+      "farShin": -15,
+      "farFoot": 60
+     },
+     "duration": 1.1,
+     "hold": 0.4,
+     "label": "Pull your chest to the bar"
+    }
+   ],
+   "fixed": [
+    "nearHand"
+   ],
+   "props": [
+    {
+     "kind": "bar",
+     "point": [
+      0.0,
+      2.25
+     ]
+    }
+   ]
+  },
+  "push-up": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 113,
+      "head": -20,
+      "nearUpperArm": -0.1,
+      "nearForearm": 0.1,
+      "farUpperArm": -0.1,
+      "farForearm": 0.1,
+      "nearThigh": -67,
+      "nearShin": -67,
+      "nearFoot": 8,
+      "farThigh": -67,
+      "farShin": -67,
+      "farFoot": 8
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Push the floor away"
+    },
+    {
+     "pose": {
+      "torso": 100,
+      "head": -20,
+      "nearUpperArm": -36.3,
+      "nearForearm": 61.1,
+      "farUpperArm": -36.3,
+      "farForearm": 61.1,
+      "nearThigh": -80,
+      "nearShin": -80,
+      "nearFoot": 8,
+      "farThigh": -80,
+      "farShin": -80,
+      "farFoot": 8
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower your chest"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ]
+  },
+  "quad-set": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 170,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 0.8,
+     "hold": 0.5,
+     "label": "Relax"
+    },
+    {
+     "pose": {
+      "torso": 170,
+      "nearUpperArm": -10,
+      "nearForearm": -10,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 92,
+      "nearShin": 93,
+      "nearFoot": 165,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 0.6,
+     "hold": 3.0,
+     "label": "Tighten your thigh, press your knee down"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "scapular-wall-slide": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 56.4,
+      "nearForearm": 180,
+      "farUpperArm": 56.4,
+      "farForearm": 180
+     },
+     "duration": 1.6,
+     "hold": 0.4,
+     "label": "Slide back down"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 123.6,
+      "nearForearm": 180,
+      "farUpperArm": 123.6,
+      "farForearm": 180
+     },
+     "duration": 1.6,
+     "hold": 0.4,
+     "label": "Slide your forearms up the wall"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "line",
+     "points": [
+      0.345,
+      0,
+      0.345,
+      2.2
+     ]
+    }
+   ]
+  },
+  "seated-cable-row": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 172,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 100,
+      "nearShin": 80,
+      "nearFoot": 175,
+      "farThigh": 100,
+      "farShin": 80,
+      "farFoot": 175
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Let your arms straighten"
+    },
+    {
+     "pose": {
+      "nearUpperArm": -20,
+      "nearForearm": 95,
+      "farUpperArm": -20,
+      "farForearm": 95,
+      "nearThigh": 100,
+      "nearShin": 80,
+      "nearFoot": 175,
+      "farThigh": 100,
+      "farShin": 80,
+      "farFoot": 175
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Row to your belly, chest up"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      1.25,
+      0.3
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.15,
+      0.04,
+      0.25,
+      0.04
+     ]
+    }
+   ]
+  },
+  "seated-dumbbell-shoulder-press": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 15,
+      "nearForearm": 165,
+      "farUpperArm": 15,
+      "farForearm": 165,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.0,
+     "hold": 0.3,
+     "label": "Lower to your shoulders"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 80.8,
+      "nearShin": -1.9,
+      "farThigh": 80.8,
+      "farShin": -1.9
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Press overhead"
+    }
+   ],
+   "fixed": [
+    "pelvis",
+    "nearHeel"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "pad",
+     "points": [
+      -0.1,
+      0.47,
+      -0.13,
+      1.15
+     ]
+    }
+   ]
+  },
+  "side-lying-clamshell": {
+   "view": "front",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.2
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 100,
+      "nearShin": 75,
+      "farThigh": 80,
+      "farShin": 105,
+      "nearThighScale": 0.5,
+      "farThighScale": 0.5
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Close slowly"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 82.5,
+      "nearShin": 59.4,
+      "farThigh": 80,
+      "farShin": 105,
+      "nearThighScale": 0.6,
+      "farThighScale": 0.5
+     },
+     "duration": 1.0,
+     "hold": 0.8,
+     "label": "Open your top knee, feet together"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "side-lying-external-rotation": {
+   "view": "front",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.2
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 180,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "farThigh": 90,
+      "farShin": 90,
+      "nearForearmScale": 0.2
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 180,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "farThigh": 90,
+      "farShin": 90
+     },
+     "duration": 1.0,
+     "hold": 0.5,
+     "label": "Rotate the weight up, elbow on your side"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "side-lying-hip-abduction": {
+   "view": "front",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.2
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "farThigh": 60,
+      "farShin": 130
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": -90,
+      "farForearm": -90,
+      "nearThigh": 125,
+      "nearShin": 125,
+      "farThigh": 60,
+      "farShin": 130
+     },
+     "duration": 1.0,
+     "hold": 0.6,
+     "label": "Lift your top leg, slightly back"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "side-plank": {
+   "view": "front",
+   "anchor": {
+    "point": "nearElbow",
+    "at": [
+     0.0,
+     0.03
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 109.9,
+      "nearForearm": 90,
+      "farUpperArm": -320.2,
+      "farForearm": -320.2,
+      "nearThigh": -76.4,
+      "nearShin": -76.4,
+      "farThigh": -63.8,
+      "farShin": -63.8,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lift your hips into a line"
+    },
+    {
+     "pose": {
+      "torso": 106.4,
+      "nearForearm": 90,
+      "farUpperArm": -327.2,
+      "farForearm": -327.2,
+      "nearThigh": -74.3,
+      "nearShin": -74.3,
+      "farThigh": -72.9,
+      "farShin": -72.9,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lift your hips into a line"
+    },
+    {
+     "pose": {
+      "torso": 102.9,
+      "nearForearm": 90,
+      "farUpperArm": -334.2,
+      "farForearm": -334.2,
+      "nearThigh": -72.2,
+      "nearShin": -72.2,
+      "farThigh": -82.0,
+      "farShin": -82.0,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lift your hips into a line"
+    },
+    {
+     "pose": {
+      "torso": 99.4,
+      "nearForearm": 90,
+      "farUpperArm": -341.2,
+      "farForearm": -341.2,
+      "nearThigh": -80.6,
+      "nearShin": -80.6,
+      "farThigh": -80.6,
+      "farShin": -80.6,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 2.0,
+     "label": "Lift your hips into a line"
+    },
+    {
+     "pose": {
+      "torso": 102.9,
+      "nearForearm": 90,
+      "farUpperArm": -334.2,
+      "farForearm": -334.2,
+      "nearThigh": -72.2,
+      "nearShin": -72.2,
+      "farThigh": -82.0,
+      "farShin": -82.0,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lower your hips"
+    },
+    {
+     "pose": {
+      "torso": 106.4,
+      "nearForearm": 90,
+      "farUpperArm": -327.2,
+      "farForearm": -327.2,
+      "nearThigh": -74.3,
+      "nearShin": -74.3,
+      "farThigh": -72.9,
+      "farShin": -72.9,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lower your hips"
+    },
+    {
+     "pose": {
+      "torso": 109.9,
+      "nearForearm": 90,
+      "farUpperArm": -320.2,
+      "farForearm": -320.2,
+      "nearThigh": -76.4,
+      "nearShin": -76.4,
+      "farThigh": -63.8,
+      "farShin": -63.8,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.0,
+     "label": "Lower your hips"
+    },
+    {
+     "pose": {
+      "torso": 113.4,
+      "nearForearm": 90,
+      "farUpperArm": -313.2,
+      "farForearm": -313.2,
+      "nearThigh": -78.5,
+      "nearShin": -78.5,
+      "farThigh": -54.7,
+      "farShin": -54.7,
+      "nearForearmScale": 0.2
+     },
+     "duration": 0.25,
+     "hold": 0.3,
+     "label": "Lower your hips"
+    }
+   ],
+   "fixed": [
+    "nearElbow"
+   ]
+  },
+  "single-leg-balance": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 15,
+      "nearForearm": 15,
+      "farUpperArm": 15,
+      "farForearm": 15,
+      "farThigh": 60,
+      "farShin": -10
+     },
+     "duration": 1.5,
+     "hold": 0.0,
+     "label": "Stand tall on one leg"
+    },
+    {
+     "pose": {
+      "torso": 182,
+      "nearUpperArm": 15,
+      "nearForearm": 15,
+      "farUpperArm": 15,
+      "farForearm": 15,
+      "farThigh": 60,
+      "farShin": -10
+     },
+     "duration": 1.5,
+     "hold": 0.0,
+     "label": "Small corrections at the ankle"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "single-leg-calf-raise": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.17,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "farThigh": -10,
+      "farShin": -80,
+      "farFoot": 150
+     },
+     "duration": 1.6,
+     "hold": 0.3,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "nearFoot": 45,
+      "farThigh": -10,
+      "farShin": -80,
+      "farFoot": 150
+     },
+     "duration": 0.9,
+     "hold": 0.5,
+     "label": "Rise onto the ball of your foot"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ]
+  },
+  "smith-machine-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": -50,
+      "nearForearm": 110,
+      "farUpperArm": -50,
+      "farForearm": 110
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Drive up"
+    },
+    {
+     "pose": {
+      "torso": 145,
+      "nearUpperArm": -50,
+      "nearForearm": 110,
+      "farUpperArm": -50,
+      "farForearm": 110,
+      "nearThigh": 92,
+      "nearShin": -30,
+      "farThigh": 92,
+      "farShin": -30
+     },
+     "duration": 2.0,
+     "hold": 0.3,
+     "label": "Sit down and back"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "barbell",
+     "at": "nearShoulder",
+     "offset": [
+      -0.06,
+      0.03
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      -0.01,
+      0,
+      -0.01,
+      2.0
+     ]
+    }
+   ]
+  },
+  "split-squat": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 25,
+      "farThigh": -22,
+      "farShin": -38,
+      "farFoot": 125
+     },
+     "duration": 1.2,
+     "hold": 0.4,
+     "label": "Push through the front foot"
+    },
+    {
+     "pose": {
+      "nearThigh": 80,
+      "nearShin": -10,
+      "farThigh": -15,
+      "farShin": -95,
+      "farFoot": 145
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Lower straight down"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "standing-calf-raise": {
+   "view": "side",
+   "anchor": {
+    "point": "nearToe",
+    "at": [
+     0.17,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearUpperArm": 20,
+      "nearForearm": 165,
+      "farUpperArm": 20,
+      "farForearm": 165
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Lower your heels"
+    },
+    {
+     "pose": {
+      "nearUpperArm": 20,
+      "nearForearm": 165,
+      "farUpperArm": 20,
+      "farForearm": 165,
+      "nearFoot": 45,
+      "farFoot": 45
+     },
+     "duration": 0.9,
+     "hold": 0.6,
+     "label": "Rise onto your toes"
+    }
+   ],
+   "fixed": [
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "at": "nearShoulder",
+     "angle": 90,
+     "length": 0.22,
+     "offset": [
+      0.0,
+      0.05
+     ]
+    }
+   ]
+  },
+  "straight-arm-pulldown": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 160,
+      "nearUpperArm": 150,
+      "nearForearm": 150,
+      "farUpperArm": 150,
+      "farForearm": 150,
+      "nearThigh": 10,
+      "farThigh": 10
+     },
+     "duration": 1.4,
+     "hold": 0.3,
+     "label": "Let your arms rise"
+    },
+    {
+     "pose": {
+      "torso": 160,
+      "nearUpperArm": -5,
+      "nearForearm": -5,
+      "farUpperArm": -5,
+      "farForearm": -5,
+      "nearThigh": 10,
+      "farThigh": 10
+     },
+     "duration": 1.0,
+     "hold": 0.4,
+     "label": "Sweep your hands to your thighs"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "cable",
+     "from": [
+      0.75,
+      2.2
+     ],
+     "to": "nearHand"
+    },
+    {
+     "kind": "handle",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "straight-leg-raise": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 131.9,
+      "farShin": 23.7
+     },
+     "duration": 1.6,
+     "hold": 0.5,
+     "label": "Lower slowly"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 85,
+      "nearForearm": 85,
+      "farUpperArm": 85,
+      "farForearm": 85,
+      "nearThigh": 135,
+      "nearShin": 135,
+      "nearFoot": 225,
+      "farThigh": 131.9,
+      "farShin": 23.7
+     },
+     "duration": 1.2,
+     "hold": 1.0,
+     "label": "Lift your straight leg"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "suitcase-carry": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.9
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 22,
+      "nearShin": 5,
+      "nearFoot": 95,
+      "farThigh": -18,
+      "farShin": -28,
+      "farFoot": 110
+     },
+     "duration": 0.5,
+     "hold": 0.0,
+     "label": "Walk tall, don't lean"
+    },
+    {
+     "pose": {
+      "nearThigh": -18,
+      "nearShin": -28,
+      "nearFoot": 110,
+      "farThigh": 22,
+      "farShin": 5,
+      "farFoot": 95
+     },
+     "duration": 0.5,
+     "hold": 0.0,
+     "label": "Walk tall, don't lean"
+    }
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  },
+  "supine-pelvic-tilt": {
+   "view": "side",
+   "anchor": {
+    "point": "nearShoulder",
+    "at": [
+     0.0,
+     0.08
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 268,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 146.5,
+      "nearShin": -3.0,
+      "farThigh": 146.5,
+      "farShin": -3.0
+     },
+     "duration": 1.5,
+     "hold": 1.0,
+     "label": "Flatten your lower back into the floor"
+    },
+    {
+     "pose": {
+      "torso": 273,
+      "nearUpperArm": 90,
+      "nearForearm": 90,
+      "farUpperArm": 90,
+      "farForearm": 90,
+      "nearThigh": 135.7,
+      "nearShin": -11.6,
+      "farThigh": 135.7,
+      "farShin": -11.6
+     },
+     "duration": 1.5,
+     "hold": 0.5,
+     "label": "Let it arch slightly"
+    }
+   ],
+   "fixed": [
+    "nearShoulder",
+    "nearHeel"
+   ]
+  },
+  "thoracic-open-book": {
+   "view": "top",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.8
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 180,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 180,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.4,
+     "hold": 0.5,
+     "label": "Back to the start"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 180,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 180,
+      "farShin": 90,
+      "farFoot": 180,
+      "farUpperArmScale": 0.2,
+      "farForearmScale": 0.2
+     },
+     "duration": 0.9,
+     "hold": 0.0,
+     "label": "Open your top arm"
+    },
+    {
+     "pose": {
+      "torso": 270,
+      "head": -60,
+      "nearUpperArm": 180,
+      "nearForearm": 180,
+      "nearThigh": 180,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 180,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 0.9,
+     "hold": 1.0,
+     "label": "Follow it with your eyes"
+    }
+   ],
+   "floor": false,
+   "fixed": [
+    "pelvis"
+   ]
+  },
+  "towel-calf-stretch": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.1
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 160,
+      "nearUpperArm": 21.8,
+      "nearForearm": 96.5,
+      "farUpperArm": 21.8,
+      "farForearm": 96.5,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 180,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 180
+     },
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Ease off"
+    },
+    {
+     "pose": {
+      "torso": 160,
+      "nearUpperArm": 21.8,
+      "nearForearm": 96.5,
+      "farUpperArm": 21.8,
+      "farForearm": 96.5,
+      "nearThigh": 90,
+      "nearShin": 90,
+      "nearFoot": 200,
+      "farThigh": 90,
+      "farShin": 90,
+      "farFoot": 200
+     },
+     "duration": 1.5,
+     "hold": 2.5,
+     "label": "Pull your toes towards you"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "band",
+     "fromPoint": "nearHand",
+     "to": "nearToe"
+    }
+   ]
+  },
+  "trap-bar-deadlift": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {},
+     "duration": 1.2,
+     "hold": 0.5,
+     "label": "Stand tall"
+    },
+    {
+     "pose": {
+      "torso": 130,
+      "nearThigh": 80,
+      "nearShin": -32,
+      "farThigh": 80,
+      "farShin": -32
+     },
+     "duration": 1.8,
+     "hold": 0.3,
+     "label": "Sit down to the handles"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "dumbbell",
+     "at": "nearHand",
+     "offset": [
+      0.0,
+      -0.02
+     ]
+    }
+   ]
+  },
+  "wall-sit": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "nearThigh": 80,
+      "nearShin": -5,
+      "farThigh": 80,
+      "farShin": -5
+     },
+     "duration": 1.5,
+     "hold": 0.3,
+     "label": "Slide down the wall"
+    },
+    {
+     "pose": {
+      "nearThigh": 90,
+      "farThigh": 90
+     },
+     "duration": 1.0,
+     "hold": 4.0,
+     "label": "Hold, knees over your ankles"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ],
+   "props": [
+    {
+     "kind": "line",
+     "points": [
+      -0.46,
+      0,
+      -0.46,
+      2.0
+     ]
+    }
+   ]
+  },
+  "worlds-greatest-stretch": {
+   "view": "side",
+   "anchor": {
+    "point": "nearHeel",
+    "at": [
+     0.0,
+     0.0
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 120,
+      "nearUpperArm": 2.4,
+      "nearForearm": 2.6,
+      "farUpperArm": 2.4,
+      "farForearm": 2.6,
+      "nearThigh": 80,
+      "nearShin": -5,
+      "farThigh": -65,
+      "farShin": -75,
+      "farFoot": 20
+     },
+     "duration": 1.4,
+     "hold": 0.5,
+     "label": "Hands down inside your front foot"
+    },
+    {
+     "pose": {
+      "torso": 120,
+      "nearUpperArm": 2.4,
+      "nearForearm": 2.6,
+      "farUpperArm": 180,
+      "farForearm": 180,
+      "nearThigh": 80,
+      "nearShin": -5,
+      "farThigh": -65,
+      "farShin": -75,
+      "farFoot": 20
+     },
+     "duration": 1.4,
+     "hold": 1.0,
+     "label": "Rotate and reach up"
+    }
+   ],
+   "fixed": [
+    "nearHeel",
+    "nearToe"
+   ]
+  },
+  "wrist-extensor-isometric": {
+   "view": "side",
+   "anchor": {
+    "point": "pelvis",
+    "at": [
+     0.0,
+     0.5
+    ]
+   },
+   "keyframes": [
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 45.1,
+      "nearForearm": 45.3,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "farThigh": 90
+     },
+     "duration": 0.6,
+     "hold": 0.5,
+     "label": "Relax"
+    },
+    {
+     "pose": {
+      "torso": 178,
+      "nearUpperArm": 45.1,
+      "nearForearm": 45.3,
+      "farUpperArm": -10,
+      "farForearm": -10,
+      "nearThigh": 90,
+      "farThigh": 90
+     },
+     "duration": 0.3,
+     "hold": 4.0,
+     "label": "Hold the weight still, wrist level"
+    }
+   ],
+   "fixed": [
+    "pelvis"
+   ],
+   "props": [
+    {
+     "kind": "pad",
+     "points": [
+      -0.06,
+      0.45,
+      0.35,
+      0.45
+     ]
+    },
+    {
+     "kind": "line",
+     "points": [
+      0.12,
+      0.45,
+      0.12,
+      0
+     ]
+    },
+    {
+     "kind": "dumbbell",
+     "at": "nearHand"
+    }
+   ]
+  }
+ }
+}

@@ -202,11 +202,24 @@ private struct PlannedExerciseRow: View {
     @Environment(AppModel.self) private var model
     let planned: PlannedExercise
     let units: BodyUnits
+    @State private var howTo: HowToTarget?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(model.exerciseName(planned.exerciseID))
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text(model.exerciseName(planned.exerciseID))
+                    .font(.headline)
+                Spacer()
+                Button {
+                    howTo = HowToTarget(id: planned.exerciseID)
+                } label: {
+                    Label("How to", systemImage: "play.circle")
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("How to do \(model.exerciseName(planned.exerciseID))")
+            }
             Text(model.equipmentText(planned.exerciseID))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -224,6 +237,9 @@ private struct PlannedExerciseRow: View {
             .padding(.top, 2)
         }
         .padding(.vertical, 2)
+        .sheet(item: $howTo) { target in
+            ExerciseHowToView(exerciseID: target.id)
+        }
     }
 
     private func setLine(label: String, reps: Int, load: Double?, isWarmUp: Bool) -> some View {
