@@ -54,14 +54,23 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build the watch app
+      - name: Pick a watch simulator
+        id: watchsim
+        run: |
+          udid=$(xcrun simctl list devices available --json \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,l in sorted(d.items(), reverse=True) if "watchOS" in r for x in l if x["name"].startswith("Apple Watch")))') \
+            || { echo "::error::No watchOS simulator. On the runner: xcodebuild -downloadPlatform watchOS"; exit 1; }
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$udid"
+
+      - name: Build and test the watch app
         run: |
           set -o pipefail
-          xcodebuild build \
+          xcodebuild test \
             -project Sinew.xcodeproj \
             -scheme SinewWatch \
             -skipPackagePluginValidation \
-            -destination 'generic/platform=watchOS Simulator' \
+            -destination "id=${{ steps.watchsim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild-watch.log
 

@@ -144,6 +144,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  SinewWatchTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources:
+      - path: SinewWatchTests
+    dependencies:
+      - target: SinewWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chelin1974.sinew.watchkitapp.tests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   SinewWatch:
     build:
@@ -151,6 +163,11 @@ schemes:
         SinewWatch: all
     run:
       config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - SinewWatchTests
   Sinew:
     build:
       targets:

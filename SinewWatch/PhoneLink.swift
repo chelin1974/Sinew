@@ -76,7 +76,8 @@ final class PhoneLink: NSObject {
     }
     #endif
 
-    fileprivate func apply(signedIn: Bool?, session: WatchSessionSnapshot?, age: Int??, dayPlan: WatchDayPlan?) {
+    /// Takes in what the phone sent. Not private, so the tests can call it.
+    func apply(signedIn: Bool?, session: WatchSessionSnapshot?, age: Int??, dayPlan: WatchDayPlan?) {
         if let signedIn {
             isSignedIn = signedIn
             defaults.set(signedIn, forKey: Self.signedInKey)

@@ -52,6 +52,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 | `Sinew/Services` | Device services: saved gyms (`GymStore`), goals and conditions (`ProfileStore`), progress photos (`PhotoVault`), check-in reminders, Apple Health (`HealthModel`, `HealthKitSource`), location (`LocationService`), and the API clients for the coach (`CoachClient`) and photo review (`PhotoReviewClient`) |
 | `Sinew/Resources` | Asset catalog (app icon, accent colour) |
 | `SinewTests` | App unit tests |
+| `SinewWatchTests` | Watch app unit tests: the link to the phone, editing a set, the rest timer |
 | `SinewWatch` | The Apple Watch app: workout session (`WorkoutManager`), the phone's session run from the wrist (`PhoneLink`, `SessionViews`), rest timer, today's steps and heart rate |
 | `SinewWatchWidgets` | The watch face complication: today's planned session and steps |
 | `Packages/SinewKit` | Platform-neutral domain models and logic (goals, gyms, conditions; later the progression engine and safety rules). Builds and tests on macOS and Linux. Its `SinewAPI` target is the API client, generated from `contract/openapi.yaml`. |
@@ -64,6 +65,7 @@ To run on a real iPhone, choose your team under **Signing & Capabilities** (or s
 ## Tests
 
 - App: run the **Sinew** scheme's tests in Xcode (⌘U).
+- Watch app: run the **SinewWatch** scheme's tests in Xcode (⌘U), on an Apple Watch simulator.
 - Domain package, without Xcode:
 
 ```bash
@@ -76,7 +78,7 @@ cd Packages/SinewKit && swift test
 cd backend && ./mvnw verify
 ```
 
-CI runs all three on every pull request.
+CI runs all four on every pull request. The runner needs an iPhone and an Apple Watch simulator; if the watch one is missing, install it with `xcodebuild -downloadPlatform watchOS`.
 
 ## Today's session
 
