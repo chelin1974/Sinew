@@ -92,6 +92,16 @@ The Today tab plans a session from the gym you're at (spec sections 3.5 and 3.6)
 - **When a machine is taken**: **Change** (or **Do this next** on an exercise) does another exercise first. When it's done, the session goes back to the first exercise that isn't finished, where you left off. You can also add or remove sets that aren't done, swap or remove exercises you haven't started, add exercises, and add or skip rest time. A session in progress is saved after every change.
 - **Apple Watch**: shows the current exercise, how many of its sets are done, the reps and weight of the last and next set, and the rest countdown, with a tap on the wrist when rest is over. When the phone is locked, its "Rest over" notification reaches the watch instead.
 
+## Cardio
+
+Cardio is planned on the treadmill, bike or rower, whichever the gym has, either as a session on its own or as a finisher after strength work. A session is a warm-up, the main part and a cool-down that fill the minutes chosen; a finisher's length is chosen on its own, separate from the strength session's.
+
+- **Steady**: one effort in heart-rate zone 2. **Intervals**: hard stretches in zone 4 with easy ones between, shorter and with longer recoveries for beginners.
+- **Settings**: speed and incline on the treadmill, level and cadence on the bike, damper and pace per 500 m on the rower. They start from the user's experience, then follow how the last session on that machine with that goal felt: a step harder if it was too easy, a step easier if it was too hard.
+- **During**: the current segment follows the clock. The user can pause, move on early, or change the settings, which carry on to the later segments of the same kind.
+
+The model and planner are in `Packages/SinewKit/Sources/SinewKit/Cardio`; finished sessions are kept in `TrainingHistory.cardio`. The iPhone screens and the watch come next.
+
 ## Coach chat
 
 The Coach tab is a chat with an AI coach (spec section 3.2). You can tell it about an injury or illness, a broken machine, a short day or a new goal, and ask it about your training. It replies and proposes typed changes, which you confirm or decline one by one. Nothing is saved until you confirm.

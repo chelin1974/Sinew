@@ -38,12 +38,26 @@ public struct TrainingHistory: Codable, Sendable, Hashable {
 
     /// Oldest first.
     public private(set) var sessions: [SessionRecord]
+    /// Cardio sessions and finishers, oldest first.
+    public private(set) var cardio: [CardioRecord]
 
     /// Sessions kept. Older ones no longer change what the engine prescribes.
     public static let maxSessions = 300
 
-    public init(sessions: [SessionRecord] = []) {
+    public init(sessions: [SessionRecord] = [], cardio: [CardioRecord] = []) {
         self.sessions = sessions
+        self.cardio = cardio
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case sessions, cardio
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try container.decode([SessionRecord].self, forKey: .sessions)
+        // History saved before cardio existed has none.
+        cardio = try container.decodeIfPresent([CardioRecord].self, forKey: .cardio) ?? []
     }
 
     public var completedSessions: Int { sessions.count }
@@ -57,6 +71,20 @@ public struct TrainingHistory: Codable, Sendable, Hashable {
         if sessions.count > Self.maxSessions {
             sessions.removeFirst(sessions.count - Self.maxSessions)
         }
+    }
+
+    /// Adds a finished cardio session. One with no time on the machine is left out.
+    public mutating func recordCardio(_ cardio: CardioRecord) {
+        guard cardio.duration > 0 else { return }
+        self.cardio.append(cardio)
+        if self.cardio.count > Self.maxSessions {
+            self.cardio.removeFirst(self.cardio.count - Self.maxSessions)
+        }
+    }
+
+    /// The last cardio session on `machine` with `goal`, which sets the next one's settings.
+    public func latestCardio(machine: CardioMachine, goal: CardioGoal) -> CardioRecord? {
+        cardio.last { $0.machine == machine && $0.goal == goal }
     }
 
     /// The most recent time `exerciseID` was done, with its record.
