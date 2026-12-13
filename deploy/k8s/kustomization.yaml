@@ -1,0 +1,10 @@
+# kubectl apply -k deploy/k8s
+# The `sinew-api` Secret isn't here: sinew-k8s.sh creates it from your .env, so no secret is
+# ever written into the repository.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml

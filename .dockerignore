@@ -1,0 +1,9 @@
+# Only the backend, the contract and SinewKit's shared JSON go into the image build.
+*
+!backend/mvnw
+!backend/pom.xml
+!backend/.mvn/
+!backend/src/
+!contract/openapi.yaml
+!Packages/SinewKit/Sources/SinewKit/Resources/equipment.json
+!Packages/SinewKit/Sources/SinewKit/Resources/red-flags.json
