@@ -81,6 +81,20 @@ public struct SinewAPIClient: Sendable {
         }
     }
 
+    /// `POST /v1/workouts/advice`: advice on rest, stretches and food after a workout.
+    public func adviseAfterWorkout(_ request: WorkoutAdviceRequest) async throws -> WorkoutAdvice {
+        let output = try await call { try await client.adviseAfterWorkout(body: .json(Components.Schemas.WorkoutAdviceRequest(request))) }
+        switch output {
+        case .ok(let ok): return try decode { try WorkoutAdvice(ok.body.json) }
+        case .badRequest(let error): throw SinewAPIError.server(status: 400, code: try? error.body.json.error)
+        case .unauthorized(let error): throw SinewAPIError.server(status: 401, code: try? error.body.json.error)
+        case .contentTooLarge(let error): throw SinewAPIError.server(status: 413, code: try? error.body.json.error)
+        case .badGateway(let error): throw SinewAPIError.server(status: 502, code: try? error.body.json.error)
+        case .serviceUnavailable(let error): throw SinewAPIError.server(status: 503, code: try? error.body.json.error)
+        case .undocumented(let status, _): throw SinewAPIError.server(status: status, code: nil)
+        }
+    }
+
     /// Unwraps the generated client's errors: a response that doesn't match the contract becomes
     /// `invalidResponse`; anything else, such as a network failure, is thrown as it was.
     private func call<Output>(_ operation: () async throws -> Output) async throws -> Output {

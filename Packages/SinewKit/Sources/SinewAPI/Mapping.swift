@@ -216,3 +216,76 @@ extension PhotoReview {
         )
     }
 }
+
+// MARK: - Workout advice
+
+extension Components.Schemas.WorkoutAdviceRequest {
+    init(_ request: WorkoutAdviceRequest) throws {
+        self.init(
+            day: request.day.description,
+            goals: try request.goals.map { try convert($0) },
+            experience: try convert(request.experience),
+            strength: try request.strength.map { strength in
+                Components.Schemas.StrengthSummary(
+                    minutes: strength.minutes,
+                    totalVolumeKg: strength.totalVolumeKg,
+                    exercises: try strength.exercises.map { exercise in
+                        Components.Schemas.ExerciseSummary(
+                            name: exercise.name,
+                            pattern: try convert(exercise.pattern),
+                            sets: exercise.sets,
+                            reps: exercise.reps,
+                            topLoadKg: exercise.topLoadKg,
+                            effort: try convert(exercise.effort),
+                            newRecord: exercise.newRecord
+                        )
+                    }
+                )
+            },
+            cardio: try request.cardio.map { cardio in
+                Components.Schemas.CardioSummary(
+                    machine: try convert(cardio.machine),
+                    goal: try convert(cardio.goal),
+                    minutes: cardio.minutes,
+                    felt: try cardio.felt.map { try convert($0) },
+                    finisher: cardio.finisher
+                )
+            },
+            activeEnergyKcal: request.activeEnergyKcal,
+            heartRate: request.heartRate.map {
+                Components.Schemas.HeartRateSummary(
+                    averageBpm: $0.averageBPM,
+                    peakBpm: $0.peakBPM,
+                    minutesInZones: $0.minutesInZones
+                )
+            },
+            conditions: try request.conditions.map { condition in
+                Components.Schemas.AdviceCondition(
+                    kind: try convert(condition.kind),
+                    region: try condition.region.map { try convert($0) },
+                    status: try convert(condition.status)
+                )
+            },
+            sessionsLast7Days: request.sessionsLast7Days,
+            nextSession: request.nextSession?.description,
+            bodyWeightKg: request.bodyWeightKg,
+            weighedOn: request.weighedOn?.description,
+            earlierWeightKg: request.earlierWeightKg,
+            earlierWeighedOn: request.earlierWeighedOn?.description,
+            heightCm: request.heightCm
+        )
+    }
+}
+
+extension WorkoutAdvice {
+    init(_ advice: Components.Schemas.WorkoutAdvice) throws {
+        self.init(
+            headline: advice.headline,
+            nextSession: NextSession(intensity: try convert(advice.nextSession.intensity), note: advice.nextSession.note),
+            recovery: advice.recovery,
+            stretches: advice.stretches.map { Stretch(name: $0.name, target: $0.target, seconds: $0.seconds, note: $0.note) },
+            nutrition: advice.nutrition,
+            supportive: advice.supportive
+        )
+    }
+}

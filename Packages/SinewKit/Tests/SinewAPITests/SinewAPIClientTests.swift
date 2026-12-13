@@ -84,10 +84,12 @@ private func errorJSON(_ code: String) -> Data {
 struct SinewAPIClientTests {
     private let coachRequest: CoachRequest
     private let photoRequest: PhotoReviewRequest
+    private let adviceRequest: WorkoutAdviceRequest
 
     init() throws {
         coachRequest = try JSONDecoder().decode(CoachRequest.self, from: Contract.data("coach-request.example.json"))
         photoRequest = try JSONDecoder().decode(PhotoReviewRequest.self, from: Contract.data("photo-review-request.example.json"))
+        adviceRequest = try JSONDecoder().decode(WorkoutAdviceRequest.self, from: Contract.data("workout-advice-request.example.json"))
     }
 
     @Test func sendsTheCoachRequestAsTheContractDescribes() async throws {
@@ -230,6 +232,27 @@ struct SinewAPIClientTests {
         let transport = FakeTransport(status: .notFound, json: errorJSON("not_found"))
         await #expect(throws: SinewAPIError.server(status: 404, code: nil)) {
             try await client(transport).checkConnection()
+        }
+    }
+
+    @Test func sendsTheAdviceRequestAsTheContractDescribes() async throws {
+        let example = try Contract.data("workout-advice-response.example.json")
+        let transport = FakeTransport(status: .ok, json: example)
+        let advice = try await client(transport).adviseAfterWorkout(adviceRequest)
+
+        let sent = try #require(transport.sent.first)
+        #expect(sent.request.path == "/v1/workouts/advice")
+        #expect(sent.request.headerFields[.authorization] == "Bearer secret-token")
+        #expect(try json(sent.body) == json(Contract.data("workout-advice-request.example.json")))
+        #expect(advice == (try JSONDecoder().decode(WorkoutAdvice.self, from: example)))
+        #expect(advice.nextSession.intensity == .asPlanned)
+        #expect(advice.stretches.count == 3)
+    }
+
+    @Test func adviceErrorsKeepTheirCodes() async throws {
+        let transport = FakeTransport(status: .badGateway, json: errorJSON("advice_unavailable"))
+        await #expect(throws: SinewAPIError.server(status: 502, code: "advice_unavailable")) {
+            try await client(transport).adviseAfterWorkout(adviceRequest)
         }
     }
 }
