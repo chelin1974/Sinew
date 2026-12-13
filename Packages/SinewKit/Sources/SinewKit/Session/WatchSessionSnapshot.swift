@@ -15,13 +15,27 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         public var isCompleted: Bool
         /// Reps in reserve, once the user gives it.
         public var rir: Int?
+        /// A lighter set before the working sets, with a short rest.
+        public var isWarmUp: Bool
 
-        public init(id: UUID, reps: Int, loadKg: Double?, isCompleted: Bool, rir: Int? = nil) {
+        public init(id: UUID, reps: Int, loadKg: Double?, isCompleted: Bool, rir: Int? = nil, isWarmUp: Bool = false) {
             self.id = id
             self.reps = reps
             self.loadKg = loadKg
             self.isCompleted = isCompleted
             self.rir = rir
+            self.isWarmUp = isWarmUp
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            reps = try container.decode(Int.self, forKey: .reps)
+            loadKg = try container.decodeIfPresent(Double.self, forKey: .loadKg)
+            isCompleted = try container.decode(Bool.self, forKey: .isCompleted)
+            rir = try container.decodeIfPresent(Int.self, forKey: .rir)
+            // From a phone running a version without warm-ups.
+            isWarmUp = try container.decodeIfPresent(Bool.self, forKey: .isWarmUp) ?? false
         }
     }
 
@@ -50,6 +64,13 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         public var isWeighted: Bool { increment > 0 }
         /// The set Complete records next.
         public var currentSet: SetRow? { sets.first { !$0.isCompleted } }
+        /// Sets that count, without warm-ups.
+        public var workingSetCount: Int { sets.filter { !$0.isWarmUp }.count }
+
+        /// Warm-ups and working sets are numbered separately, from 1.
+        public func number(of set: SetRow) -> Int {
+            (sets.filter { $0.isWarmUp == set.isWarmUp }.firstIndex { $0.id == set.id } ?? 0) + 1
+        }
     }
 
     /// Weights are kept in kg and shown in the user's unit, as on the phone.
@@ -121,8 +142,11 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
 
     /// The set the last Complete recorded, while its reps in reserve can still be given.
     public var lastCompletedSet: SetRow? {
-        guard canUndo, let lastExerciseID else { return nil }
-        return exercise(lastExerciseID)?.sets.last(where: \.isCompleted)
+        guard canUndo, let lastExerciseID,
+              let set = exercise(lastExerciseID)?.sets.last(where: \.isCompleted),
+              !set.isWarmUp  // Warm-ups are meant to be easy, so they aren't asked.
+        else { return nil }
+        return set
     }
     public var setsCompleted: Int { exercises.reduce(0) { $0 + $1.setsCompleted } }
     public var totalSets: Int { exercises.reduce(0) { $0 + $1.sets.count } }
@@ -210,8 +234,10 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         for e in exercises.indices {
             guard let s = exercises[e].sets.firstIndex(where: { $0.id == setID && !$0.isCompleted }) else { continue }
             let old = exercises[e].sets[s].loadKg
+            let isWarmUp = exercises[e].sets[s].isWarmUp
             for index in exercises[e].sets.indices where index >= s {
-                if index == s || (!exercises[e].sets[index].isCompleted && exercises[e].sets[index].loadKg == old) {
+                let set = exercises[e].sets[index]
+                if index == s || (!isWarmUp && !set.isWarmUp && !set.isCompleted && set.loadKg == old) {
                     exercises[e].sets[index].loadKg = kg
                 }
             }
@@ -228,7 +254,10 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         canUndo = true
         currentExerciseID = exercises[e].isFinished ? exercises.first { !$0.isFinished }?.id : exerciseID
         if currentExerciseID != nil {
-            restDuration = TimeInterval(exercises[e].restSeconds)
+            let restSeconds = exercises[e].sets[s].isWarmUp
+                ? min(WarmUp.restSeconds, exercises[e].restSeconds)
+                : exercises[e].restSeconds
+            restDuration = TimeInterval(restSeconds)
             restEndsAt = now.addingTimeInterval(restDuration)
         } else {
             restEndsAt = nil

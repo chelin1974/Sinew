@@ -575,6 +575,9 @@ struct WatchSessionSnapshotTests {
         #expect(SessionBuilder.focus(of: [.horizontalPush, .horizontalPull]) == "Upper body")
         #expect(SessionBuilder.focus(of: SessionBuilder.rotation[0].map(\.pattern)) == "Full body")
         #expect(SessionBuilder.focus(of: [.mobility]) == "Mobility")
+        #expect(SessionBuilder.focus(of: [.coreAntiExtension, .carry]) == "Core")
+        #expect(SessionBuilder.focus(of: [.isolation, .isolation]) == "Isolation")
+        #expect(SessionBuilder.focus(of: []) == "Accessories")
     }
 }
 

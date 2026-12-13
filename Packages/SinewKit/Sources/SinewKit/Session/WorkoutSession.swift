@@ -21,10 +21,13 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         public var activeEnergyKcal: Double?
         /// Reps in reserve, if the user said how hard the set was.
         public var rir: Int?
+        /// A lighter set before the working sets. It's done like any other, but isn't kept for
+        /// progression and only gets a short rest. See `WarmUp`.
+        public var isWarmUp: Bool
 
         public init(
             id: UUID = UUID(), reps: Int, loadKg: Double?, completedAt: Date? = nil,
-            activeEnergyKcal: Double? = nil, rir: Int? = nil
+            activeEnergyKcal: Double? = nil, rir: Int? = nil, isWarmUp: Bool = false
         ) {
             self.id = id
             self.reps = reps
@@ -32,6 +35,19 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
             self.completedAt = completedAt
             self.activeEnergyKcal = activeEnergyKcal
             self.rir = rir
+            self.isWarmUp = isWarmUp
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(UUID.self, forKey: .id)
+            reps = try container.decode(Int.self, forKey: .reps)
+            loadKg = try container.decodeIfPresent(Double.self, forKey: .loadKg)
+            completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
+            activeEnergyKcal = try container.decodeIfPresent(Double.self, forKey: .activeEnergyKcal)
+            rir = try container.decodeIfPresent(Int.self, forKey: .rir)
+            // Sessions saved before warm-ups existed have none.
+            isWarmUp = try container.decodeIfPresent(Bool.self, forKey: .isWarmUp) ?? false
         }
 
         public var isCompleted: Bool { completedAt != nil }
@@ -58,6 +74,8 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         }
 
         public var setsCompleted: Int { sets.filter(\.isCompleted).count }
+        /// The sets that count: everything but warm-ups.
+        public var workingSets: [SetEntry] { sets.filter { !$0.isWarmUp } }
         public var isFinished: Bool { !sets.isEmpty && sets.allSatisfy(\.isCompleted) }
         public var hasStarted: Bool { sets.contains(where: \.isCompleted) }
         public var activeEnergyKcal: Double? {
@@ -110,17 +128,18 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         self.exercises = exercises
     }
 
-    /// An entry for a planned exercise, its sets pre-filled with the engine's load and last
-    /// time's reps (or the bottom of the rep range).
+    /// An entry for a planned exercise: its warm-ups, then its working sets pre-filled with the
+    /// engine's load and last time's reps (or the bottom of the rep range).
     public static func entry(for planned: PlannedExercise, increment: Double, previous: [LoggedSet]) -> ExerciseEntry {
-        let sets = (0..<max(planned.dose.sets, 1)).map { index in
+        let warmUps = planned.warmUps.map { SetEntry(reps: $0.reps, loadKg: $0.loadKg, isWarmUp: true) }
+        let working = (0..<max(planned.dose.sets, 1)).map { index in
             let before = previous.indices.contains(index) ? previous[index] : previous.last
             return SetEntry(
                 reps: before.map { max($0.reps, planned.dose.reps.lower) } ?? planned.dose.reps.lower,
                 loadKg: planned.dose.loadKg ?? (increment > 0 ? before?.loadKg : nil)
             )
         }
-        return ExerciseEntry(exerciseID: planned.exerciseID, role: planned.role, dose: planned.dose, increment: increment, sets: sets)
+        return ExerciseEntry(exerciseID: planned.exerciseID, role: planned.role, dose: planned.dose, increment: increment, sets: warmUps + working)
     }
 
     // MARK: Where the user is
@@ -178,7 +197,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
 
     public mutating func addSet(to exerciseID: ExerciseEntry.ID) {
         update(exerciseID) { exercise in
-            let template = exercise.sets.last ?? SetEntry(reps: exercise.dose.reps.lower, loadKg: exercise.dose.loadKg)
+            let template = exercise.workingSets.last ?? SetEntry(reps: exercise.dose.reps.lower, loadKg: exercise.dose.loadKg)
             exercise.sets.append(SetEntry(reps: template.reps, loadKg: template.loadKg))
         }
     }
@@ -207,9 +226,11 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         else { return }
         let old = exercises[exerciseIndex].sets[setIndex].loadKg
         let new = kg.map { max(0, $0) }
+        let isWarmUp = exercises[exerciseIndex].sets[setIndex].isWarmUp
         for index in exercises[exerciseIndex].sets.indices where index >= setIndex {
             let set = exercises[exerciseIndex].sets[index]
-            if index == setIndex || (!set.isCompleted && set.loadKg == old) {
+            // A warm-up's weight is its own; working sets carry their weight to each other.
+            if index == setIndex || (!isWarmUp && !set.isWarmUp && !set.isCompleted && set.loadKg == old) {
                 exercises[exerciseIndex].sets[index].loadKg = new
             }
         }
@@ -271,7 +292,8 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         if exercises[exerciseIndex].isFinished { selectedExerciseID = nil }
 
         if currentSet != nil {
-            rest.start(at: now, duration: TimeInterval(exercise.dose.restSeconds))
+            let restSeconds = set.isWarmUp ? min(WarmUp.restSeconds, exercise.dose.restSeconds) : exercise.dose.restSeconds
+            rest.start(at: now, duration: TimeInterval(restSeconds))
         } else {
             rest.stop()
         }
@@ -334,9 +356,9 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     public func record(at now: Date) -> TrainingHistory.SessionRecord {
         let exercises = exercises.map { exercise -> TrainingHistory.ExerciseRecord in
             let logged = exercise.sets
-                .filter(\.isCompleted)
+                .filter { $0.isCompleted && !$0.isWarmUp }
                 .map { LoggedSet(loadKg: $0.loadKg ?? 0, reps: $0.reps, rir: $0.rir, activeEnergyKcal: $0.activeEnergyKcal) }
-            let loaded = exercise.sets.contains { $0.isCompleted && $0.loadKg != nil }
+            let loaded = exercise.sets.contains { $0.isCompleted && !$0.isWarmUp && $0.loadKg != nil }
             var nextLoad: Double?
             if loaded {
                 switch Progression.decide(logged: logged, dose: exercise.dose, increment: exercise.increment) {
@@ -373,13 +395,14 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
         guard let (exerciseIndex, setIndex) = position(of: setID) else { return }
         let exercise = exercises[exerciseIndex]
         let set = exercise.sets[setIndex]
-        guard let load = set.loadKg, exercise.increment > 0 else { return }
+        // Warm-ups are meant to be easy and aren't aimed at the rep range.
+        guard !set.isWarmUp, let load = set.loadKg, exercise.increment > 0 else { return }
         let next = Progression.nextSetLoad(
             after: LoggedSet(loadKg: load, reps: set.reps, rir: set.rir), dose: exercise.dose, increment: exercise.increment
         )
         guard next != load else { return }
         for index in exercise.sets.indices where index > setIndex
-            && !exercise.sets[index].isCompleted && exercise.sets[index].loadKg == load {
+            && !exercise.sets[index].isCompleted && !exercise.sets[index].isWarmUp && exercise.sets[index].loadKg == load {
             undo.loads[exercise.sets[index].id] = load
             exercises[exerciseIndex].sets[index].loadKg = next
         }

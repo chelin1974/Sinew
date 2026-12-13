@@ -7,7 +7,9 @@ struct TodaySessionSection: View {
     @Environment(AppModel.self) private var model
     @State private var isAnsweringAboutYou = false
     @State private var isPlaying = false
-    private let units = BodyUnits.current
+    @State private var isSettingUp = false
+    /// The setup sheet started a session: open the player once the sheet has gone.
+    @State private var playAfterSetup = false
 
     var body: some View {
         Group {
@@ -44,64 +46,58 @@ struct TodaySessionSection: View {
                     Section("Today's session") {
                         Label("Rest day", systemImage: "bed.double")
                     }
-                case .success(.training(let exercises)):
-                    plannedSection(exercises)
+                case .success(.training):
+                    plannedSection()
                 }
             }
         }
         .sheet(isPresented: $isAnsweringAboutYou) {
             AboutYouView()
         }
+        .sheet(isPresented: $isSettingUp, onDismiss: {
+            if playAfterSetup {
+                playAfterSetup = false
+                isPlaying = true
+            }
+        }) {
+            SessionSetupView { playAfterSetup = true }
+        }
         .fullScreenCover(isPresented: $isPlaying) {
             SessionPlayerView()
         }
     }
 
+    /// Sinew's suggestion for today, and the button that asks what to train and for how long.
     @ViewBuilder
-    private func plannedSection(_ exercises: [PlannedExercise]) -> some View {
+    private func plannedSection() -> some View {
         Section {
             if model.sessions.trained(on: model.today) {
                 Label("You've trained today. Another session is optional.", systemImage: "checkmark.seal")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            ForEach(exercises, id: \.exerciseID) { planned in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.exerciseName(planned.exerciseID))
-                    Text(model.equipmentText(planned.exerciseID))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Text(doseText(planned.dose))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+            if let recommendation = model.sessionRecommendation() {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("\(recommendation.focus.displayName) · \(recommendation.minutes) min", systemImage: recommendation.focus.systemImage)
+                        .font(.headline)
+                    if let reason = recommendation.reasons.first {
+                        Text(reason)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             Button {
-                model.beginSession(exercises)
-                isPlaying = true
-                Task { await model.sessionStarted() }
+                isSettingUp = true
             } label: {
-                Label("Start session", systemImage: "play.fill")
+                Label("Plan and start", systemImage: "play.fill")
             }
             .buttonStyle(.borderedProminent)
-            .disabled(exercises.isEmpty)
         } header: {
             Text("Today's session")
         } footer: {
-            Text("About \(SessionBuilder.estimatedMinutes(exercises)) minutes. You can change sets, reps, weights and exercises as you go.")
+            Text("Choose what to train and how long you have; Sinew suggests both, and sets every set's weight from your progress.")
         }
-    }
-
-    /// "3 × 8–12 reps · 40 kg · Rest 1:30"
-    private func doseText(_ dose: Dose) -> String {
-        var parts = ["\(dose.sets) × \(dose.reps) reps"]
-        if let load = dose.loadKg {
-            parts.append(units.weightText(load))
-        } else if dose.isCalibration {
-            parts.append("find a weight that feels moderate")
-        }
-        parts.append("Rest \(WorkoutFormat.elapsed(TimeInterval(dose.restSeconds)))")
-        return parts.joined(separator: " · ")
     }
 }
 

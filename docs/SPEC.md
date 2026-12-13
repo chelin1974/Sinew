@@ -148,6 +148,13 @@ The **plan generator** produces a training block (usually 4–6 weeks) made up o
 
 Each exercise has a demo (video or animation), coaching cues, and common mistakes, all from the curated library.
 
+**Before a session**, the app asks two questions, with its recommendation already picked so one tap is enough:
+
+1. **What are you training?** Full body, upper body, legs, push, pull, arms and shoulders, or core. Sinew recommends the focus whose muscles are most recovered: each muscle group needs about 48 hours after hard work, a leg-heavy workout from another app (a run or ride of 20 minutes or more) counts as leg work, and people training fewer than about 3–4 times a week are steered to full body, others to a split. If everything was trained in the last day, it suggests core.
+2. **How long do you have?** 20, 30, 45, 60, 75 or 90 minutes. Sinew recommends the length the user's recent sessions usually take (45 minutes for beginners and 60 for others to begin with), shorter when Apple Health suggests an easier day (section 3.10) or the coach has a time limit for today.
+
+Each recommendation comes with its reasons in plain words ("Legs and glutes last trained 3 days ago"). The plan then shows every set with its target: warm-up sets first for heavy lifts, then the working sets with the weight from the user's progress (section 4). Sets are fitted to the time (4.1) and to the week's volume per muscle group.
+
 ### 3.6 Session logging and adaptation
 
 - **Readiness check before each session** (10 seconds): sleep, energy, soreness, stress, and pain in any active condition. Optionally, it reads sleep and resting heart rate from Apple Health.
@@ -249,7 +256,9 @@ This split makes training doses predictable, testable and safe, while the AI han
 - **Age 65 and over**: add a dedicated balance and fall-prevention block, and prefer stable, supported variations at first.
 - **Active conditions**: volume for the affected region starts at 50–70% of normal, or is replaced by rehab work.
 - **Poor readiness** (low sleep, high stress or soreness): that session's volume is cut by 20–30%, or RIR targets go up by 1–2.
-- **Session time limit**: the engine trims accessories first, then sets, and never removes the warm-up.
+- **Session time limit**: the engine trims accessories first (keeping at least two exercises), then sets, and never removes the warm-up. Spare time adds sets, main lifts first, then for the muscles with the fewest sets this week, up to two more than the starting dose (at most 5 for a main lift, 4 for an accessory).
+- **Weekly volume**: an exercise for a muscle group already at the top of its weekly range (table above, counting the last 7 days) gets one set fewer, and spare time never adds sets to it.
+- **Warm-up sets** come before each main lift with a weight, and don't count towards progression. The first lift for a muscle group ramps up: 40%, 60% and 80% of the working weight for 8, 5 and 3 reps when the top of the rep range is 6 or fewer, otherwise 50% and 75% for 8 and 4. A later lift for muscles that are already warm gets one set at 60% for 5. Weights round down to the exercise's increment and never go below the empty bar; a working weight within two increments of the bar needs none. While an exercise is still being calibrated, there's one light warm-up set at about half the expected weight. Rest after a warm-up is 60 seconds.
 
 **Starting loads** are estimated from the user's self-reported experience and the first one or two sessions, which are set at a conservative RIR of 3–4 to calibrate. Nobody is asked to test a 1-rep max.
 

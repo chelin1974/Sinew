@@ -53,6 +53,14 @@ struct SessionPlayerTests {
         return model
     }
 
+    /// Completes the current exercise's warm-up sets, so the next set is a working set.
+    private func completeWarmUps(_ model: AppModel) async {
+        while model.sessions.active?.currentSet?.set.isWarmUp == true {
+            await model.completeCurrentSet()
+        }
+        model.skipRest()
+    }
+
     private func plannedExercises(_ model: AppModel) throws -> [PlannedExercise] {
         guard case .success(.training(let exercises)) = model.todaysPlan() else {
             Issue.record("Expected a training plan")
@@ -181,6 +189,7 @@ struct SessionPlayerTests {
         let session = try #require(model.sessions.active)
         let other = session.exercises[1]
         let set = try #require(other.sets.first)
+        #expect(set.isWarmUp, "a new main lift starts with a light warm-up")
 
         await model.apply(WatchSessionCommand(sequence: 1, action: .doNext(exercise: other.id)))
         await model.apply(WatchSessionCommand(sequence: 2, action: .setReps(set: set.id, reps: 7)))
@@ -200,7 +209,8 @@ struct SessionPlayerTests {
         #expect(model.sessions.active?.rest.isRunning == true)
 
         await model.apply(WatchSessionCommand(sequence: 5, action: .extendRest(seconds: 15)))
-        #expect(model.sessions.active?.rest.duration == TimeInterval(other.dose.restSeconds + 15))
+        #expect(model.sessions.active?.rest.duration == TimeInterval(min(WarmUp.restSeconds, other.dose.restSeconds) + 15),
+                "a warm-up's short rest, plus 15 seconds")
         await model.apply(WatchSessionCommand(sequence: 6, action: .skipRest))
         #expect(model.sessions.active?.rest.isRunning == false)
         await model.apply(WatchSessionCommand(sequence: 7, action: .undo))
@@ -213,12 +223,14 @@ struct SessionPlayerTests {
     @Test func theWatchLogsRepsInReserve() async throws {
         let model = try model()
         await model.startSession(try plannedExercises(model))
+        await completeWarmUps(model)
         let first = try #require(model.sessions.active?.currentSet)
+        #expect(!first.set.isWarmUp)
 
         await model.apply(WatchSessionCommand(sequence: 1, action: .complete(exercise: first.exercise.id, set: first.set.id, workout: nil)))
         await model.apply(WatchSessionCommand(sequence: 2, action: .setRIR(set: first.set.id, rir: 2)))
         let recorded = try #require(model.sessions.active?.exercises.first { $0.id == first.exercise.id })
-        #expect(recorded.sets[0].rir == 2)
+        #expect(recorded.sets.first { $0.id == first.set.id }?.rir == 2)
         #expect(model.watchSnapshot()?.lastCompletedSet?.rir == 2, "the watch sees it")
         #expect(model.watchSnapshot()?.exercises.first?.effort == first.exercise.dose.effort)
     }
@@ -245,6 +257,8 @@ struct SessionPlayerTests {
         await model.startSession(try plannedExercises(model))
         #expect(model.watchDayPlan().status == .inProgress)
 
+        // Warm-ups alone aren't kept, so do a working set too.
+        await completeWarmUps(model)
         let first = try #require(model.sessions.active?.currentSet)
         await model.apply(WatchSessionCommand(sequence: 1, action: .complete(exercise: first.exercise.id, set: first.set.id, workout: nil)))
         model.finishSession()
