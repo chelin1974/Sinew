@@ -1,5 +1,5 @@
-# A LoadBalancer: on a single-machine cluster (OrbStack, Docker Desktop, Rancher Desktop) it's
-# published on the Mac itself at port 8787, where `tailscale serve` can put HTTPS in front of it
+# A LoadBalancer: on a single-machine cluster (OrbStack, Colima's k3s, Docker Desktop, Rancher
+# Desktop) it's published on the Mac itself at port 8787, where `tailscale serve` can put HTTPS in front of it
 # for the phone, as for the launchd service.
 apiVersion: v1
 kind: Service
