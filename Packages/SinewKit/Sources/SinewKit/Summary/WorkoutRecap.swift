@@ -192,8 +192,11 @@ extension WorkoutRecap {
     ) -> WorkoutAdviceRequest {
         // Weigh-ins the contract wouldn't accept are left out rather than sent.
         let plausible = 25.0...350.0
-        let latest = latestWeighIn.flatMap { $0.day <= day && plausible.contains($0.kg) ? $0 : nil }
-        let earlier = earlierWeighIn.flatMap { weighIn in
+        typealias WeighIn = (day: CalendarDay, kg: Double)
+        let latest: WeighIn? = latestWeighIn.flatMap { weighIn -> WeighIn? in
+            weighIn.day <= day && plausible.contains(weighIn.kg) ? weighIn : nil
+        }
+        let earlier: WeighIn? = earlierWeighIn.flatMap { weighIn -> WeighIn? in
             guard let latest, weighIn.day < latest.day, plausible.contains(weighIn.kg) else { return nil }
             return weighIn
         }
