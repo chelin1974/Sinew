@@ -28,6 +28,10 @@ final class PhoneLink: NSObject {
     private(set) var isWaitingForPhone = false
     /// Heart-rate zones from the user's age, once the phone has sent it.
     private(set) var zones: HeartRateZones?
+    /// Cardio running on the phone, on its own or as a finisher.
+    private(set) var cardio: CardioSession?
+    /// The user pressed Done exercising here: the phone finishes, or adds a cardio finisher.
+    private(set) var isHandedBack = false
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let connection: WCSession?
@@ -77,7 +81,12 @@ final class PhoneLink: NSObject {
     #endif
 
     /// Takes in what the phone sent. Not private, so the tests can call it.
-    func apply(signedIn: Bool?, session: WatchSessionSnapshot?, age: Int??, dayPlan: WatchDayPlan?) {
+    func apply(signedIn: Bool?, session: WatchSessionSnapshot?, age: Int??, dayPlan: WatchDayPlan?, cardio: CardioSession? = nil) {
+        // Something new started on the phone, or everything ended: Done exercising no longer applies.
+        if cardio?.id != self.cardio?.id || (session == nil) != (received == nil) {
+            isHandedBack = false
+        }
+        self.cardio = cardio
         if let signedIn {
             isSignedIn = signedIn
             defaults.set(signedIn, forKey: Self.signedInKey)
@@ -97,6 +106,12 @@ final class PhoneLink: NSObject {
     }
 
     // MARK: Changing the session
+
+    /// Done exercising: the phone takes over to finish, or to add a cardio finisher.
+    func doneExercising() {
+        isHandedBack = true
+        send(.doneExercising)
+    }
 
     /// Sends a change to the phone and shows it straight away.
     func send(_ action: WatchSessionCommand.Action, now: Date = .now) {
@@ -200,6 +215,7 @@ extension PhoneLink: WCSessionDelegate {
         let session = WatchSessionSnapshot.snapshot(in: context)
         let age = WatchProfile.age(in: context)
         let dayPlan = WatchDayPlan.plan(in: context)
-        Task { @MainActor in self.apply(signedIn: signedIn, session: session, age: age, dayPlan: dayPlan) }
+        let cardio = CardioSession.session(in: context)
+        Task { @MainActor in self.apply(signedIn: signedIn, session: session, age: age, dayPlan: dayPlan, cardio: cardio) }
     }
 }

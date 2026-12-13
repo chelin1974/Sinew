@@ -22,19 +22,25 @@ extension AppModel {
         )
     }
 
-    /// Starts cardio. As a finisher, the strength session in progress is finished and saved first.
+    /// Starts cardio. As a finisher, the strength session in progress is finished and saved.
     func startCardio(_ plan: CardioPlan, isFinisher: Bool, now: Date = Date()) async {
-        if isFinisher, sessions.active != nil {
-            finishSession(now: now)
-        }
+        // Cardio starts before strength ends, so the watch never sees neither running and
+        // ends the workout that's tracking both.
         sessions.startCardio(CardioSession(
             day: CalendarDay(now, calendar: calendar),
             startedAt: now,
             plan: plan,
             isFinisher: isFinisher
         ))
-        // A cardio session on its own opens Sinew on the watch, as a strength session does.
-        if !isFinisher { await sessionStarted() }
+        if isFinisher, sessions.active != nil {
+            finishSession(now: now)
+        }
+        // A cardio session on its own opens Sinew on the watch as a walk, run, ride or row.
+        if !isFinisher {
+            async let launched = watchLauncher.launchWatchApp(for: plan.activity)
+            _ = await notifications.requestAuthorization()
+            _ = await launched
+        }
     }
 
     func pauseCardio(now: Date = Date()) {
@@ -59,9 +65,11 @@ extension AppModel {
 
     func finishCardio(effort: CardioEffort?, distanceKm: Double? = nil, now: Date = Date()) {
         sessions.finishCardio(at: now, effort: effort, distanceKm: distanceKm)
+        watchDoneExercising = false
     }
 
     func discardCardio() {
         sessions.discardCardio()
+        watchDoneExercising = false
     }
 }

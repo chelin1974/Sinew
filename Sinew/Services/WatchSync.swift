@@ -11,6 +11,7 @@ final class WatchSync: NSObject {
     private let session: WCSession?
     private var signedIn: Bool?
     private var snapshot: WatchSessionSnapshot?
+    private var cardio: CardioSession?
     private var dayPlan: WatchDayPlan?
     private var age: Int?
     /// Called with the watch's workout energy and heart rate while it tracks a workout, and nil
@@ -32,9 +33,12 @@ final class WatchSync: NSObject {
         send()
     }
 
-    func update(session snapshot: WatchSessionSnapshot?) {
-        guard snapshot != self.snapshot else { return }
+    /// The strength session and the cardio session together, in one context, so the watch
+    /// sees a finisher take over without a moment where neither is running.
+    func update(session snapshot: WatchSessionSnapshot?, cardio: CardioSession?) {
+        guard snapshot != self.snapshot || cardio != self.cardio else { return }
         self.snapshot = snapshot
+        self.cardio = cardio
         send()
     }
 
@@ -55,6 +59,7 @@ final class WatchSync: NSObject {
         // The application context is replaced as a whole, so it always carries both.
         var context = WatchSignIn.context(signedIn: signedIn)
         context[WatchSessionSnapshot.contextKey] = WatchSessionSnapshot.contextValue(snapshot)
+        context[CardioSession.contextKey] = CardioSession.contextValue(cardio)
         context[WatchProfile.ageKey] = WatchProfile.contextValue(age: age)
         if let dayPlan { context[WatchDayPlan.contextKey] = dayPlan.data }
         // Fails when no watch is paired or the watch app isn't installed; nothing to tell then.

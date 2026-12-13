@@ -1,3 +1,4 @@
+import HealthKit
 import SinewKit
 import SwiftUI
 
@@ -27,15 +28,26 @@ struct WatchRootView: View {
                 }
             }
         }
-        // The session is finished on the phone (or the watch): the workout tracking it ends too.
-        .onChange(of: phone.session == nil) { _, ended in
+        // Everything is finished on the phone: the workout tracking it ends too. A finisher
+        // starts before the strength session ends, so the workout carries on into it.
+        .onChange(of: phone.session == nil && phone.cardio == nil) { _, ended in
             if ended && workout.isActive { workout.end() }
+        }
+        // Cardio started: tracked as a walk, run, ride or row from here.
+        .onChange(of: phone.cardio?.id, initial: true) { _, id in
+            guard id != nil, let cardio = phone.cardio else { return }
+            let activityType = cardio.plan.activity.workoutType
+            if workout.phase == .idle {
+                Task { await workout.start(activityType: activityType) }
+            } else {
+                workout.beginActivity(activityType)
+            }
         }
     }
 
     /// A session is running on the phone, and the workout's summary or error isn't showing.
     private var showsPhoneSession: Bool {
-        guard phone.session != nil else { return false }
+        guard phone.session != nil || phone.cardio != nil else { return false }
         switch workout.phase {
         case .finished, .failed: return false
         default: return true

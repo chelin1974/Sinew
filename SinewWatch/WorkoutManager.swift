@@ -24,6 +24,8 @@ final class WorkoutManager: NSObject {
     private(set) var activeEnergyKcal: Double = 0
     /// When the current workout started; nil when there isn't one.
     private(set) var startedAt: Date?
+    /// What the workout records right now: strength, or the cardio after it.
+    private(set) var activityType: HKWorkoutActivityType = .traditionalStrengthTraining
     private(set) var rest = RestTimer()
     var restDuration: TimeInterval = RestTimer.defaultDuration
 
@@ -45,8 +47,10 @@ final class WorkoutManager: NSObject {
 
     // MARK: Workout
 
-    func start() async {
+    /// Starts tracking, as strength training or, for cardio on its own, a walk, run, ride or row.
+    func start(activityType: HKWorkoutActivityType = .traditionalStrengthTraining) async {
         guard phase == .idle || isFinishedOrFailed else { return }
+        self.activityType = activityType
         phase = .starting
         heartRate = nil
         activeEnergyKcal = 0
@@ -55,7 +59,7 @@ final class WorkoutManager: NSObject {
             try await WatchHealth.requestAuthorization()
 
             let configuration = HKWorkoutConfiguration()
-            configuration.activityType = .traditionalStrengthTraining
+            configuration.activityType = activityType
             configuration.locationType = .indoor
 
             let session = try HKWorkoutSession(healthStore: WatchHealth.store, configuration: configuration)
@@ -114,6 +118,17 @@ final class WorkoutManager: NSObject {
         default:
             phase = .running
         }
+    }
+
+    /// A cardio finisher after strength: the same workout carries on, recorded from here as
+    /// `activityType`, so Health keeps the strength and the cardio parts apart.
+    func beginActivity(_ activityType: HKWorkoutActivityType, at date: Date = .now) {
+        guard isActive, let session, activityType != self.activityType else { return }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = activityType
+        configuration.locationType = .indoor
+        session.beginNewActivity(configuration: configuration, date: date, metadata: nil)
+        self.activityType = activityType
     }
 
     func pause() { session?.pause() }

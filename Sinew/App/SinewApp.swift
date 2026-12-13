@@ -26,12 +26,12 @@ struct SinewApp: App {
                 watchSync.onWorkoutReport = { model.watchWorkout = $0 }
                 // Every change to the session reaches the watch: exercises swapped, added or
                 // removed, sets, reps and weights.
-                model.sessions.onChange = { watchSync.update(session: model.watchSnapshot()) }
+                model.sessions.onChange = { watchSync.update(session: model.watchSnapshot(), cardio: model.sessions.activeCardio) }
                 watchSync.onCommand = { command in
                     Task {
                         await model.apply(command)
                         // The phone app may be in the background, so answer the watch now.
-                        watchSync.update(session: model.watchSnapshot())
+                        watchSync.update(session: model.watchSnapshot(), cardio: model.sessions.activeCardio)
                     }
                 }
             }
@@ -43,7 +43,11 @@ struct SinewApp: App {
             }
             // The watch shows the session in progress: exercise, sets done, reps, weight and rest.
             .onChange(of: model.watchSnapshot(), initial: true) { _, snapshot in
-                watchSync.update(session: snapshot)
+                watchSync.update(session: snapshot, cardio: model.sessions.activeCardio)
+            }
+            // And the cardio session: segment, settings and time.
+            .onChange(of: model.sessions.activeCardio) { _, cardio in
+                watchSync.update(session: model.watchSnapshot(), cardio: cardio)
             }
             // The watch face shows today's plan, and heart-rate zones come from the user's age.
             .onChange(of: model.watchDayPlan(), initial: true) { _, plan in

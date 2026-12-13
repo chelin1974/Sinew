@@ -128,11 +128,29 @@ extension AppModel {
     func finishSession(now: Date = Date()) {
         sessions.finish(at: now)
         notifications.cancel(identifier: Self.restNotificationID)
+        watchDoneExercising = false
     }
 
     func discardSession() {
         sessions.discard()
         notifications.cancel(identifier: Self.restNotificationID)
+        watchDoneExercising = false
+    }
+
+    /// The identifier of the "Done on your watch" notification.
+    static let watchDoneNotificationID = "watch-done"
+
+    /// Done exercising on the watch: the phone, which ends every session, asks what's next.
+    /// A notification reaches the phone in the user's pocket.
+    private func watchSaysDone(now: Date = Date()) async {
+        guard sessions.active != nil || sessions.activeCardio != nil else { return }
+        watchDoneExercising = true
+        notifications.cancel(identifier: Self.restNotificationID)
+        let body = sessions.active != nil && !cardioMachines().isEmpty
+            ? "Finish on your iPhone, or add a cardio finisher."
+            : "Finish on your iPhone and say how it felt."
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now.addingTimeInterval(1))
+        _ = await notifications.schedule(identifier: Self.watchDoneNotificationID, title: "Done on your watch", body: body, at: components)
     }
 
     // MARK: Changing exercises
@@ -228,6 +246,9 @@ extension AppModel {
     /// Today's session for the watch face: planned, under way, done or a rest day.
     func watchDayPlan(now: Date = Date()) -> WatchDayPlan {
         let day = CalendarDay(now, calendar: calendar)
+        if sessions.active == nil, let cardio = sessions.activeCardio {
+            return WatchDayPlan(day: day, status: .inProgress, title: cardio.plan.machine.displayName, exerciseCount: 1)
+        }
         if let session = sessions.active {
             return WatchDayPlan(day: day, status: .inProgress, title: sessionTitle(session), exerciseCount: session.exercises.count)
         }
@@ -278,6 +299,16 @@ extension AppModel {
             await undoLastComplete()
         case .finish:
             finishSession(now: now)
+        case .doneExercising:
+            await watchSaysDone()
+        case .cardioPause:
+            pauseCardio(now: now)
+        case .cardioResume:
+            resumeCardio(now: now)
+        case .cardioSkip:
+            skipCardioSegment(now: now)
+        case .cardioStep(let steps):
+            stepCardio(by: steps, now: now)
         }
         watchAcknowledged = max(watchAcknowledged, command.sequence)
     }
