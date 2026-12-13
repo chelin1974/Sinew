@@ -44,6 +44,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/Health"
 
+  /v1/connection/check:
+    post:
+      operationId: checkConnection
+      tags: [health]
+      summary: Whether the app's token and the server's Claude key work.
+      description: |
+        For the app's connection test. A wrong token is a 401 like on every other route. With the
+        right token, the server looks up the coach's model with Claude's Models API, which checks
+        its key without using any tokens. Takes no body.
+      responses:
+        "200":
+          description: The token is right. `claude` says whether the server can use Claude.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionCheck"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/coach/messages:
     post:
       operationId: sendCoachMessage
@@ -162,6 +181,21 @@ components:
         status:
           type: string
           enum: [ok]
+
+    ConnectionCheck:
+      type: object
+      required: [claude, model]
+      properties:
+        claude:
+          type: string
+          enum: [ok, no_key, key_rejected, model_unavailable, unreachable]
+          description: |
+            `ok`: the key works and the model is available. `no_key`: the server has no Claude key.
+            `key_rejected`: Claude didn't accept the key. `model_unavailable`: the key works but
+            can't use the coach's model. `unreachable`: Claude couldn't be reached or had an error.
+        model:
+          type: string
+          description: The model the coach uses.
 
     ErrorBody:
       type: object

@@ -182,4 +182,54 @@ struct SinewAPIClientTests {
             try await client(transport).reviewPhotos(photoRequest)
         }
     }
+
+    @Test func checksHealthWithoutABody() async throws {
+        let transport = FakeTransport(status: .ok, json: Data(#"{"status": "ok"}"#.utf8))
+        try await client(transport).health()
+        let sent = try #require(transport.sent.first)
+        #expect(sent.request.method == .get)
+        #expect(sent.request.path == "/health")
+    }
+
+    @Test func aHealthCheckThatIsntOKThrowsItsStatus() async throws {
+        let transport = FakeTransport(status: .notFound, json: Data("{}".utf8))
+        await #expect(throws: SinewAPIError.server(status: 404, code: nil)) {
+            try await client(transport).health()
+        }
+    }
+
+    @Test func checksTheConnectionWithTheToken() async throws {
+        let example = try Contract.data("connection-check-response.example.json")
+        let transport = FakeTransport(status: .ok, json: example)
+        let check = try await client(transport).checkConnection()
+
+        let sent = try #require(transport.sent.first)
+        #expect(sent.request.method == .post)
+        #expect(sent.request.path == "/v1/connection/check")
+        #expect(sent.request.headerFields[.authorization] == "Bearer secret-token")
+        #expect(check == ConnectionCheck(claude: .ok, model: "claude-opus-5-5"))
+        #expect(check == (try JSONDecoder().decode(ConnectionCheck.self, from: example)))
+    }
+
+    @Test func readsEveryClaudeStatus() async throws {
+        for status in ConnectionCheck.Claude.allCases {
+            let body = Data(#"{"claude": "\#(status.rawValue)", "model": "claude-opus-5-5"}"#.utf8)
+            let check = try await client(FakeTransport(status: .ok, json: body)).checkConnection()
+            #expect(check.claude == status)
+        }
+    }
+
+    @Test func aWrongTokenIsA401() async throws {
+        let transport = FakeTransport(status: .unauthorized, json: errorJSON("unauthorized"))
+        await #expect(throws: SinewAPIError.server(status: 401, code: "unauthorized")) {
+            try await client(transport).checkConnection()
+        }
+    }
+
+    @Test func anOlderServerWithoutTheCheckIsA404() async throws {
+        let transport = FakeTransport(status: .notFound, json: errorJSON("not_found"))
+        await #expect(throws: SinewAPIError.server(status: 404, code: nil)) {
+            try await client(transport).checkConnection()
+        }
+    }
 }

@@ -34,6 +34,25 @@ public struct SinewAPIClient: Sendable {
         client = Client(serverURL: serverURL, transport: transport, middlewares: [BearerTokenMiddleware(token: token)])
     }
 
+    /// `GET /health`: whether the server is up. Needs no token.
+    public func health() async throws {
+        let output = try await call { try await client.health() }
+        switch output {
+        case .ok: return
+        case .undocumented(let status, _): throw SinewAPIError.server(status: status, code: nil)
+        }
+    }
+
+    /// `POST /v1/connection/check`: whether the server accepts the token and can use Claude.
+    public func checkConnection() async throws -> ConnectionCheck {
+        let output = try await call { try await client.checkConnection() }
+        switch output {
+        case .ok(let ok): return try decode { try ConnectionCheck(ok.body.json) }
+        case .unauthorized(let error): throw SinewAPIError.server(status: 401, code: try? error.body.json.error)
+        case .undocumented(let status, _): throw SinewAPIError.server(status: status, code: nil)
+        }
+    }
+
     /// `POST /v1/coach/messages`: one turn of the coach chat.
     public func sendCoachMessage(_ request: CoachRequest) async throws -> CoachResponse {
         let output = try await call { try await client.sendCoachMessage(body: .json(Components.Schemas.CoachRequest(request))) }

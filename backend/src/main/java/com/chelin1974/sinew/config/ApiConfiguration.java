@@ -2,6 +2,7 @@ package com.chelin1974.sinew.config;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.chelin1974.sinew.claude.ClaudeCheck;
 import com.chelin1974.sinew.claude.EventLog;
 import com.chelin1974.sinew.claude.ObservedMessages;
 import com.chelin1974.sinew.coach.Coach;
@@ -55,5 +56,12 @@ public class ApiConfiguration {
         var photoClient = client.withOptions(options -> options.timeout(Duration.ofSeconds(120)));
         var messages = new ObservedMessages(photoClient.messages()::create, "photos", observations, meters);
         return new PhotoReviewer(messages, EventLog.slf4j(PhotoReviewer.class), observations);
+    }
+
+    @Bean
+    ClaudeCheck claudeCheck(AnthropicClient client) {
+        // Quick, and no retries: the user is waiting on the connection test.
+        var quick = client.withOptions(options -> options.timeout(Duration.ofSeconds(10)).maxRetries(0));
+        return new ClaudeCheck(model -> quick.models().retrieve(model), Coach.MODEL, EventLog.slf4j(ClaudeCheck.class));
     }
 }
