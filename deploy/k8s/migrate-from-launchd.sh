@@ -70,12 +70,8 @@ extra_settings() {
 preflight() {
     [ "$(uname)" = Darwin ] || die "this script is for the Mac that runs the launchd service"
     need launchctl "This script is for macOS."
-    need docker "Install OrbStack (recommended), Docker Desktop or Rancher Desktop."
-    need kubectl "It comes with OrbStack and Docker Desktop, or: brew install kubectl"
-    local ctx
-    ctx="$(kubectl config current-context 2>/dev/null)" || die "kubectl has no current context. With OrbStack: kubectl config use-context orbstack"
-    kubectl cluster-info >/dev/null 2>&1 || die "the cluster '$ctx' isn't answering. Is it running (OrbStack → Kubernetes)?"
-    docker info >/dev/null 2>&1 || die "Docker isn't running"
+    # kubectl, a cluster that answers, and a way to build images for it (Docker, or Colima's containerd).
+    "$HERE/deploy/k8s/sinew-k8s.sh" check
     [ -f "$ENV_FILE" ] || die "no $ENV_FILE. Is the launchd service installed? Set SINEW_SERVER_DIR if its clone is elsewhere."
 }
 
@@ -85,7 +81,6 @@ report() {
     token="$(env_value SINEW_API_TOKEN "$ENV_FILE")"
     key="$(env_value ANTHROPIC_API_KEY "$ENV_FILE")"
     src="$(source_dir)"
-    say "Cluster: $(kubectl config current-context)"
     if loaded; then say "launchd: $LABEL is loaded"; else say "launchd: $LABEL is not loaded"; fi
     if healthy "$port"; then say "Server answering on port $port"; else say "Nothing answering on port $port"; fi
     say "Secrets from $ENV_FILE: token ${#token} characters, Anthropic key $([ -n "$key" ] && echo set || echo MISSING)"
@@ -130,6 +125,19 @@ start_launchd() {
     loaded || launchctl bootstrap "$DOMAIN" "$PLIST"
 }
 
+autostart_hint() {
+    local ctx
+    ctx="$(kubectl config current-context 2>/dev/null || true)"
+    case "$ctx" in
+        colima) echo "brew services start colima (starts the default profile, with Kubernetes, at login)" ;;
+        colima-*) echo "brew services only starts Colima's default profile; start '${ctx#colima-}' at login yourself (colima start -p ${ctx#colima-})" ;;
+        orbstack) echo "OrbStack → Settings → Start at login" ;;
+        docker-desktop) echo "Docker Desktop → Settings → Start Docker Desktop when you sign in" ;;
+        rancher-desktop) echo "Rancher Desktop → Preferences → Automatically start at login" ;;
+        *) echo "check that '$ctx' starts at login" ;;
+    esac
+}
+
 # Undo a failed migrate: take the server out of the cluster and bring launchd back.
 recover() {
     warn "the cluster didn't come up healthy; going back to launchd"
@@ -161,7 +169,7 @@ cmd_migrate() {
 
     # Build first, while launchd still serves; the deploy below reuses these layers.
     say "Building the image (launchd keeps serving meanwhile)"
-    DOCKER_BUILDKIT=1 docker build -q -f "$src/backend/Dockerfile" -t "$APP:prebuild" "$src" >/dev/null
+    "$src/deploy/k8s/sinew-k8s.sh" build >/dev/null
 
     if loaded; then
         say "Stopping the launchd service"
@@ -179,10 +187,9 @@ cmd_migrate() {
     wait_healthy "$K8S_PORT" 60 || recover
     trap - ERR
 
-    docker image rm "$APP:prebuild" >/dev/null 2>&1 || true
     say "Done: the backend runs in the cluster on port $K8S_PORT, with the same token."
     say "launchd is off; its plist is kept at $BACKUP for rollback."
-    say "Make sure the cluster starts by itself after a reboot (OrbStack → Settings → Start at login)."
+    say "Make sure the cluster starts by itself after a reboot: $(autostart_hint)"
     say "To update after merges to main:"
     printf '      git -C %q pull --ff-only origin main\n' "$SERVER_DIR"
     printf '      SINEW_ENV_FILE=%q %q deploy\n' "$ENV_FILE" "$SERVER_DIR/deploy/k8s/sinew-k8s.sh"

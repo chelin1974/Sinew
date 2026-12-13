@@ -144,7 +144,25 @@ The token is a stand-in until accounts with Sign in with Apple exist. Don't put 
 
 The backend also runs in a Kubernetes cluster, for example a single-machine cluster on the Mac mini. It keeps nothing between requests, so it needs no volume or database. `backend/Dockerfile` builds a small image (a Java 25 JRE, running as a non-root user with a read-only filesystem), and `deploy/k8s` holds the manifests: a namespace, a Deployment with health probes, a ConfigMap and a LoadBalancer Service on port 8787.
 
-On a Mac, the simplest cluster is [OrbStack](https://orbstack.dev) (`brew install orbstack`, then turn on Kubernetes in its settings). Images you build are available to its cluster straight away, and a LoadBalancer service is published on the Mac itself. Docker Desktop and Rancher Desktop work the same way; kind, k3d and minikube work too (the script loads the image into them).
+On a Mac, the simplest clusters are [OrbStack](https://orbstack.dev) (`brew install orbstack`, then turn on Kubernetes in its settings) and [Colima](https://github.com/abiosoft/colima) with k3s. Images you build are available to the cluster straight away, and a LoadBalancer service is published on the Mac itself. Docker Desktop and Rancher Desktop work the same way; kind, k3d and minikube work too (the script loads the image into them).
+
+With Colima:
+
+```bash
+brew install colima docker kubectl
+```
+
+```bash
+colima start --kubernetes --cpu 2 --memory 4
+```
+
+```bash
+kubectl config use-context colima
+```
+
+With Colima's default Docker runtime, the script builds with Colima's Docker (the `colima` docker context), even if another one such as OrbStack is the current docker context, so k3s sees the image. With `--runtime containerd` it builds straight into k3s's image store with `colima nerdctl`. A profile other than the default has the context `colima-<profile>`. To start Colima at login: `brew services start colima` (default profile only).
+
+With OrbStack:
 
 ```bash
 kubectl config use-context orbstack
@@ -154,7 +172,7 @@ kubectl config use-context orbstack
 deploy/k8s/sinew-k8s.sh deploy
 ```
 
-`deploy` builds the image from your checkout (tagged with the commit), creates the `sinew-api` Secret from your `.env`, applies `deploy/k8s`, rolls out the new pod and waits until it's healthy on `http://127.0.0.1:8787`. Run it again after pulling `main` to update. `secret` updates only the secret (after changing `.env`), and `status`, `logs`, `restart` and `delete` do what they say.
+`deploy` builds the image from your checkout (tagged with the commit), creates the `sinew-api` Secret from your `.env`, applies `deploy/k8s`, rolls out the new pod and waits until it's healthy on `http://127.0.0.1:8787`. Run it again after pulling `main` to update. `secret` updates only the secret (after changing `.env`), `check` checks that the cluster answers and the image can be built for it, `build` only builds the image, and `status`, `logs`, `restart` and `delete` do what they say.
 
 - **Secrets**: `SINEW_API_TOKEN` and `ANTHROPIC_API_KEY` from `.env`, both required. `ant auth login` can't be used inside a container, so the cluster needs an API key. The secret is created from `.env` through kubectl, never written into the repository.
 - **The phone**: as with the launchd service, put HTTPS in front with `tailscale serve --bg 8787` and point the app at the Mac's Tailscale address.
