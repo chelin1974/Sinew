@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import Testing
 @testable import SinewWatch
 import SinewKit
@@ -12,6 +13,17 @@ struct WorkoutManagerTests {
         #expect(!workout.isActive)
         #expect(workout.report() == nil)
         #expect(workout.elapsed(at: .now) == 0)
+        #expect(workout.activityType == .traditionalStrengthTraining)
+        // No workout to add cardio to.
+        workout.beginActivity(.running)
+        #expect(workout.activityType == .traditionalStrengthTraining)
+    }
+
+    @Test func cardioIsRecordedAsTheRightActivity() {
+        #expect(CardioActivity.walking.workoutType == .walking)
+        #expect(CardioActivity.running.workoutType == .running)
+        #expect(CardioActivity.cycling.workoutType == .cycling)
+        #expect(CardioActivity.rowing.workoutType == .rowing)
     }
 
     @Test func restTimerStartsExtendsAndStops() {

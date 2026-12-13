@@ -42,6 +42,10 @@ struct CardioPlayerView: View {
                         .disabled(model.sessions.activeCardio == nil)
                 }
             }
+            // Done exercising on the watch: say how it felt here.
+            .onChange(of: model.watchDoneExercising, initial: true) { _, done in
+                if done, model.sessions.activeCardio != nil { isFinishing = true }
+            }
             .sheet(isPresented: $isFinishing) {
                 CardioFinishView { dismiss() }
                     .presentationDetents([.medium, .large])

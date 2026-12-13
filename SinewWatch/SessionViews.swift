@@ -13,10 +13,14 @@ struct SessionFlowView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            SessionHomeView { path = [$0] }
-                .navigationDestination(for: UUID.self) { id in
-                    ExerciseSetsView(exerciseID: id)
-                }
+            if phone.session == nil, phone.cardio != nil {
+                WatchCardioView()
+            } else {
+                SessionHomeView { path = [$0] }
+                    .navigationDestination(for: UUID.self) { id in
+                        ExerciseSetsView(exerciseID: id)
+                    }
+            }
         }
         .alert("Not saved", isPresented: commandFailed) {
             Button("OK") {}
@@ -71,14 +75,7 @@ struct SessionHomeView: View {
                 } footer: {
                     Text("\(session.setsCompleted) of \(session.totalSets) sets done")
                 }
-                if session.isFinished {
-                    Button {
-                        phone.send(.finish)
-                    } label: {
-                        Label("Finish session", systemImage: "flag.checkered")
-                    }
-                    .tint(.green)
-                }
+                DoneExercisingButton(isFinished: session.isFinished)
             }
             .navigationTitle(session.title)
         }
@@ -692,3 +689,28 @@ extension WatchSessionSnapshot {
         .environment(PhoneLink.preview(session: session))
 }
 #endif
+
+// MARK: Done exercising
+
+/// Hands the session back to the phone, which starts and ends every session: the user
+/// finishes there, or adds a cardio finisher.
+struct DoneExercisingButton: View {
+    @Environment(PhoneLink.self) private var phone
+    /// Everything planned is done, so this is the next step rather than stopping early.
+    var isFinished = false
+
+    var body: some View {
+        if phone.isHandedBack {
+            Label("Finish on your iPhone, or add cardio there", systemImage: "iphone")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else {
+            Button {
+                phone.doneExercising()
+            } label: {
+                Label("Done exercising", systemImage: "flag.checkered")
+            }
+            .tint(isFinished ? .green : nil)
+        }
+    }
+}

@@ -50,8 +50,13 @@ struct SessionPlayerView: View {
                         }
                     }
                     .safeAreaInset(edge: .bottom) {
-                        if session.currentSet == nil {
+                        if session.currentSet == nil || model.watchDoneExercising {
                             VStack(spacing: 8) {
+                                if model.watchDoneExercising && session.currentSet != nil {
+                                    Label("Done on your watch", systemImage: "applewatch")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
                                 if !model.cardioMachines().isEmpty {
                                     Button {
                                         isAddingFinisher = true
@@ -65,7 +70,7 @@ struct SessionPlayerView: View {
                                 Button {
                                     isConfirmingFinish = true
                                 } label: {
-                                    Text("All sets done: Finish")
+                                    Text(session.currentSet == nil ? "All sets done: Finish" : "Finish")
                                         .font(.headline)
                                         .frame(maxWidth: .infinity)
                                 }

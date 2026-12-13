@@ -32,7 +32,9 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     /// The workout starts straight away, for heart rate and calories, and the session's
     /// exercises arrive from the phone.
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
-        Task { await workout.start() }
+        // Strength training, or cardio on its own as a walk, run, ride or row.
+        let activityType = workoutConfiguration.activityType
+        Task { await workout.start(activityType: activityType) }
     }
 
     /// watchOS relaunched the app during a workout, after it quit or crashed: carry on with it.

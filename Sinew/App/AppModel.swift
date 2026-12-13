@@ -25,6 +25,9 @@ final class AppModel {
     var watchWorkout: WatchWorkoutReport?
     /// The last session change from the watch that's been applied, which the watch is told.
     var watchAcknowledged = 0
+    /// The user pressed Done exercising on the watch: the phone asks whether to add a cardio
+    /// finisher or finish. Cleared when the session ends.
+    var watchDoneExercising = false
     /// Watch changes already applied, so one that arrives twice is applied once.
     @ObservationIgnored var watchApplied: Set<Int> = []
     @ObservationIgnored let reminders: CheckInReminders

@@ -102,7 +102,9 @@ Cardio is planned on the treadmill, bike or rower, whichever the gym has, either
 
 On the iPhone, **Plan cardio** on the Today tab (also on rest days) asks for the machine, steady or intervals, and the minutes, and shows the plan segment by segment. When a strength session's sets are done, the player offers **Add a cardio finisher** next to Finish; starting it saves the strength session first. The cardio player shows the current segment's settings, target zone and countdown, what's next, and the whole plan's progress, with Easier and Harder, Pause and Next segment. Finishing asks how it felt and, optionally, the distance from the machine.
 
-The model and planner are in `Packages/SinewKit/Sources/SinewKit/Cardio`, the screens in `Sinew/Features/Cardio`; finished sessions are kept in `TrainingHistory.cardio`. The watch comes next.
+On the watch, cardio shows the segment, what to set on the machine, the target zone with the heart rate, and the time left, with a tap on the wrist at each new segment; Easier, Harder, Pause and Next go to the phone. The phone starts and ends every session: the watch's **Done exercising** hands back to it, and the phone (with a notification, if it's in a pocket) offers a cardio finisher or Finish. Apple Health records cardio on its own as a walk, run, ride or row (treadmill sessions from 7 km/h are runs); a finisher continues the strength workout as a new activity.
+
+The model and planner are in `Packages/SinewKit/Sources/SinewKit/Cardio`, the screens in `Sinew/Features/Cardio` and `SinewWatch/CardioViews.swift`; finished sessions are kept in `TrainingHistory.cardio`.
 
 ## Coach chat
 

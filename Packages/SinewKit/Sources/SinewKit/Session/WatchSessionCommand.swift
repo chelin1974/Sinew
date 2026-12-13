@@ -18,7 +18,18 @@ public struct WatchSessionCommand: Codable, Sendable, Hashable {
         case extendRest(seconds: TimeInterval)
         case skipRest
         case undo
+        /// Ends the session. Sent by watch builds before "Done exercising"; newer ones hand back
+        /// to the phone instead.
         case finish
+        /// The user is done on the watch. The phone asks whether to add a cardio finisher or
+        /// finish there: the phone starts and ends every session.
+        case doneExercising
+        case cardioPause
+        case cardioResume
+        /// Moves on to the next cardio segment.
+        case cardioSkip
+        /// The current cardio segment a step harder (or easier, when negative).
+        case cardioStep(steps: Int)
     }
 
     public var sequence: Int

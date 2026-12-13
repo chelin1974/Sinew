@@ -212,3 +212,41 @@ struct CardioSessionTests {
         #expect(restored.position(at: start + 500)?.index == 1)
     }
 }
+
+@Suite("Cardio on the watch")
+struct CardioWatchTests {
+    @Test func travelsInTheWatchContext() throws {
+        let plan = CardioPlanner().plan(machine: .rower, goal: .intervals, minutes: 20, experience: .advanced, history: TrainingHistory())
+        var session = CardioSession(day: today, startedAt: start, plan: plan, isFinisher: true)
+        session.pause(at: start + 90)
+        let context: [String: Any] = [CardioSession.contextKey: CardioSession.contextValue(session)]
+        let received = try #require(CardioSession.session(in: context))
+        #expect(received == session)
+        #expect(received.position(at: start + 500)?.index == session.position(at: start + 500)?.index)
+        // None running.
+        #expect(CardioSession.session(in: [CardioSession.contextKey: CardioSession.contextValue(nil)]) == nil)
+        #expect(CardioSession.session(in: [:]) == nil)
+    }
+
+    @Test func healthRecordsTheRightActivity() {
+        let planner = CardioPlanner()
+        let walk = planner.plan(machine: .treadmill, goal: .steady, minutes: 30, experience: .beginner, history: TrainingHistory())
+        let run = planner.plan(machine: .treadmill, goal: .steady, minutes: 30, experience: .intermediate, history: TrainingHistory())
+        #expect(walk.activity == .walking)
+        #expect(run.activity == .running)
+        #expect(planner.plan(machine: .bike, goal: .steady, minutes: 30, experience: .beginner, history: TrainingHistory()).activity == .cycling)
+        #expect(planner.plan(machine: .rower, goal: .steady, minutes: 30, experience: .beginner, history: TrainingHistory()).activity == .rowing)
+    }
+
+    @Test func watchCommandsForCardio() throws {
+        let actions: [WatchSessionCommand.Action] = [.doneExercising, .cardioPause, .cardioResume, .cardioSkip, .cardioStep(steps: -1)]
+        for action in actions {
+            let command = WatchSessionCommand(sequence: 3, action: action)
+            let message: [String: Any] = [WatchSessionCommand.messageKey: command.messageValue]
+            #expect(WatchSessionCommand.command(in: message) == command)
+        }
+        // They don't change the strength session the watch shows.
+        let snapshot = WatchSessionSnapshot(title: "Legs", exercises: [], currentExerciseID: nil)
+        #expect(actions.allSatisfy { snapshot.applying($0, at: start) == snapshot })
+    }
+}

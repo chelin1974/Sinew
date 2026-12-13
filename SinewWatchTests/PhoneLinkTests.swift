@@ -87,4 +87,31 @@ struct PhoneLinkTests {
         #expect(shown.rir == 1)
         #expect(link.commandError == nil)
     }
+
+    @Test func followsCardioOnThePhone() throws {
+        let plan = CardioPlanner().plan(machine: .bike, goal: .intervals, minutes: 20, experience: .intermediate, history: TrainingHistory())
+        let cardio = CardioSession(day: CalendarDay(Date()), startedAt: Date(), plan: plan, isFinisher: true)
+        let context: [String: Any] = [CardioSession.contextKey: CardioSession.contextValue(cardio)]
+        let received = try #require(CardioSession.session(in: context))
+
+        let link = PhoneLink(defaults: defaults)
+        link.apply(signedIn: true, session: nil, age: nil, dayPlan: nil, cardio: received)
+        #expect(link.cardio == cardio)
+        link.apply(signedIn: true, session: nil, age: nil, dayPlan: nil, cardio: nil)
+        #expect(link.cardio == nil)
+    }
+
+    @Test func doneExercisingWaitsForThePhone() {
+        let link = PhoneLink.preview(session: .preview(resting: false))
+        #expect(!link.isHandedBack)
+        link.doneExercising()
+        #expect(link.isHandedBack)
+        // Still the phone's session until it finishes it.
+        #expect(link.session != nil)
+
+        // The phone started a finisher: the watch follows it.
+        let plan = CardioPlanner().plan(machine: .rower, goal: .steady, minutes: 10, experience: .beginner, history: TrainingHistory(), isFinisher: true)
+        link.apply(signedIn: true, session: nil, age: nil, dayPlan: nil, cardio: CardioSession(day: CalendarDay(Date()), startedAt: Date(), plan: plan, isFinisher: true))
+        #expect(!link.isHandedBack)
+    }
 }

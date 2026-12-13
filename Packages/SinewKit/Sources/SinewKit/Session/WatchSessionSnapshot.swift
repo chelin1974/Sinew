@@ -221,7 +221,7 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
             }
         case .skipRest:
             copy.restEndsAt = nil
-        case .undo, .finish:
+        case .undo, .finish, .doneExercising, .cardioPause, .cardioResume, .cardioSkip, .cardioStep:
             break
         }
         return copy
