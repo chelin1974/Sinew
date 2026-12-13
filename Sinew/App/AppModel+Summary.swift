@@ -33,7 +33,7 @@ extension AppModel {
         }
         guard session != nil || cardio != nil else { return }
 
-        var summary = WorkoutSummary.make(
+        var summary = WorkoutRecap.make(
             session: session,
             cardio: cardio,
             history: sessions.history,
@@ -48,7 +48,7 @@ extension AppModel {
     }
 
     /// The summary to open once the player has closed, then forgotten.
-    func takeFinishedSummary() -> WorkoutSummary? {
+    func takeFinishedSummary() -> WorkoutRecap? {
         defer { finishedSummaryID = nil }
         return finishedSummaryID.flatMap { summaries.summary($0) }
     }
@@ -72,7 +72,7 @@ extension AppModel {
 
     /// What's sent for advice: the workout, and what the coach needs to know about the user.
     /// Nil until the user has said how experienced they are.
-    func adviceRequest(for summary: WorkoutSummary, now: Date = Date()) -> WorkoutAdviceRequest? {
+    func adviceRequest(for summary: WorkoutRecap, now: Date = Date()) -> WorkoutAdviceRequest? {
         let profile = profileStore.profile
         guard let experience = profile.experience else { return nil }
         let (latest, earlier) = EatingRiskScreen.weighInsToCompare(weighIns(), upTo: summary.day)

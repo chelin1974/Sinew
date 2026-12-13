@@ -24,6 +24,8 @@ final class WorkoutManager: NSObject {
     private(set) var activeEnergyKcal: Double = 0
     /// When the current workout started; nil when there isn't one.
     private(set) var startedAt: Date?
+    /// The phone ended the session this workout tracked, so the phone has its summary and advice.
+    private(set) var endedFromPhone = false
     /// What the workout records right now: strength, or the cardio after it.
     private(set) var activityType: HKWorkoutActivityType = .traditionalStrengthTraining
     private(set) var rest = RestTimer()
@@ -54,6 +56,7 @@ final class WorkoutManager: NSObject {
         phase = .starting
         heartRate = nil
         activeEnergyKcal = 0
+        endedFromPhone = false
         do {
             guard WatchHealth.isAvailable else { throw WorkoutError.healthUnavailable }
             try await WatchHealth.requestAuthorization()
@@ -134,6 +137,13 @@ final class WorkoutManager: NSObject {
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
+    /// Ends the workout because the session it tracked ended on the phone.
+    func endFromPhone() {
+        guard isActive else { return }
+        endedFromPhone = true
+        end()
+    }
+
     func end() {
         guard isActive else { return }
         stopRest()
@@ -147,6 +157,7 @@ final class WorkoutManager: NSObject {
         session = nil
         builder = nil
         startedAt = nil
+        endedFromPhone = false
         phase = .idle
     }
 

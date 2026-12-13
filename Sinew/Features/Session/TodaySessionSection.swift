@@ -12,7 +12,7 @@ struct TodaySessionSection: View {
     /// The setup sheet started a session: open the player once the sheet has gone.
     @State private var playAfterSetup = false
     /// The workout summary on show: opened when a workout ends, or from today's card.
-    @State private var shownSummary: WorkoutSummary?
+    @State private var shownSummary: WorkoutRecap?
 
     var body: some View {
         Group {
@@ -40,7 +40,7 @@ struct TodaySessionSection: View {
             } else {
                 if let summary = model.summaries.latest(on: model.today) {
                     Section("Today's workout") {
-                        WorkoutSummaryRow(summary: summary) { shownSummary = summary }
+                        WorkoutRecapRow(summary: summary) { shownSummary = summary }
                     }
                 }
                 switch model.todaysPlan() {
@@ -96,7 +96,7 @@ struct TodaySessionSection: View {
             SessionPlayerView()
         }
         .sheet(item: $shownSummary) { summary in
-            WorkoutSummaryView(summaryID: summary.id)
+            WorkoutRecapView(summaryID: summary.id)
         }
     }
 

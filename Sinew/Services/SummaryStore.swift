@@ -8,7 +8,7 @@ import SinewKit
 @Observable
 final class SummaryStore {
     /// Oldest first.
-    private(set) var summaries: [WorkoutSummary] = []
+    private(set) var summaries: [WorkoutRecap] = []
     /// Heart rate and calories from the watch, for the summary of the workout in progress.
     private(set) var vitals = WorkoutVitals()
     /// A strength session finished to start a cardio finisher. Its summary waits for the cardio.
@@ -25,7 +25,7 @@ final class SummaryStore {
     static let vitalsKept: TimeInterval = 12 * 3600
 
     private struct Saved: Codable {
-        var summaries: [WorkoutSummary]
+        var summaries: [WorkoutRecap]
         var pendingStrength: PendingStrength?
     }
 
@@ -44,12 +44,12 @@ final class SummaryStore {
         vitals = vitalsFile.load() ?? WorkoutVitals()
     }
 
-    func summary(_ id: UUID) -> WorkoutSummary? {
+    func summary(_ id: UUID) -> WorkoutRecap? {
         summaries.last { $0.id == id }
     }
 
     /// The latest workout finished on `day`.
-    func latest(on day: CalendarDay) -> WorkoutSummary? {
+    func latest(on day: CalendarDay) -> WorkoutRecap? {
         summaries.last { $0.day == day }
     }
 
@@ -63,7 +63,7 @@ final class SummaryStore {
         }
     }
 
-    func add(_ summary: WorkoutSummary, now: Date = Date()) {
+    func add(_ summary: WorkoutRecap, now: Date = Date()) {
         summaries.removeAll { $0.id == summary.id }
         summaries.append(summary)
         summaries.sort { $0.finishedAt < $1.finishedAt }
@@ -73,7 +73,7 @@ final class SummaryStore {
         save()
     }
 
-    func update(_ id: UUID, _ change: (inout WorkoutSummary) -> Void) {
+    func update(_ id: UUID, _ change: (inout WorkoutRecap) -> Void) {
         guard let index = summaries.lastIndex(where: { $0.id == id }) else { return }
         change(&summaries[index])
         save()

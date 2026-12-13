@@ -3,7 +3,7 @@ import SinewKit
 
 /// The summary of a finished workout: the numbers straight away, then the coach's advice on rest,
 /// stretches and food when it arrives.
-struct WorkoutSummaryView: View {
+struct WorkoutRecapView: View {
     let summaryID: UUID
 
     @Environment(AppModel.self) private var model
@@ -43,7 +43,7 @@ struct WorkoutSummaryView: View {
 // MARK: - Numbers
 
 private struct WorkoutNumbersSection: View {
-    let summary: WorkoutSummary
+    let summary: WorkoutRecap
 
     private var units: BodyUnits { .current }
 
@@ -136,7 +136,7 @@ private struct HeartRateSection: View {
 }
 
 private struct HighlightsSection: View {
-    let summary: WorkoutSummary
+    let summary: WorkoutRecap
 
     private var units: BodyUnits { .current }
 
@@ -187,7 +187,7 @@ private struct HighlightsSection: View {
 }
 
 private struct ExercisesSection: View {
-    let strength: WorkoutSummary.Strength
+    let strength: WorkoutRecap.Strength
 
     private var units: BodyUnits { .current }
 
@@ -211,7 +211,7 @@ private struct ExercisesSection: View {
 // MARK: - Advice
 
 private struct AdviceSections: View {
-    let summary: WorkoutSummary
+    let summary: WorkoutRecap
 
     @Environment(AppModel.self) private var model
 
@@ -324,7 +324,7 @@ enum SummaryText {
     }
 
     /// "3 × 8 · top 100 kg", or "3 sets · 36 reps" for bodyweight work.
-    static func exercise(_ line: WorkoutSummary.ExerciseLine, units: BodyUnits) -> String {
+    static func exercise(_ line: WorkoutRecap.ExerciseLine, units: BodyUnits) -> String {
         let sets = line.sets == 1 ? "1 set" : "\(line.sets) sets"
         let reps = "\(line.reps) reps"
         guard let top = line.topLoadKg else { return "\(sets) · \(reps)" }
@@ -358,7 +358,7 @@ enum SummaryText {
 
 #Preview {
     let model = AppModel.preview()
-    let summary = WorkoutSummary(
+    let summary = WorkoutRecap(
         day: CalendarDay(Date()),
         finishedAt: Date(),
         strength: .init(sessionID: UUID(), duration: 52 * 60, totalVolumeKg: 8420, exercises: [
@@ -379,13 +379,13 @@ enum SummaryText {
         )
     )
     model.summaries.add(summary)
-    return WorkoutSummaryView(summaryID: summary.id)
+    return WorkoutRecapView(summaryID: summary.id)
         .environment(model)
 }
 
 /// Today's finished workout on the Today tab. Tapping it opens the summary.
-struct WorkoutSummaryRow: View {
-    let summary: WorkoutSummary
+struct WorkoutRecapRow: View {
+    let summary: WorkoutRecap
     let open: () -> Void
 
     @Environment(AppModel.self) private var model

@@ -5,7 +5,7 @@ import Foundation
 /// from the coach is added when it arrives.
 ///
 /// A workout is strength, cardio or both: a cardio finisher joins the strength session before it.
-public struct WorkoutSummary: Codable, Sendable, Hashable, Identifiable {
+public struct WorkoutRecap: Codable, Sendable, Hashable, Identifiable {
     public typealias Effort = WorkoutAdviceRequest.Exercise.Effort
 
     public struct Strength: Codable, Sendable, Hashable {
@@ -107,8 +107,8 @@ public struct WorkoutSummary: Codable, Sendable, Hashable, Identifiable {
         exercise: (ExerciseID) -> Exercise?,
         finishedAt: Date,
         day: CalendarDay
-    ) -> WorkoutSummary {
-        WorkoutSummary(
+    ) -> WorkoutRecap {
+        WorkoutRecap(
             id: session?.id ?? cardio?.id ?? UUID(),
             day: day,
             finishedAt: finishedAt,
@@ -177,7 +177,7 @@ public struct WorkoutSummary: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
-extension WorkoutSummary {
+extension WorkoutRecap {
     /// What's sent for advice, with what the coach needs to know about the user. Values the
     /// contract wouldn't accept are left out or kept to its limits.
     public func adviceRequest(

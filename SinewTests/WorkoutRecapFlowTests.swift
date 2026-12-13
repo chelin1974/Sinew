@@ -35,7 +35,7 @@ private let advice = WorkoutAdvice(
 
 @Suite("Workout summary on the iPhone")
 @MainActor
-struct WorkoutSummaryFlowTests {
+struct WorkoutRecapFlowTests {
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
     private func model(advice service: (any WorkoutAdviceService)? = nil) throws -> AppModel {
@@ -172,7 +172,7 @@ struct WorkoutSummaryFlowTests {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let store = SummaryStore(directory: directory)
-        let summary = WorkoutSummary(day: CalendarDay(start), finishedAt: start, activeEnergyKcal: 200)
+        let summary = WorkoutRecap(day: CalendarDay(start), finishedAt: start, activeEnergyKcal: 200)
         store.add(summary, now: start)
         store.update(summary.id) { $0.advice = advice }
         store.setPendingStrength(.init(sessionID: UUID(), finishedAt: start))

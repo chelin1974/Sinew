@@ -100,14 +100,14 @@ struct WorkoutVitalsTests {
 }
 
 @Suite("Workout summary")
-struct WorkoutSummaryTests {
+struct WorkoutRecapTests {
     @Test func addsUpWhatWasLifted() throws {
         let today = session("2026-12-12", [
             exercise(squat, [LoggedSet(loadKg: 100, reps: 8, rir: 2), LoggedSet(loadKg: 100, reps: 7, rir: 2)]),
             exercise(row, [LoggedSet(loadKg: 0, reps: 12)]),
         ])
         let history = TrainingHistory(sessions: [today])
-        let summary = WorkoutSummary.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(3000), day: day)
+        let summary = WorkoutRecap.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(3000), day: day)
         let strength = try #require(summary.strength)
         #expect(summary.id == today.id)
         #expect(strength.totalVolumeKg == 1500)
@@ -123,7 +123,7 @@ struct WorkoutSummaryTests {
         let earlier = session("2026-12-05", [exercise(squat, [LoggedSet(loadKg: 95, reps: 8, rir: 2)])])
         let today = session("2026-12-12", [exercise(squat, [LoggedSet(loadKg: 100, reps: 8, rir: 2)])])
         let history = TrainingHistory(sessions: [earlier, today])
-        let summary = WorkoutSummary.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(0), day: day)
+        let summary = WorkoutRecap.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(0), day: day)
         #expect(summary.records.map { $0.exerciseID } == [squat])
         #expect(summary.records.first?.estimatedOneRepMaxKg == 100 * (1 + 10.0 / 30))
     }
@@ -135,26 +135,26 @@ struct WorkoutSummaryTests {
             exercise(row, [LoggedSet(loadKg: 60, reps: 10, rir: 2)]),
         ])
         let history = TrainingHistory(sessions: [earlier, today])
-        let summary = WorkoutSummary.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(0), day: day)
+        let summary = WorkoutRecap.make(session: today, cardio: nil, history: history, exercise: { _ in nil }, finishedAt: at(0), day: day)
         #expect(summary.records.isEmpty)
     }
 
     @Test(arguments: [
-        ([0, 0, 1], WorkoutSummary.Effort.harder),
+        ([0, 0, 1], WorkoutRecap.Effort.harder),
         ([1, 0], .asPlanned),
         ([2, 3], .asPlanned),
         ([4, 4], .easier),
         ([], .asPlanned),
     ])
-    func comparesRepsInReserveWithTheTarget(rir: [Int], expected: WorkoutSummary.Effort) {
+    func comparesRepsInReserveWithTheTarget(rir: [Int], expected: WorkoutRecap.Effort) {
         let sets = rir.map { LoggedSet(loadKg: 100, reps: 8, rir: $0) } + [LoggedSet(loadKg: 100, reps: 8)]
-        #expect(WorkoutSummary.effort(sets, target: RIRTarget(1, 3)) == expected)
+        #expect(WorkoutRecap.effort(sets, target: RIRTarget(1, 3)) == expected)
     }
 
     @Test func aFinisherJoinsTheStrengthSession() {
         let today = session("2026-12-12", [exercise(squat, [LoggedSet(loadKg: 100, reps: 8, rir: 2)])], minutes: 40)
         let cardio = CardioRecord(day: day, machine: .bike, goal: .steady, duration: 600, segments: [], effort: .right, isFinisher: true)
-        let summary = WorkoutSummary.make(
+        let summary = WorkoutRecap.make(
             session: today, cardio: cardio, history: TrainingHistory(sessions: [today], cardio: [cardio]),
             exercise: { _ in nil }, finishedAt: at(3000), day: day
         )
@@ -164,7 +164,7 @@ struct WorkoutSummaryTests {
 
     @Test func takesCaloriesAndHeartRateFromTheWatch() throws {
         let cardio = CardioRecord(day: day, machine: .rower, goal: .intervals, duration: 120, segments: [])
-        var summary = WorkoutSummary.make(
+        var summary = WorkoutRecap.make(
             session: nil, cardio: cardio, history: TrainingHistory(cardio: [cardio]),
             exercise: { _ in nil }, finishedAt: at(120), day: day
         )
@@ -182,9 +182,9 @@ struct WorkoutSummaryTests {
 
 @Suite("Workout advice request")
 struct WorkoutAdviceRequestTests {
-    private func summary() -> WorkoutSummary {
+    private func summary() -> WorkoutRecap {
         let today = session("2026-12-12", [exercise(squat, [LoggedSet(loadKg: 100, reps: 8, rir: 0)])], minutes: 52)
-        var workout = WorkoutSummary.make(
+        var workout = WorkoutRecap.make(
             session: today, cardio: nil, history: TrainingHistory(sessions: [today]),
             exercise: { _ in nil }, finishedAt: at(0), day: day
         )
