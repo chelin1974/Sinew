@@ -26,6 +26,10 @@ import com.chelin1974.sinew.photos.PhotoReviewer;
 import com.chelin1974.sinew.claude.ClaudeCheck;
 import com.chelin1974.sinew.api.model.ConnectionCheck;
 import com.chelin1974.sinew.photos.ReviewFailedException;
+import com.chelin1974.sinew.api.model.WorkoutAdvice;
+import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
+import com.chelin1974.sinew.workouts.AdviceFailedException;
+import com.chelin1974.sinew.workouts.WorkoutAdvisor;
 import com.chelin1974.sinew.shared.Json;
 import java.util.Base64;
 import java.util.List;
@@ -55,7 +59,8 @@ import tools.jackson.databind.node.ObjectNode;
 @WebMvcTest(controllers = {
         ApiControllers.HealthController.class,
         ApiControllers.CoachController.class,
-        ApiControllers.PhotosController.class})
+        ApiControllers.PhotosController.class,
+        ApiControllers.WorkoutsController.class})
 @Import({SecurityConfiguration.class, ApiExceptionHandler.class, NoStoreFilter.class, ApiTest.Properties.class})
 @TestPropertySource(properties = "sinew.api-token=" + ApiTest.TOKEN)
 class ApiTest {
@@ -63,6 +68,7 @@ class ApiTest {
     static final String TOKEN = "test-token-0123456789abcdef0123456789abcdef";
     static final String COACH = "/v1/coach/messages";
     static final String PHOTOS = "/v1/photos/review";
+    static final String ADVICE = "/v1/workouts/advice";
 
     @TestConfiguration
     @EnableConfigurationProperties(SinewProperties.class)
@@ -80,6 +86,9 @@ class ApiTest {
 
     @MockitoBean
     ClaudeCheck claudeCheck;
+
+    @MockitoBean
+    WorkoutAdvisor advisor;
 
     static final CoachReply OK_REPLY = new CoachReply(CoachReply.StatusEnum.OK, "Hi", List.of(), List.of());
 
@@ -260,6 +269,51 @@ class ApiTest {
         void mapsReviewerErrorsToItsOwnCodes(RuntimeException error, int status, String code) throws Exception {
             when(reviewer.review(any())).thenThrow(error);
             post(PHOTOS, Contract.raw("photo-review-request.example.json"))
+                    .andExpect(status().is(status))
+                    .andExpect(jsonPath("$.error").value(code));
+        }
+    }
+
+    @Nested
+    class WorkoutAdviceRoute {
+
+        static final WorkoutAdvice ADVICE_RESPONSE = Json.MAPPER.treeToValue(
+                Contract.json("workout-advice-response.example.json"), WorkoutAdvice.class);
+
+        @Test
+        void passesAValidRequestToTheAdvisor() throws Exception {
+            when(advisor.advise(any())).thenReturn(ADVICE_RESPONSE);
+            post(ADVICE, Contract.raw("workout-advice-request.example.json"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                    .andExpect(content().json(Contract.raw("workout-advice-response.example.json"), true));
+
+            var captor = ArgumentCaptor.forClass(WorkoutAdviceRequest.class);
+            Mockito.verify(advisor).advise(captor.capture());
+            assertThat(captor.getValue().getDay()).hasToString("2026-12-12");
+        }
+
+        @Test
+        void rejectsAWorkoutWithNeitherStrengthNorCardio() throws Exception {
+            var json = (ObjectNode) Contract.json("workout-advice-request.example.json").deepCopy();
+            json.remove(List.of("strength", "cardio"));
+            post(ADVICE, json.toString()).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("invalid_request"));
+            Mockito.verifyNoInteractions(advisor);
+        }
+
+        static Stream<Arguments> adviceErrors() {
+            return Stream.of(
+                    Arguments.of(rateLimited(), 503, "advice_busy"),
+                    Arguments.of(serverError(), 502, "advice_unavailable"),
+                    Arguments.of(new AdviceFailedException("output isn't JSON"), 502, "advice_unavailable"));
+        }
+
+        @ParameterizedTest(name = "{0} becomes {1} {2}")
+        @MethodSource("adviceErrors")
+        void mapsErrors(RuntimeException error, int status, String code) throws Exception {
+            when(advisor.advise(any())).thenThrow(error);
+            post(ADVICE, Contract.raw("workout-advice-request.example.json"))
                     .andExpect(status().is(status))
                     .andExpect(jsonPath("$.error").value(code));
         }

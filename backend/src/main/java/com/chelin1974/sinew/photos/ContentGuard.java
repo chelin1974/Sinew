@@ -29,6 +29,11 @@ public final class ContentGuard {
             this.description = description;
         }
 
+        /** How to describe it to the model when asking again. */
+        public String description() {
+            return description;
+        }
+
         @Override
         public String toString() {
             return value;

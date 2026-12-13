@@ -1,0 +1,38 @@
+{
+  "day": "2026-12-12",
+  "goals": ["strength", "muscleGain"],
+  "experience": "intermediate",
+  "strength": {
+    "minutes": 52,
+    "total_volume_kg": 8420,
+    "exercises": [
+      {"name": "Back squat", "pattern": "squat", "sets": 4, "reps": 24, "top_load_kg": 100, "effort": "harder", "new_record": false},
+      {"name": "Romanian deadlift", "pattern": "hinge", "sets": 3, "reps": 30, "top_load_kg": 80, "effort": "as_planned", "new_record": true},
+      {"name": "Overhead press", "pattern": "verticalPush", "sets": 3, "reps": 24, "top_load_kg": 42.5, "effort": "as_planned", "new_record": false},
+      {"name": "Farmer's carry", "pattern": "carry", "sets": 3, "reps": 3, "top_load_kg": 32, "effort": "easier", "new_record": false}
+    ]
+  },
+  "cardio": {
+    "machine": "bike",
+    "goal": "steady",
+    "minutes": 10,
+    "felt": "right",
+    "finisher": true
+  },
+  "active_energy_kcal": 486,
+  "heart_rate": {
+    "average_bpm": 118,
+    "peak_bpm": 164,
+    "minutes_in_zones": [14, 24, 17, 6, 1]
+  },
+  "conditions": [
+    {"kind": "injury", "region": "shoulder", "status": "recovering"}
+  ],
+  "sessions_last_7_days": 3,
+  "next_session": "2026-12-14",
+  "body_weight_kg": 82.4,
+  "weighed_on": "2026-12-10",
+  "earlier_weight_kg": 81.1,
+  "earlier_weighed_on": "2026-11-12",
+  "height_cm": 180
+}
