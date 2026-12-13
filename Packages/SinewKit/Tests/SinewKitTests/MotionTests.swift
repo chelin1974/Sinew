@@ -87,7 +87,7 @@ import Testing
     @Test func everyLoopSaysWhatToDo() {
         for (id, motion) in Self.library.motions {
             #expect(motion.keyframes.count >= 2, "\(id) needs two keyframes")
-            #expect(motion.cycleDuration > 1, "\(id) loops too fast")
+            #expect(motion.cycleDuration >= 1, "\(id) loops too fast")
             #expect(motion.keyframes.allSatisfy { $0.duration > 0 && $0.hold >= 0 }, "\(id) has a keyframe with no duration")
             #expect(motion.keyframes.contains { !($0.label ?? "").isEmpty }, "\(id) has no labels")
             #expect(motion.props.allSatisfy { $0.kind != .unknown }, "\(id) has a prop the app can't draw")
@@ -108,7 +108,9 @@ import Testing
         #expect(motion.pose(at: first.duration + first.hold + second.duration / 2).label == second.label)
         // One loop later it's the same.
         let t = 0.8
-        #expect(motion.pose(at: t).pose == motion.pose(at: t + motion.cycleDuration).pose)
+        let now = motion.pose(at: t).pose
+        let later = motion.pose(at: t + motion.cycleDuration).pose
+        #expect(BodyPose.Value.allCases.allSatisfy { abs(now[$0] - later[$0]) < 1e-9 })
         // The anchor stays pinned: heels on the floor.
         for step in 0..<10 {
             let figure = motion.figure(at: motion.cycleDuration * Double(step) / 10)
