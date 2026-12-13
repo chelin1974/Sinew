@@ -126,7 +126,8 @@ extension AppModel {
     }
 
     func finishSession(now: Date = Date()) {
-        sessions.finish(at: now)
+        let record = sessions.finish(at: now)
+        workoutEnded(strength: record, cardio: nil, now: now)
         notifications.cancel(identifier: Self.restNotificationID)
         watchDoneExercising = false
     }
@@ -289,7 +290,7 @@ extension AppModel {
             // Only the set the watch showed as next, so a repeated tap records one set.
             sessions.update { $0.select(entryID) }
             guard sessions.active?.currentSet?.set.id == setID else { break }
-            if let workout { watchWorkout = workout }
+            if let workout { receiveWatchReport(workout, now: now) }
             await completeCurrentSet(now: now)
         case .extendRest(let seconds):
             await extendRest(by: seconds)

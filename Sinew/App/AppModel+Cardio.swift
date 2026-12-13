@@ -64,12 +64,15 @@ extension AppModel {
     }
 
     func finishCardio(effort: CardioEffort?, distanceKm: Double? = nil, now: Date = Date()) {
-        sessions.finishCardio(at: now, effort: effort, distanceKm: distanceKm)
+        let record = sessions.finishCardio(at: now, effort: effort, distanceKm: distanceKm)
         watchDoneExercising = false
+        workoutEnded(strength: nil, cardio: record, now: now)
     }
 
-    func discardCardio() {
+    func discardCardio(now: Date = Date()) {
         sessions.discardCardio()
         watchDoneExercising = false
+        // A strength session waiting for this finisher gets its summary on its own.
+        workoutEnded(strength: nil, cardio: nil, now: now)
     }
 }

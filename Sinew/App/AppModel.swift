@@ -20,6 +20,14 @@ final class AppModel {
     let coachNotes: CoachNotesStore
     /// The session in progress and finished sessions.
     let sessions: SessionStore
+    /// Summaries of finished workouts, and the watch's readings for the one in progress.
+    let summaries: SummaryStore
+    /// The summary of the workout that just ended, to open when the player closes.
+    var finishedSummaryID: UUID?
+    /// Summaries whose advice is being asked for.
+    var adviceLoading: Set<UUID> = []
+    /// Why advice couldn't be loaded, by summary.
+    var adviceErrors: [UUID: String] = [:]
     /// The watch's latest workout energy and heart rate, while it tracks a workout. Sets record
     /// calories from it.
     var watchWorkout: WatchWorkoutReport?
@@ -36,6 +44,8 @@ final class AppModel {
     @ObservationIgnored let watchLauncher: any WatchAppLaunching
     /// Nil until a server is set up.
     private(set) var photoReviewService: (any PhotoReviewService)?
+    /// Nil until a server is set up.
+    private(set) var adviceService: (any WorkoutAdviceService)?
 
     /// What to show for "where are you training today?".
     private(set) var gymSuggestion: GymSuggestion = .noGyms
@@ -61,6 +71,8 @@ final class AppModel {
         coachNotes: CoachNotesStore = CoachNotesStore(fileURL: nil),
         coachConversationURL: URL? = nil,
         sessions: SessionStore = SessionStore(directory: nil),
+        summaries: SummaryStore = SummaryStore(directory: nil),
+        adviceService: (any WorkoutAdviceService)? = nil,
         watchLauncher: any WatchAppLaunching = NoWatchLauncher(),
         calendar: Calendar = .current
     ) {
@@ -75,6 +87,8 @@ final class AppModel {
         reminders = CheckInReminders(notifications: notifications, calendar: calendar)
         self.notifications = notifications
         self.sessions = sessions
+        self.summaries = summaries
+        self.adviceService = adviceService
         self.watchLauncher = watchLauncher
         self.coachNotes = coachNotes
         coach = CoachModel(service: coachService, gate: redFlagGate, conversationURL: coachConversationURL)
@@ -98,6 +112,8 @@ final class AppModel {
             coachNotes: CoachNotesStore(fileURL: CoachNotesStore.defaultFileURL()),
             coachConversationURL: CoachModel.defaultConversationURL(),
             sessions: SessionStore(directory: SessionStore.defaultDirectory()),
+            summaries: SummaryStore(directory: SessionStore.defaultDirectory()),
+            adviceService: server?.adviceClient,
             watchLauncher: HealthKitWatchLauncher()
         )
     }
@@ -110,6 +126,8 @@ final class AppModel {
         photoReviewService: (any PhotoReviewService)? = nil,
         healthSource: (any HealthDataSource)? = nil,
         sessions: SessionStore? = nil,
+        summaries: SummaryStore? = nil,
+        adviceService: (any WorkoutAdviceService)? = nil,
         watchLauncher: any WatchAppLaunching = NoWatchLauncher(),
         calendar: Calendar = .current
     ) -> AppModel {
@@ -129,6 +147,8 @@ final class AppModel {
             // Previews and tests never touch the real settings.
             healthDefaults: UserDefaults(suiteName: "preview-\(UUID().uuidString)")!,
             sessions: sessions ?? SessionStore(directory: nil),
+            summaries: summaries ?? SummaryStore(directory: nil),
+            adviceService: adviceService,
             watchLauncher: watchLauncher,
             calendar: calendar
         )
@@ -335,6 +355,7 @@ final class AppModel {
         CoachServerSettings.save(settings)
         coach.configure(service: settings?.client)
         photoReviewService = settings?.photoReviewClient
+        adviceService = settings?.adviceClient
     }
 
     var coachState: CoachState {

@@ -83,6 +83,7 @@ struct CoachServerSettings: Equatable {
 
     var client: HTTPCoachClient { HTTPCoachClient(baseURL: url, token: token) }
     var photoReviewClient: HTTPPhotoReviewClient { HTTPPhotoReviewClient(baseURL: url, token: token) }
+    var adviceClient: HTTPWorkoutAdviceClient { HTTPWorkoutAdviceClient(baseURL: url, token: token) }
 }
 
 /// Generic passwords in this app's keychain, readable after the first unlock.

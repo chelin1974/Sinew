@@ -230,3 +230,27 @@ struct WorkoutAdviceRequestTests {
         #expect(request.heightCm == nil)
     }
 }
+
+@Suite("Weigh-ins to compare")
+struct WeighInsToCompareTests {
+    private func weighIn(_ day: String, _ kg: Double) -> EatingRiskScreen.WeighIn {
+        EatingRiskScreen.WeighIn(day: CalendarDay(day)!, weightKg: kg)
+    }
+
+    @Test func takesTheLatestAndOneAtLeastTwoWeeksBefore() {
+        let pair = EatingRiskScreen.weighInsToCompare([
+            weighIn("2026-12-10", 80), weighIn("2026-11-01", 82), weighIn("2026-11-20", 81), weighIn("2026-12-01", 80.5),
+        ])
+        #expect(pair.latest == weighIn("2026-12-10", 80))
+        #expect(pair.earlier == weighIn("2026-11-20", 81))
+    }
+
+    @Test func leavesOutWeighInsAfterTheDay() {
+        let pair = EatingRiskScreen.weighInsToCompare(
+            [weighIn("2026-12-20", 79), weighIn("2026-12-10", 80), weighIn("2026-11-01", 82)],
+            upTo: CalendarDay("2026-12-12")
+        )
+        #expect(pair.latest == weighIn("2026-12-10", 80))
+        #expect(pair.earlier == weighIn("2026-11-01", 82))
+    }
+}

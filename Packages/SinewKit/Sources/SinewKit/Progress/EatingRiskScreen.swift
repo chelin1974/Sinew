@@ -66,11 +66,18 @@ public enum EatingRiskScreen {
     /// days before it (or, failing that, the earliest). Weigh-ins can come from check-ins
     /// and from Apple Health, in any order.
     public static func assess(goals: [Goal], heightCm: Double?, weighIns: [WeighIn]) -> [Reason] {
-        let sorted = weighIns.sorted { $0.day < $1.day }
-        guard let latest = sorted.last else { return assess(goals: goals, heightCm: heightCm, latest: nil, earlier: nil) }
+        let (latest, earlier) = weighInsToCompare(weighIns)
+        return assess(goals: goals, heightCm: heightCm, latest: latest, earlier: earlier)
+    }
+
+    /// The latest weigh-in on or before `day` (any day when nil), and the latest one at least
+    /// `minimumDaysForRate` days before it, or failing that the earliest. In any order.
+    public static func weighInsToCompare(_ weighIns: [WeighIn], upTo day: CalendarDay? = nil) -> (latest: WeighIn?, earlier: WeighIn?) {
+        let sorted = weighIns.filter { day == nil || $0.day <= day! }.sorted { $0.day < $1.day }
+        guard let latest = sorted.last else { return (nil, nil) }
         let before = sorted.dropLast().filter { $0.day < latest.day }
         let earlier = before.last { $0.day.days(until: latest.day) >= minimumDaysForRate } ?? before.first
-        return assess(goals: goals, heightCm: heightCm, latest: latest, earlier: earlier)
+        return (latest, earlier)
     }
 
     /// Assesses the check-ins that have a weight, plus any other weigh-ins.

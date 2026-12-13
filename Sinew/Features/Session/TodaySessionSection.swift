@@ -11,6 +11,8 @@ struct TodaySessionSection: View {
     @State private var isPlanningCardio = false
     /// The setup sheet started a session: open the player once the sheet has gone.
     @State private var playAfterSetup = false
+    /// The workout summary on show: opened when a workout ends, or from today's card.
+    @State private var shownSummary: WorkoutSummary?
 
     var body: some View {
         Group {
@@ -36,6 +38,11 @@ struct TodaySessionSection: View {
                     .buttonStyle(.borderedProminent)
                 }
             } else {
+                if let summary = model.summaries.latest(on: model.today) {
+                    Section("Today's workout") {
+                        WorkoutSummaryRow(summary: summary) { shownSummary = summary }
+                    }
+                }
                 switch model.todaysPlan() {
                 case .failure(.needsProfile):
                     Section("Today's session") {
@@ -82,8 +89,14 @@ struct TodaySessionSection: View {
         }) {
             CardioSetupView(isFinisher: false) { playAfterSetup = true }
         }
-        .fullScreenCover(isPresented: $isPlaying) {
+        .fullScreenCover(isPresented: $isPlaying, onDismiss: {
+            // The workout just ended: show what was done, and the coach's advice.
+            if let summary = model.takeFinishedSummary() { shownSummary = summary }
+        }) {
             SessionPlayerView()
+        }
+        .sheet(item: $shownSummary) { summary in
+            WorkoutSummaryView(summaryID: summary.id)
         }
     }
 
