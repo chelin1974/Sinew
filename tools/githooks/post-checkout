@@ -1,0 +1,4 @@
+#!/bin/sh
+# $3 is 1 for a branch checkout, 0 for a file checkout; only branch checkouts change the file list.
+[ "$3" = "1" ] || exit 0
+exec "$(dirname "$0")/regenerate-project"
