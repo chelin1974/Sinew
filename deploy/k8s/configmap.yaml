@@ -1,0 +1,12 @@
+# Settings that aren't secret. The secrets (API token, Claude key) are in the `sinew-api` Secret,
+# which sinew-k8s.sh creates from your .env.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sinew-api
+  namespace: sinew
+data:
+  DEPLOYMENT_ENVIRONMENT: k8s
+  # To export traces, metrics and logs to an OpenTelemetry Collector, set these two:
+  # SPRING_PROFILES_ACTIVE: otel
+  # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability:4318
