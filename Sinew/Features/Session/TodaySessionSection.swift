@@ -8,12 +8,23 @@ struct TodaySessionSection: View {
     @State private var isAnsweringAboutYou = false
     @State private var isPlaying = false
     @State private var isSettingUp = false
+    @State private var isPlanningCardio = false
     /// The setup sheet started a session: open the player once the sheet has gone.
     @State private var playAfterSetup = false
 
     var body: some View {
         Group {
-            if let session = model.sessions.active {
+            if model.sessions.active == nil, let cardio = model.sessions.activeCardio {
+                Section(cardio.isFinisher ? "Cardio finisher in progress" : "Cardio in progress") {
+                    LabeledContent(cardio.plan.machine.displayName, value: cardio.plan.goal.displayName)
+                    Button {
+                        isPlaying = true
+                    } label: {
+                        Label("Resume cardio", systemImage: "play.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            } else if let session = model.sessions.active {
                 Section("Session in progress") {
                     LabeledContent(model.exerciseName(session.currentExercise?.exerciseID ?? ""),
                                    value: "\(session.setsCompleted) of \(session.totalSets) sets")
@@ -45,6 +56,7 @@ struct TodaySessionSection: View {
                 case .success(.restDay):
                     Section("Today's session") {
                         Label("Rest day", systemImage: "bed.double")
+                        cardioButton(footnote: "Easy cardio is fine on a rest day.")
                     }
                 case .success(.training):
                     plannedSection()
@@ -62,8 +74,33 @@ struct TodaySessionSection: View {
         }) {
             SessionSetupView { playAfterSetup = true }
         }
+        .sheet(isPresented: $isPlanningCardio, onDismiss: {
+            if playAfterSetup {
+                playAfterSetup = false
+                isPlaying = true
+            }
+        }) {
+            CardioSetupView(isFinisher: false) { playAfterSetup = true }
+        }
         .fullScreenCover(isPresented: $isPlaying) {
             SessionPlayerView()
+        }
+    }
+
+    /// Cardio on its own, if the gym has a treadmill, bike or rower.
+    @ViewBuilder
+    private func cardioButton(footnote: String?) -> some View {
+        if !model.cardioMachines().isEmpty {
+            Button {
+                isPlanningCardio = true
+            } label: {
+                Label("Plan cardio", systemImage: "figure.run.treadmill")
+            }
+            if let footnote {
+                Text(footnote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -93,6 +130,7 @@ struct TodaySessionSection: View {
                 Label("Plan and start", systemImage: "play.fill")
             }
             .buttonStyle(.borderedProminent)
+            cardioButton(footnote: nil)
         } header: {
             Text("Today's session")
         } footer: {

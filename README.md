@@ -100,7 +100,9 @@ Cardio is planned on the treadmill, bike or rower, whichever the gym has, either
 - **Settings**: speed and incline on the treadmill, level and cadence on the bike, damper and pace per 500 m on the rower. They start from the user's experience, then follow how the last session on that machine with that goal felt: a step harder if it was too easy, a step easier if it was too hard.
 - **During**: the current segment follows the clock. The user can pause, move on early, or change the settings, which carry on to the later segments of the same kind.
 
-The model and planner are in `Packages/SinewKit/Sources/SinewKit/Cardio`; finished sessions are kept in `TrainingHistory.cardio`. The iPhone screens and the watch come next.
+On the iPhone, **Plan cardio** on the Today tab (also on rest days) asks for the machine, steady or intervals, and the minutes, and shows the plan segment by segment. When a strength session's sets are done, the player offers **Add a cardio finisher** next to Finish; starting it saves the strength session first. The cardio player shows the current segment's settings, target zone and countdown, what's next, and the whole plan's progress, with Easier and Harder, Pause and Next segment. Finishing asks how it felt and, optionally, the distance from the machine.
+
+The model and planner are in `Packages/SinewKit/Sources/SinewKit/Cardio`, the screens in `Sinew/Features/Cardio`; finished sessions are kept in `TrainingHistory.cardio`. The watch comes next.
 
 ## Coach chat
 

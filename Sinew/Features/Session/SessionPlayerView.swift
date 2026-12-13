@@ -16,8 +16,18 @@ struct SessionPlayerView: View {
     @State private var swapping: WorkoutSession.ExerciseEntry?
     @State private var isAddingExercise = false
     @State private var isConfirmingFinish = false
+    @State private var isAddingFinisher = false
 
     var body: some View {
+        // A cardio finisher takes over once it starts, which also ends the strength session.
+        if model.sessions.active == nil, model.sessions.activeCardio != nil {
+            CardioPlayerView()
+        } else {
+            strengthPlayer
+        }
+    }
+
+    private var strengthPlayer: some View {
         NavigationStack(path: $path) {
             Group {
                 if let session = model.sessions.active {
@@ -41,14 +51,26 @@ struct SessionPlayerView: View {
                     }
                     .safeAreaInset(edge: .bottom) {
                         if session.currentSet == nil {
-                            Button {
-                                isConfirmingFinish = true
-                            } label: {
-                                Text("All sets done: Finish")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity)
+                            VStack(spacing: 8) {
+                                if !model.cardioMachines().isEmpty {
+                                    Button {
+                                        isAddingFinisher = true
+                                    } label: {
+                                        Label("Add a cardio finisher", systemImage: "figure.run.treadmill")
+                                            .font(.headline)
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                                Button {
+                                    isConfirmingFinish = true
+                                } label: {
+                                    Text("All sets done: Finish")
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
                             }
-                            .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .padding()
                             .background(.bar)
@@ -82,6 +104,9 @@ struct SessionPlayerView: View {
                     model.finishSession()
                     dismiss()
                 }
+                if !model.cardioMachines().isEmpty {
+                    Button("Add a cardio finisher") { isAddingFinisher = true }
+                }
                 Button("Discard session", role: .destructive) {
                     model.discardSession()
                     dismiss()
@@ -94,6 +119,9 @@ struct SessionPlayerView: View {
             }
             .sheet(isPresented: $isAddingExercise) {
                 AddExerciseView()
+            }
+            .sheet(isPresented: $isAddingFinisher) {
+                CardioSetupView(isFinisher: true) {}
             }
         }
     }
