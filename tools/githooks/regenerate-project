@@ -1,0 +1,14 @@
+#!/bin/sh
+# Regenerates Sinew.xcodeproj from project.yml so files added, removed or
+# renamed by a checkout, pull or rebase are picked up by Xcode.
+# --use-cache makes this a no-op when neither the spec nor the file list changed.
+
+cd "$(git rev-parse --show-toplevel)" || exit 0
+
+if ! command -v xcodegen >/dev/null 2>&1; then
+    echo "githooks: xcodegen not found; run 'brew install xcodegen' then 'xcodegen generate'." >&2
+    exit 0
+fi
+
+xcodegen generate --use-cache --quiet || echo "githooks: xcodegen generate failed; run it manually." >&2
+exit 0

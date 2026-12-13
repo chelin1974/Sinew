@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs after git merge and git pull (merge mode).
+exec "$(dirname "$0")/regenerate-project"

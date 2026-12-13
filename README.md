@@ -34,6 +34,12 @@ brew install xcodegen
 xcodegen generate
 ```
 
+Enable the repository's git hooks once per clone, so the project is regenerated automatically after every checkout, pull, merge and rebase (you still need to run `xcodegen generate` yourself after adding files locally):
+
+```bash
+git config core.hooksPath tools/githooks
+```
+
 ```bash
 open Sinew.xcodeproj
 ```

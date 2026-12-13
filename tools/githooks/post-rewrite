@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs after git rebase and git pull --rebase; amends ($1 = amend) don't change branches.
+[ "$1" = "rebase" ] || exit 0
+exec "$(dirname "$0")/regenerate-project"
