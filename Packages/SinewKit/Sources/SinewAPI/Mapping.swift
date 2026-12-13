@@ -27,6 +27,14 @@ private func uuid(_ string: String) throws -> UUID {
     return uuid
 }
 
+// MARK: - Connection check
+
+extension ConnectionCheck {
+    init(_ check: Components.Schemas.ConnectionCheck) throws {
+        self.init(claude: try convert(check.claude), model: check.model)
+    }
+}
+
 // MARK: - Coach request
 
 extension Components.Schemas.CoachRequest {

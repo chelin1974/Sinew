@@ -55,6 +55,15 @@ class ContractTest {
         assertThat((JsonNode) Json.MAPPER.valueToTree(response)).isEqualTo(json);
     }
 
+    @Test
+    void connectionCheckExampleRoundTrips() {
+        var json = Contract.json("connection-check-response.example.json");
+        var check = Json.MAPPER.treeToValue(json, com.chelin1974.sinew.api.model.ConnectionCheck.class);
+        assertThat(VALIDATOR.validate(check)).isEmpty();
+        assertThat((JsonNode) Json.MAPPER.valueToTree(check)).isEqualTo(json);
+        assertThat(check.getModel()).isEqualTo(com.chelin1974.sinew.coach.Coach.MODEL);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"photo-review-response.example.json", "photo-review-unclear-response.example.json"})
     void photoResponseExamplesRoundTrip(String name) {

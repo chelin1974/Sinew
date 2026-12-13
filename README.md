@@ -147,7 +147,7 @@ cd backend && ./mvnw spring-boot:run
 
 The server reads the `.env` at the top of the repository whether it's started from there, from `backend/` or from `backend/target`. Elsewhere, put `.env` in the folder you start it from, or name it with `-Dsinew.env-file=/path/to/.env`.
 
-It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, and save. To use a real iPhone, put the server behind HTTPS, for example with `tailscale serve 8787` (reachable only from your own devices) or on a host, and enter that address instead.
+It listens on `http://127.0.0.1:8787` and logs JSON lines. In the simulator, open **Profile → Coach server** (debug builds only), enter `http://localhost:8787` and the same token, tap **Test connection**, and save. The test checks, step by step, that the app reaches the server, that the server accepts the token, and that the server's Claude key works, and says what to fix when one doesn't. To use a real iPhone, put the server behind HTTPS, for example with `tailscale serve 8787` (reachable only from your own devices) or on a host, and enter that address instead.
 
 ### Keeping it running on a Mac
 

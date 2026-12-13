@@ -23,6 +23,8 @@ import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.config.SecurityConfiguration;
 import com.chelin1974.sinew.config.SinewProperties;
 import com.chelin1974.sinew.photos.PhotoReviewer;
+import com.chelin1974.sinew.claude.ClaudeCheck;
+import com.chelin1974.sinew.api.model.ConnectionCheck;
 import com.chelin1974.sinew.photos.ReviewFailedException;
 import com.chelin1974.sinew.shared.Json;
 import java.util.Base64;
@@ -76,6 +78,9 @@ class ApiTest {
     @MockitoBean
     PhotoReviewer reviewer;
 
+    @MockitoBean
+    ClaudeCheck claudeCheck;
+
     static final CoachReply OK_REPLY = new CoachReply(CoachReply.StatusEnum.OK, "Hi", List.of(), List.of());
 
     ResultActions post(String path, String body, String token) throws Exception {
@@ -103,6 +108,23 @@ class ApiTest {
     @Test
     void answersHealthChecks() throws Exception {
         mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(content().json("{\"status\": \"ok\"}"));
+    }
+
+    @Test
+    void checksTheConnectionWithTheRightToken() throws Exception {
+        when(claudeCheck.check()).thenReturn(new ConnectionCheck(ConnectionCheck.ClaudeEnum.KEY_REJECTED, "claude-opus-5-5"));
+        mvc.perform(MockMvcRequestBuilders.post("/v1/connection/check").header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().json("{\"claude\": \"key_rejected\", \"model\": \"claude-opus-5-5\"}", true));
+    }
+
+    @Test
+    void theConnectionCheckNeedsTheToken() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/v1/connection/check").header(HttpHeaders.AUTHORIZATION, "Bearer nope"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("unauthorized"));
+        Mockito.verifyNoInteractions(claudeCheck);
     }
 
     @Test

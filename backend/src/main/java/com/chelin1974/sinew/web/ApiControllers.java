@@ -7,9 +7,11 @@ import com.chelin1974.sinew.api.HealthApi;
 import com.chelin1974.sinew.api.PhotosApi;
 import com.chelin1974.sinew.api.model.CoachRequest;
 import com.chelin1974.sinew.api.model.CoachResponse;
+import com.chelin1974.sinew.api.model.ConnectionCheck;
 import com.chelin1974.sinew.api.model.Health;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
+import com.chelin1974.sinew.claude.ClaudeCheck;
 import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.photos.PhotoReviewer;
 import com.chelin1974.sinew.photos.ReviewFailedException;
@@ -26,9 +28,21 @@ public final class ApiControllers {
     @RestController
     public static class HealthController implements HealthApi {
 
+        private final ClaudeCheck claude;
+
+        public HealthController(ClaudeCheck claude) {
+            this.claude = claude;
+        }
+
         @Override
         public ResponseEntity<Health> health() {
             return ResponseEntity.ok(new Health(Health.StatusEnum.OK));
+        }
+
+        /** Only reached with the right token: the security filter answers 401 before this. */
+        @Override
+        public ResponseEntity<ConnectionCheck> checkConnection() {
+            return ResponseEntity.ok(claude.check());
         }
     }
 
