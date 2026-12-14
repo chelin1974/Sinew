@@ -8,6 +8,10 @@
 #   deploy/k8s/sinew-k8s.sh secret     only update the secret from .env, then restart
 #   deploy/k8s/sinew-k8s.sh build      only build the image where the cluster can use it
 #   deploy/k8s/sinew-k8s.sh check      check that the cluster answers and the image can be built for it
+#   deploy/k8s/sinew-k8s.sh update     pull this checkout, look for newer base images, k3s and tools,
+#                                      offer to upgrade them, then rebuild and deploy
+#   deploy/k8s/sinew-k8s.sh update --check   only report what's out of date; changes nothing
+#   deploy/k8s/sinew-k8s.sh update --yes     apply every upgrade without asking
 #   deploy/k8s/sinew-k8s.sh status | logs | restart | delete
 #
 # Uses the current kubectl context (kubectl config use-context colima, for example). Secrets come
@@ -21,6 +25,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="${SINEW_ENV_FILE:-$REPO_DIR/.env}"
 
 say() { printf '==> %s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 not found. $2"; }
@@ -182,14 +187,207 @@ cmd_delete() {
     kubectl delete namespace "$NAMESPACE"
 }
 
+# --- update ------------------------------------------------------------------------------------
+
+CHECK_ONLY=0
+ASSUME_YES=0
+UPDATES=()   # what's out of date, for the summary
+
+confirm() {
+    [ "$CHECK_ONLY" = 1 ] && return 1
+    [ "$ASSUME_YES" = 1 ] && return 0
+    [ -t 0 ] || { warn "not asking without a terminal; run with --yes to apply: $1"; return 1; }
+    local answer
+    read -r -p "$1 [y/N] " answer
+    case "$answer" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+# Fast-forwards this checkout to its upstream. Local changes to tracked files stop the update, so a
+# deploy is always built from commits.
+sync_repo() {
+    local branch upstream behind
+    branch="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD)"
+    upstream="$(git -C "$REPO_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)" \
+        || die "the branch '$branch' has no upstream to pull from. git branch -u origin/$branch"
+    [ "$branch" = main ] || warn "deploying the branch '$branch', not main"
+    say "Fetching $upstream"
+    git -C "$REPO_DIR" fetch --quiet "${upstream%%/*}"
+    behind="$(git -C "$REPO_DIR" rev-list --count "HEAD..$upstream")"
+    if [ "$behind" = 0 ]; then
+        say "The checkout is up to date ($(git -C "$REPO_DIR" rev-parse --short HEAD))"
+        return 1
+    fi
+    UPDATES+=("repository: $behind new commit(s) on $upstream")
+    git -C "$REPO_DIR" log --oneline "HEAD..$upstream" | sed 's/^/    /'
+    [ "$CHECK_ONLY" = 1 ] && return 1
+    if [ -n "$(git -C "$REPO_DIR" status --porcelain --untracked-files=no)" ]; then
+        die "the checkout has local changes. Commit or stash them, then run update again."
+    fi
+    git -C "$REPO_DIR" merge --ff-only --quiet "$upstream" \
+        || die "can't fast-forward '$branch' to $upstream. Has it diverged?"
+    say "Now at $(git -C "$REPO_DIR" rev-parse --short HEAD)"
+}
+
+# The images the Dockerfile builds FROM, e.g. eclipse-temurin:25-jre.
+base_images() { sed -n 's/^FROM[[:space:]]\{1,\}\([^[:space:]]*\).*/\1/p' "$REPO_DIR/backend/Dockerfile" | sort -u; }
+
+# Runs a docker-compatible CLI where the cluster's images live: Colima's nerdctl for containerd,
+# docker otherwise (cmd_check has already picked the docker context).
+images_cli() {
+    local ctx
+    ctx="$(context)"
+    if is_colima "$ctx" && [ "$(colima_runtime "$(colima_profile "$ctx")")" = containerd ]; then
+        colima nerdctl -p "$(colima_profile "$ctx")" -- --namespace k8s.io "$@"
+    else
+        docker "$@"
+    fi
+}
+
+# Pulls the base images, so the build uses the newest JDK and JRE patch releases, and says which
+# changed. With --check, only compares with the registry.
+update_base_images() {
+    local image before after
+    for image in $(base_images); do
+        before="$(images_cli image inspect --format '{{index .RepoDigests 0}}' "$image" 2>/dev/null || true)"
+        if [ "$CHECK_ONLY" = 1 ]; then
+            after="$(images_cli buildx imagetools inspect --format '{{.Manifest.Digest}}' "$image" 2>/dev/null || true)"
+            if [ -z "$after" ]; then
+                say "Base image $image: can't compare with the registry without pulling; the next update pulls it"
+            elif [ "${before#*@}" != "${after#*@}" ]; then
+                UPDATES+=("base image $image: a newer build is published")
+            else
+                say "Base image $image is current"
+            fi
+            continue
+        fi
+        say "Pulling $image"
+        images_cli pull --quiet "$image" >/dev/null
+        after="$(images_cli image inspect --format '{{index .RepoDigests 0}}' "$image" 2>/dev/null || true)"
+        if [ -n "$before" ] && [ "$before" = "$after" ]; then
+            say "Base image $image is current"
+        else
+            UPDATES+=("base image $image: updated to ${after#*@}")
+        fi
+    done
+}
+
+# The newest k3s release in a channel ("stable", or a minor such as "v1.33"), from the k3s
+# project's update server; empty if the channel doesn't exist.
+k3s_channel() {
+    curl -fsSI --max-time 10 "https://update.k3s.io/v1-release/channels/$1" 2>/dev/null \
+        | tr -d '\r' | sed -n 's#^[Ll]ocation:.*/tag/##p' | sed 's/%2B/+/g' | tail -n 1 || true
+}
+
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$2" ]; }
+
+# Looks for a newer k3s and, on Colima, offers to restart the cluster with it: first the newest
+# patch of the running minor version, otherwise the next minor (Kubernetes upgrades one minor at a
+# time). Restarting the cluster stops the server for a minute or two.
+update_k3s() {
+    local ctx running minor patch next target profile
+    ctx="$(context)"
+    running="$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}' 2>/dev/null || true)"
+    case "$running" in
+        *k3s*) ;;
+        "") warn "can't read the cluster's Kubernetes version"; return ;;
+        *) say "Kubernetes $running isn't k3s; update it with $ctx's own tools"; return ;;
+    esac
+    minor="$(printf '%s' "$running" | sed -n 's/^\(v[0-9]*\.[0-9]*\)\..*/\1/p')"
+    patch="$(k3s_channel "$minor")"
+    next="$(k3s_channel "v1.$(( ${minor#v1.} + 1 ))")"
+    if [ -z "$patch" ]; then
+        warn "can't reach update.k3s.io to look for k3s updates"
+        return
+    fi
+    if newer "$running" "$patch"; then
+        target="$patch"
+    elif [ -n "$next" ] && newer "$running" "$next"; then
+        target="$next"
+    else
+        say "k3s $running is the newest release of its line"
+        return
+    fi
+    UPDATES+=("k3s: $running → $target (newest stable: $(k3s_channel stable))")
+    if ! is_colima "$ctx"; then
+        say "k3s $target is available; this script upgrades k3s only on Colima"
+        return
+    fi
+    profile="$(colima_profile "$ctx")"
+    confirm "Restart Colima ($profile) with k3s $target? The server is down while it restarts." || return 0
+    say "Restarting Colima ($profile) with k3s $target"
+    colima stop -p "$profile"
+    colima start -p "$profile" --kubernetes --kubernetes-version "$target"
+    say "Waiting for the node to be ready"
+    kubectl wait --for=condition=Ready node --all --timeout=300s >/dev/null
+    running="$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}')"
+    [ "$running" = "$target" ] || warn "the cluster runs k3s $running, not $target"
+}
+
+# Homebrew upgrades for the tools around the cluster. A newer Colima takes effect at its next restart.
+update_tools() {
+    command -v brew >/dev/null 2>&1 || return 0
+    local outdated=() tool all
+    all="$(brew outdated --formula --quiet 2>/dev/null || true)"
+    for tool in colima lima docker kubectl; do
+        if printf '%s\n' "$all" | grep -qx "$tool"; then outdated+=("$tool"); fi
+    done
+    if [ "${#outdated[@]}" = 0 ]; then
+        say "Homebrew tools are current"
+        return
+    fi
+    UPDATES+=("Homebrew: ${outdated[*]}")
+    brew outdated --formula --verbose "${outdated[@]}" 2>/dev/null | sed 's/^/    /' || true
+    confirm "Upgrade ${outdated[*]} with Homebrew?" || return 0
+    brew upgrade --formula "${outdated[@]}"
+}
+
+summary() {
+    if [ "${#UPDATES[@]}" = 0 ]; then
+        say "Nothing was out of date"
+    else
+        say "$([ "$CHECK_ONLY" = 1 ] && echo "Out of date" || echo "Found"):"
+        printf '    %s\n' "${UPDATES[@]}"
+    fi
+}
+
+cmd_update() {
+    local arg synced=0
+    for arg in "$@"; do
+        case "$arg" in
+            --check) CHECK_ONLY=1 ;;
+            --yes|-y) ASSUME_YES=1 ;;
+            --synced) synced=1 ;;
+            *) die "unknown option $arg (update takes --check and --yes)" ;;
+        esac
+    done
+    if [ "$synced" = 1 ]; then
+        [ -n "${SINEW_UPDATE_PULLED:-}" ] && UPDATES+=("$SINEW_UPDATE_PULLED")
+    elif sync_repo; then
+        # The pull may have changed this script; carry on with the new one.
+        export SINEW_UPDATE_PULLED="${UPDATES[0]}"
+        exec "$REPO_DIR/deploy/k8s/sinew-k8s.sh" update --synced "$@"
+    fi
+    cmd_check
+    update_tools
+    update_k3s
+    update_base_images
+    if [ "$CHECK_ONLY" = 1 ]; then
+        summary
+        return
+    fi
+    cmd_deploy
+    summary
+}
+
 case "${1:-}" in
     deploy) cmd_deploy ;;
     secret) cmd_secret; cmd_restart ;;
     build) cmd_build ;;
     check) cmd_check ;;
+    update) shift; cmd_update "$@" ;;
     status) cmd_status ;;
     logs) cmd_logs ;;
     restart) cmd_restart ;;
     delete) cmd_delete ;;
-    *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

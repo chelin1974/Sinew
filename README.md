@@ -195,7 +195,21 @@ kubectl config use-context orbstack
 deploy/k8s/sinew-k8s.sh deploy
 ```
 
-`deploy` builds the image from your checkout (tagged with the commit), creates the `sinew-api` Secret from your `.env`, applies `deploy/k8s`, rolls out the new pod and waits until it's healthy on `http://127.0.0.1:8787`. Run it again after pulling `main` to update. `secret` updates only the secret (after changing `.env`), `check` checks that the cluster answers and the image can be built for it, `build` only builds the image, and `status`, `logs`, `restart` and `delete` do what they say.
+`deploy` builds the image from your checkout (tagged with the commit), creates the `sinew-api` Secret from your `.env`, applies `deploy/k8s`, rolls out the new pod and waits until it's healthy on `http://127.0.0.1:8787`. `secret` updates only the secret (after changing `.env`), `check` checks that the cluster answers and the image can be built for it, `build` only builds the image, and `status`, `logs`, `restart` and `delete` do what they say.
+
+To update everything in one go:
+
+```bash
+deploy/k8s/sinew-k8s.sh update
+```
+
+`update` fast-forwards the checkout to its upstream and carries on with the pulled copy of the script. It then looks for newer versions of:
+
+- **Homebrew tools**: `colima`, `lima`, `docker` and `kubectl`.
+- **k3s**: first the newest patch of the running version, otherwise the next minor version, because Kubernetes upgrades one minor version at a time.
+- **Base images**: the Temurin JDK and JRE images the Dockerfile builds from, which pick up Java patch releases.
+
+The base images are always pulled. Upgrading the tools or k3s is offered with a question first. A k3s upgrade restarts Colima, which stops the server for a minute or two. Last, it deploys as `deploy` does and lists what it found. `update --check` only reports what's out of date and changes nothing; `update --yes` applies every upgrade without asking. Local changes to tracked files stop the update, so what's deployed is always a commit.
 
 - **Secrets**: `SINEW_API_TOKEN` and `ANTHROPIC_API_KEY` from `.env`, both required. `ant auth login` can't be used inside a container, so the cluster needs an API key. The secret is created from `.env` through kubectl, never written into the repository.
 - **The phone**: as with the launchd service, put HTTPS in front with `tailscale serve --bg 8787` and point the app at the Mac's Tailscale address.
