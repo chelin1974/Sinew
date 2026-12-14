@@ -31,7 +31,7 @@ struct WatchRootView: View {
         // Everything is finished on the phone: the workout tracking it ends too. A finisher
         // starts before the strength session ends, so the workout carries on into it.
         .onChange(of: phone.session == nil && phone.cardio == nil) { _, ended in
-            if ended && workout.isActive { workout.end() }
+            if ended && workout.isActive { workout.endFromPhone() }
         }
         // Cardio started: tracked as a walk, run, ride or row from here.
         .onChange(of: phone.cardio?.id, initial: true) { _, id in
@@ -256,6 +256,14 @@ struct WorkoutSummaryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(summary.lines, id: \.self) { Text($0) }
+                if workout.endedFromPhone {
+                    Label("See details on iPhone", systemImage: "iphone")
+                        .font(.footnote)
+                        .foregroundStyle(.tint)
+                    Text("Records, heart-rate zones and your coach's advice on rest, stretches and food.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Text("Saved to Apple Health.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

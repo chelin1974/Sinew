@@ -19,6 +19,13 @@ struct WorkoutManagerTests {
         #expect(workout.activityType == .traditionalStrengthTraining)
     }
 
+    @Test func endingFromThePhoneDoesNothingWithoutAWorkout() {
+        let workout = WorkoutManager()
+        workout.endFromPhone()
+        #expect(workout.phase == .idle)
+        #expect(!workout.endedFromPhone)
+    }
+
     @Test func cardioIsRecordedAsTheRightActivity() {
         #expect(CardioActivity.walking.workoutType == .walking)
         #expect(CardioActivity.running.workoutType == .running)

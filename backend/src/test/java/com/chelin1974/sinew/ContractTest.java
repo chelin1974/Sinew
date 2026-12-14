@@ -9,10 +9,13 @@ import com.chelin1974.sinew.api.model.CoachRequest;
 import com.chelin1974.sinew.api.model.CoachResponse;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
+import com.chelin1974.sinew.api.model.WorkoutAdvice;
+import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
 import com.chelin1974.sinew.coach.CoachTools;
 import com.chelin1974.sinew.photos.PhotoPrompt;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.shared.SharedData;
+import com.chelin1974.sinew.workouts.AdvicePrompt;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
@@ -43,6 +46,18 @@ class ContractTest {
         var photos = Json.MAPPER.treeToValue(Contract.json("photo-review-request.example.json"), PhotoReviewRequest.class);
         assertThat(VALIDATOR.validate(photos)).isEmpty();
         assertThat(photos.getCurrent().getPhotos().getFirst().getJpeg()).startsWith((byte) 0xff, (byte) 0xd8);
+
+        var advice = Json.MAPPER.treeToValue(Contract.json("workout-advice-request.example.json"), WorkoutAdviceRequest.class);
+        assertThat(VALIDATOR.validate(advice)).isEmpty();
+        assertThat(advice.getCardio().getFinisher()).isTrue();
+    }
+
+    @Test
+    void adviceResponseExampleRoundTrips() {
+        var json = Contract.json("workout-advice-response.example.json");
+        var advice = Json.MAPPER.treeToValue(json, WorkoutAdvice.class);
+        assertThat(VALIDATOR.validate(advice)).isEmpty();
+        assertThat((JsonNode) Json.MAPPER.valueToTree(advice)).isEqualTo(json);
     }
 
     @ParameterizedTest
@@ -121,6 +136,21 @@ class ContractTest {
         for (var field : specFields) {
             assertThat(enumValues(output.path(field))).as(field).isEqualTo(enumValues(resolve(spec.path(field))));
         }
+    }
+
+    @Test
+    void adviceOutputSchemaMatchesTheSpec() {
+        var spec = Contract.schema("WorkoutAdvice").path("properties");
+        var output = Json.MAPPER.valueToTree(AdvicePrompt.OUTPUT_SCHEMA).path("properties");
+        var specFields = new ArrayList<String>(spec.propertyNames());
+        specFields.remove("supportive");
+        assertThat(output.propertyNames()).containsExactlyElementsOf(specFields);
+        assertThat(output.path("next_session").path("properties").propertyNames())
+                .containsExactlyElementsOf(Contract.schema("NextSessionAdvice").path("properties").propertyNames());
+        assertThat(enumValues(output.path("next_session").path("properties").path("intensity")))
+                .isEqualTo(enumValues(Contract.schema("Intensity")));
+        assertThat(output.path("stretches").path("items").path("properties").propertyNames())
+                .containsExactlyElementsOf(Contract.schema("Stretch").path("properties").propertyNames());
     }
 
     /** Follows `$ref`s into the spec's components. */

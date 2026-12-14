@@ -1,0 +1,23 @@
+{
+  "headline": "A strong lower-body day, with a new best on the Romanian deadlift.",
+  "next_session": {
+    "intensity": "as_planned",
+    "note": "Your squats felt harder than planned, but with a rest day before Monday you should be ready to go as planned."
+  },
+  "recovery": [
+    "Aim for a full night's sleep tonight; that's when most of the repair happens.",
+    "Drink a large glass of water now and keep sipping through the evening.",
+    "An easy 20-minute walk tomorrow will help stiff legs loosen up."
+  ],
+  "stretches": [
+    {"name": "Kneeling hip flexor stretch", "target": "Hip flexors", "seconds": 40, "note": "Kneel on one knee, tuck your pelvis under and shift forward until you feel the front of the hip."},
+    {"name": "Standing hamstring stretch", "target": "Hamstrings", "seconds": 40, "note": "Rest one heel on a low step, keep your back long and hinge forward from the hips."},
+    {"name": "Couch stretch", "target": "Quads", "seconds": 30, "note": "With one knee against a wall or bench behind you, lift your chest until the front of the thigh stretches."}
+  ],
+  "nutrition": [
+    "Have a meal with 30 to 40 g of protein in the next couple of hours to support muscle repair.",
+    "Include some carbohydrate, such as rice, potatoes or bread, to refill after a long session.",
+    "Spread protein over the day too: three or four meals with a good portion each works well for muscle gain."
+  ],
+  "supportive": false
+}
