@@ -20,7 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
-        <anthropic-java.version>3.18.0</anthropic-java.version>
+        <anthropic-java.version>3.21.0</anthropic-java.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <!-- The contract and SinewKit's shared data live outside this folder. -->
         <repository.root>${project.basedir}/..</repository.root>
