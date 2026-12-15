@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lgtm
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  replicas: 1
+  # One pod owns the volume, so the old one stops before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lgtm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lgtm
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # The image supports any user in group 0.
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 0
+        fsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: lgtm
+          image: grafana/otel-lgtm:0.43.0
+          ports:
+            - name: grafana
+              containerPort: 3000
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+          env:
+            # Sign in with a password instead of the image's default of anonymous admins.
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "false"
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            # Used when Grafana first creates its database; see sinew-k8s.sh grafana-password to change it.
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-admin
+                  key: password
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: /otel-lgtm/sinew-dashboards/sinew-dashboard.json
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+          # Ready once the collector, Prometheus, Tempo, Loki and Grafana all answer.
+          startupProbe:
+            exec:
+              command: ["/otel-lgtm/docker/healthcheck.sh"]
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["/otel-lgtm/docker/healthcheck.sh"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: grafana
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # Tempo keeps a shutdown marker here; everything worth keeping is under /data.
+            - name: tempo-scratch
+              mountPath: /var/tempo
+            - name: dashboards
+              mountPath: /otel-lgtm/sinew-dashboards
+            - name: dashboards
+              mountPath: /otel-lgtm/grafana/conf/provisioning/dashboards/sinew.yaml
+              subPath: dashboards.yaml
+      volumes:
+        - name: tempo-scratch
+          emptyDir: {}
+        - name: data
+          persistentVolumeClaim:
+            claimName: lgtm-data
+        - name: dashboards
+          configMap:
+            name: sinew-dashboards

@@ -12,7 +12,8 @@ import io.micrometer.observation.ObservationRegistry;
  * A {@link MessageCreator} that traces and measures each call to Claude, following the
  * OpenTelemetry GenAI semantic conventions: a span named "chat {model}", the
  * {@code gen_ai.client.operation} duration and the {@code gen_ai.client.token.usage}
- * histogram. Every attribute has a small, fixed set of values; prompts and replies are never
+ * histogram ("input" and "output", plus "cache_read" and "cache_creation" for prompt caching, which
+ * is billed at other rates). Every attribute has a small, fixed set of values; prompts and replies are never
  * recorded.
  */
 public final class ObservedMessages implements MessageCreator {
@@ -45,8 +46,12 @@ public final class ObservedMessages implements MessageCreator {
             var message = messages.create(params);
             observation.lowCardinalityKeyValue("gen_ai.response.finish_reasons",
                     message.stopReason().map(StopReason::toString).orElse("none"));
-            recordTokens(model, "input", message.usage().inputTokens());
-            recordTokens(model, "output", message.usage().outputTokens());
+            var usage = message.usage();
+            recordTokens(model, "input", usage.inputTokens());
+            recordTokens(model, "output", usage.outputTokens());
+            // Cached prompt tokens are billed differently from input, so they're counted apart.
+            usage.cacheReadInputTokens().filter(tokens -> tokens > 0).ifPresent(tokens -> recordTokens(model, "cache_read", tokens));
+            usage.cacheCreationInputTokens().filter(tokens -> tokens > 0).ifPresent(tokens -> recordTokens(model, "cache_creation", tokens));
             return message;
         });
     }

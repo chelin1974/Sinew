@@ -1,0 +1,19 @@
+# kubectl apply -k deploy/k8s/observability
+# Grafana's all-in-one OpenTelemetry stack: an OpenTelemetry Collector that the backend sends to,
+# Prometheus (metrics), Tempo (traces), Loki (logs) and Grafana with the Sinew dashboard.
+# The `grafana-admin` Secret isn't here: sinew-k8s.sh creates it, so no password is ever written
+# into the repository.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+# A changed dashboard gets a new ConfigMap name, which rolls out a new pod that loads it.
+configMapGenerator:
+  - name: sinew-dashboards
+    files:
+      - sinew-dashboard.json
+      - dashboards.yaml

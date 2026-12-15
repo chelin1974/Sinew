@@ -1,0 +1,10 @@
+# Loads the Sinew dashboard into Grafana at startup. Grafana keeps it in sync with the file, so
+# edits made in Grafana are replaced on the next deploy; save a copy under another name to experiment.
+apiVersion: 1
+providers:
+  - name: sinew
+    folder: Sinew
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/sinew-dashboards

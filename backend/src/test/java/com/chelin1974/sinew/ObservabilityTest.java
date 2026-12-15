@@ -11,7 +11,9 @@ import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.shared.RedFlagGate;
 import com.chelin1974.sinew.shared.SharedData;
+import com.chelin1974.sinew.workouts.WorkoutAdvisor;
 import com.chelin1974.sinew.api.model.CoachRequest;
+import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
 import io.micrometer.common.KeyValue;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
@@ -20,10 +22,12 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The spans and metrics the coach and its calls to Claude produce, and what they leave out. */
+/** The spans and metrics the coach, the advisor and their calls to Claude produce, and what they leave out. */
 class ObservabilityTest {
 
     private static final RedFlagGate GATE = RedFlagGate.load(SharedData.bundled());
@@ -86,6 +90,20 @@ class ObservabilityTest {
         assertThat(meters.get("gen_ai.client.operation").tag("sinew.feature", "coach").timer().count()).isEqualTo(1);
         assertThat(meters.get("gen_ai.client.token.usage").tag("gen_ai.token.type", "input").summary().count()).isEqualTo(1);
         assertThat(meters.get("gen_ai.client.token.usage").tag("gen_ai.token.type", "output").summary().count()).isEqualTo(1);
+        // Nothing was cached, so there's nothing to count.
+        assertThat(meters.find("gen_ai.client.token.usage").tag("gen_ai.token.type", "cache_read").summary()).isNull();
+    }
+
+    @Test
+    void cachedTokensAreCountedApart() {
+        var usage = Map.<String, Object>of("input_tokens", 50, "output_tokens", 20,
+                "cache_creation_input_tokens", 300, "cache_read_input_tokens", 2000);
+        coach(new FakeMessages(message(List.of(text("Ease off the depth for a week.")), "end_turn", usage))).respond(request(USER_TEXT));
+
+        var tokens = meters.get("gen_ai.client.token.usage").tag("sinew.feature", "coach");
+        assertThat(tokens.tag("gen_ai.token.type", "input").summary().totalAmount()).isEqualTo(50);
+        assertThat(meters.get("gen_ai.client.token.usage").tag("gen_ai.token.type", "cache_read").summary().totalAmount()).isEqualTo(2000);
+        assertThat(meters.get("gen_ai.client.token.usage").tag("gen_ai.token.type", "cache_creation").summary().totalAmount()).isEqualTo(300);
     }
 
     @Test
@@ -118,5 +136,43 @@ class ObservabilityTest {
         assertThat(values).noneMatch(value -> value.contains("knees") || value.contains("Ease off"));
         assertThat(meters.getMeters()).flatExtracting(meter -> meter.getId().getTags())
                 .noneMatch(tag -> tag.getValue().contains("knees") || tag.getValue().contains("Ease off"));
+    }
+
+    private WorkoutAdvisor advisor(FakeMessages fake) {
+        return new WorkoutAdvisor(new ObservedMessages(fake, "workouts", observations, meters), new RecordingLog(), observations);
+    }
+
+    private static WorkoutAdviceRequest adviceRequest() {
+        return Json.MAPPER.treeToValue(Contract.json("workout-advice-request.example.json"), WorkoutAdviceRequest.class);
+    }
+
+    private static com.anthropic.models.messages.Message advice(String recovery) {
+        var output = new LinkedHashMap<String, Object>();
+        output.put("headline", "A strong lower-body day.");
+        output.put("next_session", Map.of("intensity", "as_planned", "note", "You have a rest day before Monday."));
+        output.put("recovery", List.of(recovery));
+        output.put("stretches", List.of(Map.of("name", "Standing hamstring stretch", "target", "Hamstrings", "seconds", 40,
+                "note", "Rest one heel on a low step and hinge forward from the hips.")));
+        output.put("nutrition", List.of("Have a meal with 30 to 40 g of protein in the next couple of hours."));
+        return message(List.of(text(Json.MAPPER.writeValueAsString(output))), "end_turn");
+    }
+
+    @Test
+    void workoutAdviceIsTimedWithHowItEnded() {
+        advisor(new FakeMessages(advice("Aim for a full night's sleep tonight."))).advise(adviceRequest());
+
+        assertThat(context("sinew.workouts.advice").getContextualName()).isEqualTo("WorkoutAdvisor.advise");
+        assertThat(meters.get("sinew.workouts.advice").tag("sinew.outcome", "advice").timer().count()).isEqualTo(1);
+        assertThat(meters.get("gen_ai.client.operation").tag("sinew.feature", "workouts").timer().count()).isEqualTo(1);
+    }
+
+    @Test
+    void workoutAdviceCountsRetriesAndRefusals() {
+        advisor(new FakeMessages(advice("You could lose some weight around the middle."), advice("Sleep well tonight.")))
+                .advise(adviceRequest());
+        advisor(new FakeMessages(message(List.of(text("")), "refusal"))).advise(adviceRequest());
+
+        assertThat(meters.get("sinew.workouts.advice").tag("sinew.outcome", "retried").timer().count()).isEqualTo(1);
+        assertThat(meters.get("sinew.workouts.advice").tag("sinew.outcome", "refusal").timer().count()).isEqualTo(1);
     }
 }

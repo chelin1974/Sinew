@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs the Sinew backend in a Kubernetes cluster: builds the image on this machine, puts your
-# secrets in a Secret, and applies deploy/k8s. Made for a single-machine cluster on a Mac mini
+# secrets in a Secret, and applies deploy/k8s, with Grafana and the OpenTelemetry stack from
+# deploy/k8s/observability next to it. Made for a single-machine cluster on a Mac mini
 # (OrbStack, Colima with k3s, Docker Desktop or Rancher Desktop), and also works with kind, k3d and
 # minikube.
 #
@@ -12,15 +13,20 @@
 #                                      offer to upgrade them, then rebuild and deploy
 #   deploy/k8s/sinew-k8s.sh update --check   only report what's out of date; changes nothing
 #   deploy/k8s/sinew-k8s.sh update --yes     apply every upgrade without asking
+#   deploy/k8s/sinew-k8s.sh observability      deploy Grafana and check that metrics, logs and traces arrive
+#   deploy/k8s/sinew-k8s.sh grafana-password   show Grafana's admin password; --reset sets it from .env
 #   deploy/k8s/sinew-k8s.sh status | logs | restart | delete
 #
 # Uses the current kubectl context (kubectl config use-context colima, for example). Secrets come
-# from the repository's .env: SINEW_API_TOKEN and ANTHROPIC_API_KEY, both required. Set SINEW_ENV_FILE
-# to use another file.
+# from the repository's .env: SINEW_API_TOKEN and ANTHROPIC_API_KEY, both required, and optionally
+# GRAFANA_ADMIN_PASSWORD (one is generated otherwise). Set SINEW_ENV_FILE to use another file.
 set -euo pipefail
 
 NAMESPACE="sinew"
 APP="sinew-api"
+OBS_NAMESPACE="observability"
+GRAFANA_PORT=3000           # where the cluster publishes Grafana on this machine
+GRAFANA_TAILNET_PORT=8789   # where `tailscale serve` publishes it with HTTPS
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="${SINEW_ENV_FILE:-$REPO_DIR/.env}"
 
@@ -140,12 +146,41 @@ cmd_secret() {
     printf 'SINEW_API_TOKEN=%s\nANTHROPIC_API_KEY=%s\n' "$token" "$key" \
         | kubectl create secret generic "$APP" -n "$NAMESPACE" --from-env-file=/dev/stdin --dry-run=client -o yaml \
         | kubectl apply -f - >/dev/null
+    grafana_secret
+}
+
+# Grafana's admin password: GRAFANA_ADMIN_PASSWORD from .env, or one generated the first time.
+grafana_secret() {
+    local password=""
+    [ -f "$ENV_FILE" ] && password="$(env_value GRAFANA_ADMIN_PASSWORD "$ENV_FILE")"
+    kubectl get namespace "$OBS_NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$OBS_NAMESPACE" >/dev/null
+    if [ -z "$password" ]; then
+        kubectl -n "$OBS_NAMESPACE" get secret grafana-admin >/dev/null 2>&1 && return
+        password="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
+        say "Generated a Grafana admin password. See it with: $0 grafana-password"
+    fi
+    printf 'password=%s\n' "$password" \
+        | kubectl create secret generic grafana-admin -n "$OBS_NAMESPACE" --from-env-file=/dev/stdin --dry-run=client -o yaml \
+        | kubectl apply -f - >/dev/null
+}
+
+# Grafana with an OpenTelemetry Collector, Prometheus, Tempo and Loki, and the Sinew dashboard.
+deploy_observability() {
+    say "Applying deploy/k8s/observability"
+    kubectl apply -k "$REPO_DIR/deploy/k8s/observability" >/dev/null
+    say "Waiting for Grafana and the OpenTelemetry stack"
+    if ! kubectl -n "$OBS_NAMESPACE" rollout status deployment/lgtm --timeout=300s; then
+        kubectl -n "$OBS_NAMESPACE" get pods
+        die "the observability stack isn't ready after 5 minutes. See: kubectl -n $OBS_NAMESPACE logs deployment/lgtm"
+    fi
 }
 
 cmd_deploy() {
     cmd_build
     local image="$BUILT_IMAGE"
     cmd_secret
+    # First, so the server has somewhere to send its telemetry when it starts.
+    deploy_observability
     say "Applying deploy/k8s"
     kubectl apply -k "$REPO_DIR/deploy/k8s"
     kubectl -n "$NAMESPACE" set image "deployment/$APP" "api=$image" >/dev/null
@@ -173,7 +208,108 @@ cmd_status() {
     if curl -fsS --max-time 2 "http://127.0.0.1:8787/actuator/health" >/dev/null 2>&1; then
         say "Healthy on http://127.0.0.1:8787"
     fi
+    if kubectl get namespace "$OBS_NAMESPACE" >/dev/null 2>&1; then
+        kubectl -n "$OBS_NAMESPACE" get deployment,pods,service -l app.kubernetes.io/name=lgtm
+        say "Grafana: http://127.0.0.1:$GRAFANA_PORT (user admin; password: $0 grafana-password)"
+    fi
 }
+
+# Runs a command in the observability pod, which has curl and every component on localhost.
+in_lgtm() { kubectl -n "$OBS_NAMESPACE" exec deployment/lgtm -c lgtm -- "$@"; }
+
+# How many series a Prometheus query finds, or nothing.
+prom_count() {
+    in_lgtm curl -fsS -G http://127.0.0.1:9090/api/v1/query --data-urlencode "query=count($1)" 2>/dev/null \
+        | sed -n 's/.*"value":\[[^,]*,"\([0-9]*\)".*/\1/p' || true
+}
+
+report() { printf '    %-24s %s\n' "$1" "$2"; }
+
+# What the dashboard shows, and the metric that tells whether it has arrived yet.
+DASHBOARD_METRICS='API requests|http_server_request_duration_milliseconds_count
+coach replies|sinew_coach_respond_milliseconds_count
+workout advice|sinew_workouts_advice_milliseconds_count
+photo reviews|sinew_photos_review_milliseconds_count
+Claude calls and tokens|gen_ai_client_token_usage_count
+server memory and CPU|jvm_memory_used_bytes'
+
+# Sends the server a few requests, then waits for its telemetry to show up in Prometheus, Loki and
+# Tempo. The server sends metrics every 30 seconds.
+verify_telemetry() {
+    local found="" name metric
+    say "Sending the server a few requests"
+    for _ in 1 2 3; do curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:8787/health" || true; done
+    say "Waiting for the server's metrics in Prometheus (up to 2 minutes)"
+    for _ in $(seq 1 24); do
+        found="$(prom_count 'http_server_request_duration_milliseconds_count{service_name="sinew-api"}')"
+        [ -n "$found" ] && [ "$found" -gt 0 ] && break
+        sleep 5
+    done
+    if [ -z "$found" ] || [ "$found" = 0 ]; then
+        warn "no metrics from the server yet. Is SPRING_PROFILES_ACTIVE=otel in deploy/k8s/configmap.yaml, and has the server been deployed since? See: $0 logs"
+        return 1
+    fi
+    say "Metrics are arriving. What the dashboard has so far:"
+    while IFS='|' read -r name metric; do
+        found="$(prom_count "$metric{service_name=\"sinew-api\"}")"
+        if [ -n "$found" ] && [ "$found" -gt 0 ]; then report "$name" yes; else report "$name" "not yet (after the first one)"; fi
+    done <<< "$DASHBOARD_METRICS"
+    if in_lgtm curl -fsS http://127.0.0.1:3100/loki/api/v1/label/service_name/values 2>/dev/null | grep -q sinew-api; then
+        report logs yes
+    else
+        report logs "not yet"
+    fi
+    if in_lgtm curl -fsS -G http://127.0.0.1:3200/api/search --data-urlencode 'tags=service.name=sinew-api' --data-urlencode limit=1 2>/dev/null | grep -q traceID; then
+        report traces yes
+    else
+        report traces "not yet"
+    fi
+}
+
+# The Tailscale CLI: on the PATH, or inside the Mac app.
+tailscale_cli() {
+    if command -v tailscale >/dev/null 2>&1; then echo tailscale
+    elif [ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]; then echo /Applications/Tailscale.app/Contents/MacOS/Tailscale
+    fi
+}
+
+cmd_observability() {
+    cmd_check
+    grafana_secret
+    deploy_observability
+    verify_telemetry || true
+    local ts
+    ts="$(tailscale_cli)"
+    if [ -n "$ts" ]; then
+        # Adds this port only; the server's port and any others stay as they are.
+        say "Publishing Grafana on the tailnet with HTTPS on port $GRAFANA_TAILNET_PORT"
+        "$ts" serve --https="$GRAFANA_TAILNET_PORT" --bg "$GRAFANA_PORT" >/dev/null
+        "$ts" serve status | sed 's/^/    /'
+    else
+        say "To open Grafana from your phone: tailscale serve --https=$GRAFANA_TAILNET_PORT --bg $GRAFANA_PORT"
+    fi
+    say "Grafana: http://127.0.0.1:$GRAFANA_PORT, user admin, password from: $0 grafana-password"
+}
+
+# Shows Grafana's admin password. With --reset, sets it to GRAFANA_ADMIN_PASSWORD from .env:
+# Grafana reads the secret only when it first creates its database, so a change needs this.
+cmd_grafana_password() {
+    if [ "${1:-}" = --reset ]; then
+        [ -f "$ENV_FILE" ] && [ -n "$(env_value GRAFANA_ADMIN_PASSWORD "$ENV_FILE")" ] \
+            || die "set GRAFANA_ADMIN_PASSWORD in $ENV_FILE first"
+        grafana_secret
+        # Through stdin, so the password isn't on a command line.
+        kubectl -n "$OBS_NAMESPACE" get secret grafana-admin -o jsonpath='{.data.password}' | base64 --decode \
+            | in_lgtm_stdin sh -c 'cd /otel-lgtm/grafana && ./bin/grafana cli --homepath /otel-lgtm/grafana admin reset-admin-password --password-from-stdin cfg:default.paths.data=/data/grafana/data' >/dev/null
+        say "Grafana's admin password now matches GRAFANA_ADMIN_PASSWORD"
+        return
+    fi
+    kubectl -n "$OBS_NAMESPACE" get secret grafana-admin >/dev/null 2>&1 || die "no Grafana password yet. Run: $0 deploy"
+    kubectl -n "$OBS_NAMESPACE" get secret grafana-admin -o jsonpath='{.data.password}' | base64 --decode
+    echo
+}
+
+in_lgtm_stdin() { kubectl -n "$OBS_NAMESPACE" exec -i deployment/lgtm -c lgtm -- "$@"; }
 
 cmd_logs() { kubectl -n "$NAMESPACE" logs "deployment/$APP" --tail=200 -f; }
 
@@ -185,6 +321,7 @@ cmd_restart() {
 cmd_delete() {
     say "Deleting namespace $NAMESPACE (the server, its secret and its service)"
     kubectl delete namespace "$NAMESPACE"
+    say "Grafana and its data are kept. To remove them too: kubectl delete namespace $OBS_NAMESPACE"
 }
 
 # --- update ------------------------------------------------------------------------------------
@@ -385,9 +522,11 @@ case "${1:-}" in
     build) cmd_build ;;
     check) cmd_check ;;
     update) shift; cmd_update "$@" ;;
+    observability) cmd_observability ;;
+    grafana-password) shift; cmd_grafana_password "$@" ;;
     status) cmd_status ;;
     logs) cmd_logs ;;
     restart) cmd_restart ;;
     delete) cmd_delete ;;
-    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -25,3 +25,15 @@ management:
         enabled: true
         url: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics
         step: 30s
+  metrics:
+    distribution:
+      # Histogram buckets, so dashboards can show percentiles (p50, p95) of request, coach and
+      # Claude call times, and of tokens per call. Without them only count, sum and max are sent.
+      percentiles-histogram:
+        http.server.request.duration: true
+        sinew: true
+        gen_ai.client: true
+      # Claude calls take seconds to minutes; the default buckets stop being useful past 30 s.
+      maximum-expected-value:
+        sinew: 180s
+        gen_ai.client.operation: 180s
