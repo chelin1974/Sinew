@@ -60,6 +60,13 @@ public final class FakeMessages implements MessageCreator {
 
     /** A Messages API response with `content` blocks. */
     public static Message message(List<Map<String, Object>> content, String stopReason) {
+        return message(content, stopReason, Map.of(
+                "input_tokens", 100, "output_tokens", 20,
+                "cache_creation_input_tokens", 0, "cache_read_input_tokens", 0));
+    }
+
+    /** A Messages API response with `content` blocks and the given `usage`. */
+    public static Message message(List<Map<String, Object>> content, String stopReason, Map<String, Object> usage) {
         var blocks = content.stream().map(block -> {
             var copy = new LinkedHashMap<String, Object>(block);
             if ("text".equals(block.get("type"))) {
@@ -77,9 +84,7 @@ public final class FakeMessages implements MessageCreator {
         json.put("content", blocks);
         json.put("stop_reason", stopReason);
         json.put("stop_sequence", null);
-        json.put("usage", Map.of(
-                "input_tokens", 100, "output_tokens", 20,
-                "cache_creation_input_tokens", 0, "cache_read_input_tokens", 0));
+        json.put("usage", usage);
         try {
             var mapper = ObjectMappers.jsonMapper();
             return mapper.readValue(mapper.writeValueAsString(json), Message.class);

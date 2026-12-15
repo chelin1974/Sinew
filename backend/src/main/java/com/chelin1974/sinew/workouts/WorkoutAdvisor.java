@@ -109,19 +109,20 @@ public final class WorkoutAdvisor {
 
     /**
      * Advice for a finished workout, as the "WorkoutAdvisor.advise" span and the
-     * {@code sinew.workouts.advice} timer, tagged with whether it was in supportive mode.
+     * {@code sinew.workouts.advice} timer, tagged with how it ended ("advice", "retried" when the
+     * content guard asked again, or "refusal") and whether it was in supportive mode.
      */
     public WorkoutAdvice advise(WorkoutAdviceRequest request) {
         var observation = Observation.createNotStarted("sinew.workouts.advice", observations)
                 .contextualName("WorkoutAdvisor.advise");
         return observation.observe(() -> {
-            var advice = adviseUnobserved(request);
+            var advice = adviseUnobserved(request, observation);
             observation.lowCardinalityKeyValue("sinew.workouts.supportive", String.valueOf(Boolean.TRUE.equals(advice.getSupportive())));
             return advice;
         });
     }
 
-    private WorkoutAdvice adviseUnobserved(WorkoutAdviceRequest request) {
+    private WorkoutAdvice adviseUnobserved(WorkoutAdviceRequest request, Observation observation) {
         var risk = EatingRiskScreen.assess(
                 request.getGoals(),
                 request.getHeightCm(),
@@ -137,15 +138,18 @@ public final class WorkoutAdvisor {
 
         var first = ask(request, supportive, List.of());
         if (first.isEmpty()) {
+            observation.lowCardinalityKeyValue("sinew.outcome", "refusal");
             return fallback(supportive);
         }
         var output = first.get();
         var found = violations(output, guard);
-        if (!found.isEmpty()) {
+        var retried = !found.isEmpty();
+        if (retried) {
             // One retry, telling the model what to leave out. Whatever still breaks a rule is dropped below.
             log.warn("workouts.guard_retry", Map.of("violations", found.stream().map(Object::toString).toList()));
             var second = ask(request, supportive, found);
             if (second.isEmpty()) {
+                observation.lowCardinalityKeyValue("sinew.outcome", "refusal");
                 return fallback(supportive);
             }
             output = second.get();
@@ -154,6 +158,7 @@ public final class WorkoutAdvisor {
                 log.warn("workouts.guard_filtered", Map.of("violations", found.stream().map(Object::toString).toList()));
             }
         }
+        observation.lowCardinalityKeyValue("sinew.outcome", retried ? "retried" : "advice");
         return clean(output, guard);
     }
 
