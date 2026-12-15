@@ -7,6 +7,7 @@ metadata:
   namespace: sinew
 data:
   DEPLOYMENT_ENVIRONMENT: k8s
-  # To export traces, metrics and logs to an OpenTelemetry Collector, set these two:
-  # SPRING_PROFILES_ACTIVE: otel
-  # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability:4318
+  # Traces, metrics and logs go to the OpenTelemetry stack in deploy/k8s/observability, which
+  # sinew-k8s.sh deploys alongside the server. Remove both lines to stop exporting.
+  SPRING_PROFILES_ACTIVE: otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm.observability:4318

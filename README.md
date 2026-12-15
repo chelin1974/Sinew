@@ -221,7 +221,7 @@ The base images are always pulled. Upgrading the tools or k3s is offered with a 
   ```
 
   It builds the image while launchd still serves, then stops launchd, deploys with the secrets from `~/sinew-server/.env` (asking for an Anthropic API key if there's none, since `ant auth login` can't work in the cluster) and waits until the cluster answers. If it doesn't, launchd is started again. `rollback` goes back to launchd. After migrating, don't run `deploy/macos/sinew-backend.sh update`, which reinstalls the launchd service; update with the command `migrate` prints.
-- **Observability**: to export to an OpenTelemetry Collector, set `SPRING_PROFILES_ACTIVE: otel` and `OTEL_EXPORTER_OTLP_ENDPOINT` in `deploy/k8s/configmap.yaml`.
+- **Grafana**: `deploy` also runs Grafana with the server's metrics, logs and traces next to it. See [Grafana dashboard](#grafana-dashboard).
 
 To build the image without the script: `docker build -f backend/Dockerfile -t sinew-api:dev .` from the repository root.
 
@@ -236,13 +236,55 @@ The backend uses OpenTelemetry for traces, metrics and logs:
 
 Messages, notes and photos are never recorded, only fixed values such as outcomes, models and red-flag IDs.
 
-Nothing is exported by default. To send everything to an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) over OTLP/HTTP, which then forwards it to your observability backend:
+Outside Kubernetes nothing is exported by default. To send everything to an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) over OTLP/HTTP, which then forwards it to your observability backend:
 
 ```bash
 SPRING_PROFILES_ACTIVE=otel OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 ./mvnw spring-boot:run
 ```
 
 `DEPLOYMENT_ENVIRONMENT` sets `deployment.environment.name` (default `local`), and `TRACING_SAMPLING_PROBABILITY` sets the share of traces kept (default `1.0`).
+
+To try the dashboard on a laptop, run Grafana's all-in-one image and point the server at it:
+
+```bash
+docker run -d --name lgtm -p 3000:3000 -p 4318:4318 grafana/otel-lgtm:0.43.0
+```
+
+Then open http://localhost:3000 and import `deploy/k8s/observability/sinew-dashboard.json`.
+
+### Grafana dashboard
+
+In Kubernetes, `deploy/k8s/sinew-k8s.sh deploy` also deploys `deploy/k8s/observability`. That's Grafana's all-in-one [`grafana/otel-lgtm`](https://github.com/grafana/docker-otel-lgtm) image in one pod, with:
+
+- an OpenTelemetry Collector that the server sends to;
+- Prometheus for metrics, Tempo for traces and Loki for logs;
+- Grafana, with the **Sinew backend** dashboard as its home page.
+
+It uses about 0.5–1 GB of memory and keeps its data on a 10 GiB volume, so it survives restarts.
+
+The dashboard shows:
+
+- **Overview**: requests, server errors, coach and advice response times, Claude tokens and an estimated cost.
+- **API**: requests and errors per minute, and p95 response time for each endpoint.
+- **Coach, photo reviews and workout advice**: how each ended. For the coach that's reply, red flag or refusal. For workout advice it's advice, retried (the content guard asked Claude again) or refusal. Supportive mode and failures are shown too.
+- **Claude**: call times, tokens per minute by type, how calls ended, tokens per call, and a rolling 24-hour cost.
+- **Server**: memory, CPU, garbage collection pauses, and warnings and errors logged.
+- **Logs and traces**: recent warnings and errors, and the slowest requests. Each request opens its trace, showing every call to Claude inside it.
+
+The cost is an estimate at Claude Opus 5.5 list prices: $4 per million input tokens, $20 output, $0.20 for cache reads and $5 for cache writes. Your invoice is the real number.
+
+To deploy it or check it on its own:
+
+```bash
+deploy/k8s/sinew-k8s.sh observability
+```
+
+It deploys the stack, then sends the server a few requests. It waits until the server's metrics reach Prometheus and lists what the dashboard has so far, with logs and traces. If the Tailscale CLI is installed, it also publishes Grafana on the tailnet at `https://<your Mac>.<tailnet>.ts.net:8789`. This adds that one port and leaves the server's port as it is.
+
+- **Signing in**: the user is `admin`. The password is `GRAFANA_ADMIN_PASSWORD` from `.env`, or one generated on the first deploy. `deploy/k8s/sinew-k8s.sh grafana-password` shows it. Grafana reads the password only when it first starts. To change it later, set `GRAFANA_ADMIN_PASSWORD` in `.env` and run `deploy/k8s/sinew-k8s.sh grafana-password --reset`.
+- **On the Mac**: http://127.0.0.1:3000.
+- **Changing the dashboard**: edit `deploy/k8s/observability/sinew-dashboard.json` and deploy again. Grafana reloads it from the file, so changes made in Grafana's editor are replaced. Save a copy under another name to experiment.
+- **Turning it off**: remove `SPRING_PROFILES_ACTIVE` and `OTEL_EXPORTER_OTLP_ENDPOINT` from `deploy/k8s/configmap.yaml`, and `kubectl delete namespace observability`.
 
 ## Progress photos
 

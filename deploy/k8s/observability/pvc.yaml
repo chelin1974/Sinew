@@ -1,0 +1,13 @@
+# Metrics, traces, logs and Grafana's own settings, kept across restarts. On k3s (Colima) the
+# default local-path storage class puts it on the VM's disk.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lgtm-data
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi

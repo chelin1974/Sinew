@@ -1,0 +1,34 @@
+# Where the backend sends its telemetry: http://lgtm.observability:4318 (OTLP over HTTP).
+apiVersion: v1
+kind: Service
+metadata:
+  name: lgtm
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  selector:
+    app.kubernetes.io/name: lgtm
+  ports:
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+---
+# Grafana on the Mac at http://127.0.0.1:3000; `tailscale serve --https=8789 --bg 3000` puts it on
+# the tailnet with HTTPS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: lgtm
+  ports:
+    - name: http
+      port: 3000
+      targetPort: grafana
