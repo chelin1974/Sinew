@@ -182,8 +182,8 @@ public struct SessionRecommender: Sendable {
 
     /// "legs, chest and back"
     static func join(_ items: [String]) -> String {
-        guard items.count > 1 else { return items.first ?? "" }
-        return items.dropLast().joined(separator: ", ") + " and " + items.last!
+        guard let last = items.last, items.count > 1 else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " and " + last
     }
 
     /// "45 min running yesterday", for a leg-heavy workout from another app in the last day.

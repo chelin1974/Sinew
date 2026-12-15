@@ -2,6 +2,7 @@ package com.chelin1974.sinew.config;
 
 import com.chelin1974.sinew.web.BearerTokenFilter;
 import com.chelin1974.sinew.web.BodySizeLimitFilter;
+import com.chelin1974.sinew.web.TokenEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,11 +35,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/v1/**").authenticated()
                         .anyRequest().permitAll())
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, e) -> {
-                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"error\":\"unauthorized\",\"message\":\"Missing or wrong API token.\"}");
-                }))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new TokenEntryPoint()))
                 .addFilterBefore(new BearerTokenFilter(properties.apiToken()), AuthorizationFilter.class)
                 // After authorization, so a wrong token is a 401 whatever the body's size.
                 .addFilterAfter(new BodySizeLimitFilter(), AuthorizationFilter.class);

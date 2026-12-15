@@ -4,6 +4,7 @@ import com.chelin1974.sinew.api.model.AddConditionAction;
 import com.chelin1974.sinew.api.model.AdjustSessionAction;
 import com.chelin1974.sinew.api.model.CoachAction;
 import com.chelin1974.sinew.api.model.CoachContext;
+import com.chelin1974.sinew.api.model.CoachNote;
 import com.chelin1974.sinew.api.model.EquipmentStatus;
 import com.chelin1974.sinew.api.model.ForgetNoteChange;
 import com.chelin1974.sinew.api.model.MemoryChange;
@@ -19,6 +20,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -59,10 +61,9 @@ public final class ToolCallValidator {
             return rejected("unknown_tool");
         }
         var parsed = parse(name, input, CoachAction.class);
-        if (parsed instanceof Result.Rejected<CoachAction> rejected) {
-            return rejected;
+        if (!(parsed instanceof Result.Accepted<CoachAction>(var action))) {
+            return parsed;
         }
-        var action = ((Result.Accepted<CoachAction>) parsed).value();
         var today = context.getToday();
 
         return switch (action) {
@@ -130,11 +131,10 @@ public final class ToolCallValidator {
             return rejected("unknown_tool");
         }
         var parsed = parse(name, input, MemoryChange.class);
-        if (parsed instanceof Result.Rejected<MemoryChange> rejected) {
-            return rejected;
+        if (!(parsed instanceof Result.Accepted<MemoryChange>(var change))) {
+            return parsed;
         }
-        var change = ((Result.Accepted<MemoryChange>) parsed).value();
-        var notes = context.getNotes() == null ? List.<com.chelin1974.sinew.api.model.CoachNote>of() : context.getNotes();
+        var notes = context.getNotes() == null ? List.<CoachNote>of() : context.getNotes();
 
         return switch (change) {
             case SaveNoteChange save -> notes.stream()
@@ -171,7 +171,7 @@ public final class ToolCallValidator {
         } catch (JacksonException e) {
             var field = e.getPath().stream()
                     .map(JacksonException.Reference::getPropertyName)
-                    .filter(name -> name != null)
+                    .filter(Objects::nonNull)
                     .findFirst()
                     .orElse("(root)");
             return rejected("invalid_input:" + field);

@@ -7,6 +7,7 @@ import static com.chelin1974.sinew.FakeMessages.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.anthropic.models.messages.Message;
 import com.chelin1974.sinew.Contract;
 import com.chelin1974.sinew.FakeMessages;
 import com.chelin1974.sinew.RecordingLog;
@@ -15,11 +16,13 @@ import com.chelin1974.sinew.api.model.Observation;
 import com.chelin1974.sinew.api.model.Photo;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
-import com.chelin1974.sinew.photos.ContentGuard.Options;
-import com.chelin1974.sinew.photos.ContentGuard.Violation;
+import com.chelin1974.sinew.claude.UnusableReplyException;
+import com.chelin1974.sinew.shared.ContentGuard.Options;
+import com.chelin1974.sinew.shared.ContentGuard.Violation;
+import com.chelin1974.sinew.shared.ContentGuard;
+import com.chelin1974.sinew.shared.EatingRiskScreen;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.web.RequestChecks;
-import com.anthropic.models.messages.Message;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
@@ -407,8 +410,8 @@ class PhotosTest {
         @MethodSource("unusable")
         void failsOn(String description, Message response, String reason) {
             assertThatThrownBy(() -> review(new FakeMessages(response)))
-                    .isInstanceOf(ReviewFailedException.class)
-                    .satisfies(e -> assertThat(((ReviewFailedException) e).reason()).isEqualTo(reason));
+                    .isInstanceOfSatisfying(UnusableReplyException.class,
+                            e -> assertThat(e.reason()).isEqualTo(reason));
         }
 
         @Test

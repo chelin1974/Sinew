@@ -12,6 +12,7 @@ import com.chelin1974.sinew.RecordingLog;
 import com.chelin1974.sinew.api.model.Intensity;
 import com.chelin1974.sinew.api.model.WorkoutAdvice;
 import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
+import com.chelin1974.sinew.claude.UnusableReplyException;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.web.RequestChecks;
 import jakarta.validation.Validation;
@@ -229,11 +230,11 @@ class WorkoutsTest {
         @Test
         void failsOnOutputItCantUse() {
             assertThatThrownBy(() -> advise(new FakeMessages(message(List.of(text("not json"))))))
-                    .isInstanceOf(AdviceFailedException.class);
+                    .isInstanceOf(UnusableReplyException.class);
             assertThatThrownBy(() -> advise(new FakeMessages(json(Map.of("headline", "Hi")))))
-                    .isInstanceOf(AdviceFailedException.class);
+                    .isInstanceOf(UnusableReplyException.class);
             assertThatThrownBy(() -> advise(new FakeMessages(message(List.of(text("{")), "max_tokens"))))
-                    .isInstanceOf(AdviceFailedException.class);
+                    .isInstanceOf(UnusableReplyException.class);
         }
     }
 }

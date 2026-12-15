@@ -5,29 +5,26 @@ import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlockParam;
 import com.chelin1974.sinew.api.model.Goal;
 import com.chelin1974.sinew.api.model.Observation;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
-import com.chelin1974.sinew.claude.EventLog;
 import com.chelin1974.sinew.claude.MessageCreator;
-import com.chelin1974.sinew.photos.ContentGuard.Violation;
-import com.chelin1974.sinew.shared.Json;
+import com.chelin1974.sinew.claude.Replies;
+import com.chelin1974.sinew.shared.ContentGuard.Violation;
+import com.chelin1974.sinew.shared.ContentGuard;
+import com.chelin1974.sinew.shared.EatingRiskScreen;
+import com.chelin1974.sinew.shared.EventLog;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
 
 /**
  * One photo review: eating-risk screen, then Claude with vision, then the content guard.
@@ -158,42 +155,10 @@ public final class PhotoReviewer {
         var response = messages.create(buildParams(request, risk, avoid));
         var photos = request.getCurrent().getPhotos().size()
                 + (request.getEarlier() == null ? 0 : request.getEarlier().getPhotos().size());
-        var fields = new LinkedHashMap<String, Object>();
-        fields.put("stop_reason", response.stopReason().map(StopReason::toString).orElse(null));
+        var fields = Replies.usageFields(response);
         fields.put("photos", photos);
-        fields.put("input_tokens", response.usage().inputTokens());
-        fields.put("cache_read_input_tokens", response.usage().cacheReadInputTokens().orElse(null));
-        fields.put("output_tokens", response.usage().outputTokens());
         log.info("photos.response", fields);
-
-        var stop = response.stopReason().orElse(null);
-        if (StopReason.REFUSAL.equals(stop)) {
-            return Optional.empty();
-        }
-        if (!StopReason.END_TURN.equals(stop)) {
-            throw new ReviewFailedException("stop_reason " + stop);
-        }
-
-        var text = response.content().stream()
-                .filter(block -> block.isText())
-                .map(block -> block.asText().text())
-                .collect(Collectors.joining());
-        JsonNode json;
-        try {
-            json = Json.MAPPER.readTree(text);
-        } catch (JacksonException e) {
-            throw new ReviewFailedException("output isn't JSON");
-        }
-        ReviewOutput output;
-        try {
-            output = json.isObject() ? Json.MAPPER.treeToValue(json, ReviewOutput.class) : null;
-        } catch (JacksonException e) {
-            output = null;
-        }
-        if (output == null || !output.complete()) {
-            throw new ReviewFailedException("output doesn't match the schema");
-        }
-        return Optional.of(output);
+        return Replies.structured(response, ReviewOutput.class, ReviewOutput::complete);
     }
 
     private static List<Violation> violations(ReviewOutput output, ContentGuard.Options guard) {

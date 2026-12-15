@@ -2,14 +2,14 @@ package com.chelin1974.sinew.web;
 
 import com.anthropic.errors.AnthropicServiceException;
 import com.chelin1974.sinew.api.model.ErrorBody;
-import com.chelin1974.sinew.claude.EventLog;
-import com.chelin1974.sinew.photos.ReviewFailedException;
+import com.chelin1974.sinew.claude.UnusableReplyException;
+import com.chelin1974.sinew.shared.EventLog;
 import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
-import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -109,7 +109,7 @@ public class ApiExceptionHandler {
         return switch (error) {
             case null -> "unknown";
             case AnthropicServiceException service -> service.getClass().getSimpleName() + " " + service.statusCode();
-            case ReviewFailedException review -> review.reason();
+            case UnusableReplyException unusable -> unusable.reason();
             default -> error.getClass().getSimpleName();
         };
     }

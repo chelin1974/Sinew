@@ -1,4 +1,4 @@
-package com.chelin1974.sinew.photos;
+package com.chelin1974.sinew.shared;
 
 import com.chelin1974.sinew.api.model.Goal;
 import java.time.LocalDate;

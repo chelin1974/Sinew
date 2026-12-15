@@ -5,15 +5,15 @@ import static com.chelin1974.sinew.FakeMessages.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.chelin1974.sinew.api.model.CoachRequest;
 import com.chelin1974.sinew.api.model.CoachTurn;
+import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
 import com.chelin1974.sinew.claude.ObservedMessages;
 import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.shared.RedFlagGate;
 import com.chelin1974.sinew.shared.SharedData;
 import com.chelin1974.sinew.workouts.WorkoutAdvisor;
-import com.chelin1974.sinew.api.model.CoachRequest;
-import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
 import io.micrometer.common.KeyValue;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;

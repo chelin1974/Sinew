@@ -6,7 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
-/** The Sinew API: the coach chat and photo review. See contract/openapi.yaml. */
+/** The Sinew API: the coach chat, photo review and workout advice. See contract/openapi.yaml. */
 @SpringBootApplication
 @ConfigurationPropertiesScan
 public class SinewApplication {

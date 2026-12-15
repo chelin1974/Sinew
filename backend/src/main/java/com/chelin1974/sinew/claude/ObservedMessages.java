@@ -24,7 +24,7 @@ public final class ObservedMessages implements MessageCreator {
     private final MeterRegistry meters;
 
     /**
-     * @param feature what the call is for, "coach" or "photos", so each can be told apart.
+     * @param feature what the call is for, "coach", "photos" or "workouts", so each can be told apart.
      */
     public ObservedMessages(MessageCreator messages, String feature, ObservationRegistry observations, MeterRegistry meters) {
         this.messages = messages;

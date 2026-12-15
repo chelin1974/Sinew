@@ -3,6 +3,8 @@ package com.chelin1974.sinew.web;
 import com.chelin1974.sinew.api.model.CheckIn;
 import com.chelin1974.sinew.api.model.CoachRequest;
 import com.chelin1974.sinew.api.model.CoachTurn;
+import com.chelin1974.sinew.api.model.Goal;
+import com.chelin1974.sinew.api.model.Photo;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
 import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
 import java.util.ArrayList;
@@ -45,9 +47,7 @@ public final class RequestChecks {
                 problems.add("earlier.taken_on: The earlier check-in must be before the current one");
             }
         }
-        if (new HashSet<>(request.getGoals()).size() != request.getGoals().size()) {
-            problems.add("goals: Duplicate goals");
-        }
+        checkGoals(request.getGoals(), problems);
         return problems;
     }
 
@@ -57,9 +57,7 @@ public final class RequestChecks {
         if (request.getStrength() == null && request.getCardio() == null) {
             problems.add("strength: A workout has strength, cardio or both");
         }
-        if (new HashSet<>(request.getGoals()).size() != request.getGoals().size()) {
-            problems.add("goals: Duplicate goals");
-        }
+        checkGoals(request.getGoals(), problems);
         var heartRate = request.getHeartRate();
         if (heartRate != null && heartRate.getPeakBpm() < heartRate.getAverageBpm()) {
             problems.add("heart_rate.peak_bpm: The peak is below the average");
@@ -98,8 +96,14 @@ public final class RequestChecks {
                 problems.add(path + "Expected a JPEG");
             }
         }
-        if (photos.stream().map(p -> p.getPose()).distinct().count() != photos.size()) {
+        if (photos.stream().map(Photo::getPose).distinct().count() != photos.size()) {
             problems.add(name + ".photos: Each pose at most once");
+        }
+    }
+
+    private static void checkGoals(List<Goal> goals, List<String> problems) {
+        if (new HashSet<>(goals).size() != goals.size()) {
+            problems.add("goals: Duplicate goals");
         }
     }
 }

@@ -17,20 +17,19 @@ import com.anthropic.errors.RateLimitException;
 import com.chelin1974.sinew.Contract;
 import com.chelin1974.sinew.api.model.CoachReply;
 import com.chelin1974.sinew.api.model.CoachRequest;
+import com.chelin1974.sinew.api.model.ConnectionCheck;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
+import com.chelin1974.sinew.api.model.WorkoutAdvice;
+import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
+import com.chelin1974.sinew.claude.ClaudeCheck;
+import com.chelin1974.sinew.claude.UnusableReplyException;
 import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.config.SecurityConfiguration;
 import com.chelin1974.sinew.config.SinewProperties;
 import com.chelin1974.sinew.photos.PhotoReviewer;
-import com.chelin1974.sinew.claude.ClaudeCheck;
-import com.chelin1974.sinew.api.model.ConnectionCheck;
-import com.chelin1974.sinew.photos.ReviewFailedException;
-import com.chelin1974.sinew.api.model.WorkoutAdvice;
-import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
-import com.chelin1974.sinew.workouts.AdviceFailedException;
-import com.chelin1974.sinew.workouts.WorkoutAdvisor;
 import com.chelin1974.sinew.shared.Json;
+import com.chelin1974.sinew.workouts.WorkoutAdvisor;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -260,7 +259,7 @@ class ApiTest {
             return Stream.of(
                     Arguments.of(rateLimited(), 503, "review_busy"),
                     Arguments.of(serverError(), 502, "review_unavailable"),
-                    Arguments.of(new ReviewFailedException("output isn't JSON"), 502, "review_unavailable"),
+                    Arguments.of(new UnusableReplyException("output isn't JSON"), 502, "review_unavailable"),
                     Arguments.of(new IllegalStateException("bug"), 500, "internal"));
         }
 
@@ -306,7 +305,7 @@ class ApiTest {
             return Stream.of(
                     Arguments.of(rateLimited(), 503, "advice_busy"),
                     Arguments.of(serverError(), 502, "advice_unavailable"),
-                    Arguments.of(new AdviceFailedException("output isn't JSON"), 502, "advice_unavailable"));
+                    Arguments.of(new UnusableReplyException("output isn't JSON"), 502, "advice_unavailable"));
         }
 
         @ParameterizedTest(name = "{0} becomes {1} {2}")
