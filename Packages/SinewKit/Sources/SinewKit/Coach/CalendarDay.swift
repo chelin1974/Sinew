@@ -15,7 +15,7 @@ public struct CalendarDay: Codable, Sendable, Hashable, Comparable, CustomString
         components.month = month
         components.day = day
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.timeZone = .gmt
         guard (1...9999).contains(year), components.isValidDate(in: calendar) else { return nil }
         self.year = year
         self.month = month
@@ -52,7 +52,7 @@ public struct CalendarDay: Codable, Sendable, Hashable, Comparable, CustomString
     /// Whole days from this day to `other`; negative if `other` is earlier.
     public func days(until other: CalendarDay) -> Int {
         var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
+        utc.timeZone = .gmt
         return utc.dateComponents([.day], from: startDate(in: utc), to: other.startDate(in: utc)).day!
     }
 

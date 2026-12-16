@@ -7,13 +7,14 @@ import com.anthropic.errors.NotFoundException;
 import com.anthropic.errors.PermissionDeniedException;
 import com.anthropic.errors.UnauthorizedException;
 import com.chelin1974.sinew.api.model.ConnectionCheck;
+import com.chelin1974.sinew.shared.EventLog;
 import java.util.Map;
 
 /**
  * Whether the server can use Claude, for the app's connection test. Looks the model up with the
  * Models API, which checks the key and access to the model without using any tokens.
  */
-public class ClaudeCheck {
+public final class ClaudeCheck {
 
     /** Looks up a model by ID, throwing the SDK's errors. */
     @FunctionalInterface

@@ -12,14 +12,15 @@ import com.chelin1974.sinew.api.model.ConnectionCheck;
 import com.chelin1974.sinew.api.model.Health;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
-import com.chelin1974.sinew.claude.ClaudeCheck;
 import com.chelin1974.sinew.api.model.WorkoutAdvice;
 import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
+import com.chelin1974.sinew.claude.ClaudeCheck;
+import com.chelin1974.sinew.claude.UnusableReplyException;
 import com.chelin1974.sinew.coach.Coach;
 import com.chelin1974.sinew.photos.PhotoReviewer;
-import com.chelin1974.sinew.photos.ReviewFailedException;
-import com.chelin1974.sinew.workouts.AdviceFailedException;
 import com.chelin1974.sinew.workouts.WorkoutAdvisor;
+import java.util.List;
+import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,7 +28,38 @@ import org.springframework.web.bind.annotation.RestController;
 /** The endpoints in contract/openapi.yaml. Routes and request validation come from the generated interfaces. */
 public final class ApiControllers {
 
+    private static final Feature COACH = new Feature("coach",
+            "The coach is busy. Try again in a moment.",
+            "The coach couldn't answer just now. Try again shortly.");
+    private static final Feature REVIEW = new Feature("review",
+            "Photo reviews are busy. Try again in a moment.",
+            "The photo review couldn't be done just now. Try again shortly.");
+    private static final Feature ADVICE = new Feature("advice",
+            "Workout advice is busy. Try again in a moment.",
+            "The workout advice couldn't be written just now. Try again shortly.");
+
     private ApiControllers() {
+    }
+
+    /**
+     * How a feature that calls Claude reports failures: {@code {code}_busy} (503) when Claude is
+     * rate limited, {@code {code}_unavailable} (502) when it fails or its reply can't be used. Each
+     * feature has its own codes so the app can tell them apart.
+     */
+    private record Feature(String code, String busyMessage, String unavailableMessage) {
+
+        <T> ResponseEntity<T> answer(List<String> problems, Supplier<T> call) {
+            if (!problems.isEmpty()) {
+                throw ApiException.invalidRequest(String.join("; ", problems));
+            }
+            try {
+                return ResponseEntity.ok(call.get());
+            } catch (RateLimitException e) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code + "_busy", busyMessage, e);
+            } catch (AnthropicException | UnusableReplyException e) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY, code + "_unavailable", unavailableMessage, e);
+            }
+        }
     }
 
     @RestController
@@ -62,19 +94,7 @@ public final class ApiControllers {
 
         @Override
         public ResponseEntity<CoachResponse> sendCoachMessage(CoachRequest request) {
-            var problems = RequestChecks.coach(request);
-            if (!problems.isEmpty()) {
-                throw ApiException.invalidRequest(String.join("; ", problems));
-            }
-            try {
-                return ResponseEntity.ok(coach.respond(request));
-            } catch (RateLimitException e) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "coach_busy",
-                        "The coach is busy. Try again in a moment.", e);
-            } catch (AnthropicException e) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "coach_unavailable",
-                        "The coach couldn't answer just now. Try again shortly.", e);
-            }
+            return COACH.answer(RequestChecks.coach(request), () -> coach.respond(request));
         }
     }
 
@@ -90,19 +110,7 @@ public final class ApiControllers {
 
         @Override
         public ResponseEntity<PhotoReview> reviewPhotos(PhotoReviewRequest request) {
-            var problems = RequestChecks.photos(request);
-            if (!problems.isEmpty()) {
-                throw ApiException.invalidRequest(String.join("; ", problems));
-            }
-            try {
-                return ResponseEntity.ok(reviewer.review(request));
-            } catch (RateLimitException e) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "review_busy",
-                        "Photo reviews are busy. Try again in a moment.", e);
-            } catch (AnthropicException | ReviewFailedException e) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "review_unavailable",
-                        "The photo review couldn't be done just now. Try again shortly.", e);
-            }
+            return REVIEW.answer(RequestChecks.photos(request), () -> reviewer.review(request));
         }
     }
 
@@ -118,19 +126,7 @@ public final class ApiControllers {
 
         @Override
         public ResponseEntity<WorkoutAdvice> adviseAfterWorkout(WorkoutAdviceRequest request) {
-            var problems = RequestChecks.workoutAdvice(request);
-            if (!problems.isEmpty()) {
-                throw ApiException.invalidRequest(String.join("; ", problems));
-            }
-            try {
-                return ResponseEntity.ok(advisor.advise(request));
-            } catch (RateLimitException e) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "advice_busy",
-                        "Workout advice is busy. Try again in a moment.", e);
-            } catch (AnthropicException | AdviceFailedException e) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "advice_unavailable",
-                        "The workout advice couldn't be written just now. Try again shortly.", e);
-            }
+            return ADVICE.answer(RequestChecks.workoutAdvice(request), () -> advisor.advise(request));
         }
     }
 }

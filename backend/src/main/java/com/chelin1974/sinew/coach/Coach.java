@@ -17,14 +17,14 @@ import com.chelin1974.sinew.api.model.CoachResponse;
 import com.chelin1974.sinew.api.model.MemoryChange;
 import com.chelin1974.sinew.api.model.RedFlag;
 import com.chelin1974.sinew.api.model.SaveNoteChange;
-import com.chelin1974.sinew.claude.EventLog;
 import com.chelin1974.sinew.claude.MessageCreator;
+import com.chelin1974.sinew.claude.Replies;
+import com.chelin1974.sinew.shared.EventLog;
 import com.chelin1974.sinew.shared.Json;
 import com.chelin1974.sinew.shared.RedFlagGate;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
@@ -106,11 +106,7 @@ public final class Coach {
         }
 
         var response = messages.create(buildParams(request));
-        var usage = new LinkedHashMap<String, Object>();
-        usage.put("stop_reason", response.stopReason().map(StopReason::toString).orElse(null));
-        usage.put("input_tokens", response.usage().inputTokens());
-        usage.put("cache_read_input_tokens", response.usage().cacheReadInputTokens().orElse(null));
-        usage.put("output_tokens", response.usage().outputTokens());
+        var usage = Replies.usageFields(response);
         log.info("coach.response", usage);
 
         if (response.stopReason().filter(StopReason.REFUSAL::equals).isPresent()) {

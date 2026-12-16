@@ -163,7 +163,7 @@ public final class CoachTools {
                         "Forget one of the user's notes: when they ask you to, or when it's no longer true. To correct a note, forget the old one and save the new one. This is saved straight away, without asking the user; the app shows it under your reply. Mention it briefly in your reply_to_user message.",
                         map(
                                 "note_id", map("type", "string", "description", "The id of a note from the user's state."))),
-                tool("reply_to_user",
+                tool(REPLY_TOOL,
                         "Send your message to the user. Use it whenever you call any other tool in a turn, and call it first: text you write alongside tool calls doesn't reach the user. When you don't call any other tool, just write your reply as normal text instead.",
                         map(
                                 "text", map(

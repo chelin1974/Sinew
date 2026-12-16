@@ -87,7 +87,8 @@ final class HealthKitSource: HealthDataSource, @unchecked Sendable {
         value: (HKStatistics) -> HKQuantity?
     ) async throws -> [DailyValue] {
         let calendar = Calendar.current
-        let end = calendar.startOfDay(for: now).addingTimeInterval(24 * 3600)
+        // Calendar arithmetic, not 24 hours: a day is 23 or 25 hours when the clocks change.
+        let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
         let start = calendar.date(byAdding: .day, value: -days, to: end)!
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: HKSamplePredicate.quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: start, end: end)),

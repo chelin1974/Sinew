@@ -6,7 +6,7 @@ import com.anthropic.models.messages.MessageParam;
 import com.anthropic.models.messages.TextBlockParam;
 import com.chelin1974.sinew.api.model.Intensity;
 import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
-import com.chelin1974.sinew.photos.ContentGuard;
+import com.chelin1974.sinew.shared.ContentGuard;
 import com.chelin1974.sinew.shared.Json;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -76,7 +76,7 @@ public final class AdvicePrompt {
                 + "Write the advice for after this workout.";
         if (!avoid.isEmpty()) {
             text += " An earlier draft was rejected because it included "
-                    + avoid.stream().map(v -> v.description()).collect(Collectors.joining(" and "))
+                    + avoid.stream().map(ContentGuard.Violation::description).collect(Collectors.joining(" and "))
                     + ". Leave that out entirely.";
         }
         return List.of(MessageParam.ofUser(MessageContentParam.ofContentBlockParams(

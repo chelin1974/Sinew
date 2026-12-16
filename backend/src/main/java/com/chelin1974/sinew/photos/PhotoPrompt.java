@@ -10,6 +10,8 @@ import com.chelin1974.sinew.api.model.CheckIn;
 import com.chelin1974.sinew.api.model.Observation;
 import com.chelin1974.sinew.api.model.PhotoReview;
 import com.chelin1974.sinew.api.model.PhotoReviewRequest;
+import com.chelin1974.sinew.shared.ContentGuard;
+import com.chelin1974.sinew.shared.EatingRiskScreen;
 import com.chelin1974.sinew.shared.Json;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -128,7 +130,7 @@ public final class PhotoPrompt {
                 + "Review the current check-in" + (earlier != null ? " against the earlier one" : "") + ".";
         if (!avoid.isEmpty()) {
             text += " An earlier draft was rejected because it included "
-                    + avoid.stream().map(v -> v.description).collect(Collectors.joining(" and "))
+                    + avoid.stream().map(ContentGuard.Violation::description).collect(Collectors.joining(" and "))
                     + ". Leave that out entirely.";
         }
         return text;

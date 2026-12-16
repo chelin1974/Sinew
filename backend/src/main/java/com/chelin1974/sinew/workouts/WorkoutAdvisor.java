@@ -5,7 +5,6 @@ import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlockParam;
 import com.chelin1974.sinew.api.model.Goal;
 import com.chelin1974.sinew.api.model.Intensity;
@@ -13,26 +12,22 @@ import com.chelin1974.sinew.api.model.NextSessionAdvice;
 import com.chelin1974.sinew.api.model.Stretch;
 import com.chelin1974.sinew.api.model.WorkoutAdvice;
 import com.chelin1974.sinew.api.model.WorkoutAdviceRequest;
-import com.chelin1974.sinew.claude.EventLog;
 import com.chelin1974.sinew.claude.MessageCreator;
-import com.chelin1974.sinew.photos.ContentGuard;
-import com.chelin1974.sinew.photos.ContentGuard.Violation;
-import com.chelin1974.sinew.photos.EatingRiskScreen;
-import com.chelin1974.sinew.shared.Json;
+import com.chelin1974.sinew.claude.Replies;
+import com.chelin1974.sinew.shared.ContentGuard.Violation;
+import com.chelin1974.sinew.shared.ContentGuard;
+import com.chelin1974.sinew.shared.EatingRiskScreen;
+import com.chelin1974.sinew.shared.EventLog;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
 
 /**
  * Advice after a workout: eating-risk screen, then Claude, then the content guard. Nothing about
@@ -165,41 +160,9 @@ public final class WorkoutAdvisor {
     /** The model's output, or empty if it refused. */
     private Optional<AdviceOutput> ask(WorkoutAdviceRequest request, boolean supportive, List<Violation> avoid) {
         var response = messages.create(buildParams(request, supportive, avoid));
-        var fields = new LinkedHashMap<String, Object>();
-        fields.put("stop_reason", response.stopReason().map(StopReason::toString).orElse(null));
-        fields.put("input_tokens", response.usage().inputTokens());
-        fields.put("cache_read_input_tokens", response.usage().cacheReadInputTokens().orElse(null));
-        fields.put("output_tokens", response.usage().outputTokens());
+        var fields = Replies.usageFields(response);
         log.info("workouts.response", fields);
-
-        var stop = response.stopReason().orElse(null);
-        if (StopReason.REFUSAL.equals(stop)) {
-            return Optional.empty();
-        }
-        if (!StopReason.END_TURN.equals(stop)) {
-            throw new AdviceFailedException("stop_reason " + stop);
-        }
-
-        var text = response.content().stream()
-                .filter(block -> block.isText())
-                .map(block -> block.asText().text())
-                .collect(Collectors.joining());
-        JsonNode json;
-        try {
-            json = Json.MAPPER.readTree(text);
-        } catch (JacksonException e) {
-            throw new AdviceFailedException("output isn't JSON");
-        }
-        AdviceOutput output;
-        try {
-            output = json.isObject() ? Json.MAPPER.treeToValue(json, AdviceOutput.class) : null;
-        } catch (JacksonException e) {
-            output = null;
-        }
-        if (output == null || !output.complete()) {
-            throw new AdviceFailedException("output doesn't match the schema");
-        }
-        return Optional.of(output);
+        return Replies.structured(response, AdviceOutput.class, AdviceOutput::complete);
     }
 
     static List<Violation> violations(AdviceOutput output, ContentGuard.Options guard) {

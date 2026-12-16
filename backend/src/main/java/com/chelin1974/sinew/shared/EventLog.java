@@ -1,4 +1,4 @@
-package com.chelin1974.sinew.claude;
+package com.chelin1974.sinew.shared;
 
 import java.util.Map;
 import org.slf4j.Logger;

@@ -1,4 +1,4 @@
-package com.chelin1974.sinew.photos;
+package com.chelin1974.sinew.shared;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,8 +21,7 @@ public final class ContentGuard {
         SIZE_TALK("size_talk", "talk of size, weight or food");
 
         private final String value;
-        /** How to describe it to the model when asking again. */
-        final String description;
+        private final String description;
 
         Violation(String value, String description) {
             this.value = value;
