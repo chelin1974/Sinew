@@ -95,3 +95,18 @@ struct WatchSignInTests {
         #expect(WatchSignIn.signedIn(in: [WatchSignIn.contextKey: "yes"]) == nil)
     }
 }
+
+@Suite("Clamping")
+struct ClampedTests {
+    @Test(arguments: [(-3, 0), (0, 0), (4, 4), (10, 10), (12, 10)])
+    func clampsIntoTheRange(value: Int, expected: Int) {
+        #expect(value.clamped(to: 0...10) == expected)
+    }
+
+    @Test func treadmillSpeedStaysInRangeAndOnTenths() {
+        let fast = CardioSettings(speedKmh: 24.9).stepped(3, on: .treadmill)
+        #expect(fast.speedKmh == 25)
+        let slow = CardioSettings(speedKmh: 5.5).stepped(-1, on: .treadmill)
+        #expect(slow.speedKmh == 5.2)
+    }
+}

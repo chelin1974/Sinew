@@ -89,17 +89,15 @@ final class WorkoutManager: NSObject {
     /// Picks up a workout that was running when the app quit or crashed: watchOS relaunches
     /// the app and keeps the workout going, so the heart rate, calories and time carry on and
     /// it's still saved to Apple Health at the end.
-    func recover() {
-        guard phase == .idle else { return }
-        WatchHealth.store.recoverActiveWorkoutSession { [weak self] session, _ in
-            // HKWorkoutSession isn't Sendable; it's only used on the main actor from here.
-            let recovered = session.map(RecoveredSession.init)
-            Task { @MainActor in self?.resume(recovered?.session) }
-        }
+    func recover() async {
+        guard phase == .idle,
+              let session = try? await WatchHealth.store.recoverActiveWorkoutSession(),
+              phase == .idle
+        else { return }
+        resume(session)
     }
 
-    private func resume(_ session: HKWorkoutSession?) {
-        guard let session, phase == .idle else { return }
+    private func resume(_ session: HKWorkoutSession) {
         let builder = session.associatedWorkoutBuilder()
         if builder.dataSource == nil {
             builder.dataSource = HKLiveWorkoutDataSource(healthStore: WatchHealth.store, workoutConfiguration: session.workoutConfiguration)
@@ -186,29 +184,23 @@ final class WorkoutManager: NSObject {
 
     private func finish(at date: Date) {
         guard let builder, !isFinishedOrFailed else { return }
-        builder.endCollection(withEnd: date) { [weak self] _, _ in
-            Task { @MainActor in self?.saveWorkout(endedAt: date) }
-        }
+        Task { await save(builder, endedAt: date) }
     }
 
-    private func saveWorkout(endedAt date: Date) {
-        guard let builder, !isFinishedOrFailed else { return }
+    private func save(_ builder: HKLiveWorkoutBuilder, endedAt date: Date) async {
+        // Saved even if collection didn't end cleanly: the data collected so far still counts.
+        try? await builder.endCollection(at: date)
+        guard !isFinishedOrFailed else { return }
         let fallback = WorkoutSummary(duration: builder.elapsedTime(at: date), activeEnergyKcal: activeEnergyKcal)
-        builder.finishWorkout { [weak self] workout, error in
-            // Read what we need here: HKWorkout isn't Sendable.
-            let summary = workout.map(Self.summary(of:)) ?? fallback
-            let failure = workout == nil ? error?.localizedDescription : nil
-            Task { @MainActor in
-                if let failure {
-                    self?.phase = .failed("The workout couldn't be saved to Apple Health. \(failure)")
-                } else {
-                    self?.phase = .finished(summary)
-                }
-            }
+        do {
+            let workout: HKWorkout? = try await builder.finishWorkout()
+            phase = .finished(workout.map(Self.summary(of:)) ?? fallback)
+        } catch {
+            phase = .failed("The workout couldn't be saved to Apple Health. \(error.localizedDescription)")
         }
     }
 
-    private nonisolated static func summary(of workout: HKWorkout) -> WorkoutSummary {
+    private static func summary(of workout: HKWorkout) -> WorkoutSummary {
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?.doubleValue(for: .kilocalorie())
         let heartRate = workout.statistics(for: HKQuantityType(.heartRate))?
@@ -252,11 +244,6 @@ final class WorkoutManager: NSObject {
         if let heartRate { self.heartRate = heartRate }
         if let activeEnergyKcal { self.activeEnergyKcal = activeEnergyKcal }
     }
-}
-
-/// Carries a recovered workout session to the main actor.
-private struct RecoveredSession: @unchecked Sendable {
-    let session: HKWorkoutSession
 }
 
 enum WorkoutError: LocalizedError {

@@ -10,7 +10,7 @@ struct PersistedFile<Value: Codable> {
     static func applicationSupport(_ name: String) -> URL? {
         try? FileManager.default
             .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent(name)
+            .appending(path: name)
     }
 
     /// The saved value, or nil if there's none. An unreadable file is moved aside to

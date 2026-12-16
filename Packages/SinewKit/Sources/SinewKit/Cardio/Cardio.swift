@@ -118,17 +118,13 @@ public struct CardioSettings: Codable, Sendable, Hashable {
         var copy = self
         switch machine {
         case .treadmill:
-            copy.speedKmh = speedKmh.map { Self.clamp(($0 + 0.3 * Double(steps)) * 10, Self.speedRange.lowerBound * 10, Self.speedRange.upperBound * 10).rounded() / 10 }
+            copy.speedKmh = speedKmh.map { (($0 + 0.3 * Double(steps)).clamped(to: Self.speedRange) * 10).rounded() / 10 }
         case .bike:
-            copy.level = level.map { min(max($0 + steps, Self.levelRange.lowerBound), Self.levelRange.upperBound) }
+            copy.level = level.map { ($0 + steps).clamped(to: Self.levelRange) }
         case .rower:
-            copy.splitSeconds = splitSeconds.map { min(max($0 - 3 * steps, Self.splitRange.lowerBound), Self.splitRange.upperBound) }
+            copy.splitSeconds = splitSeconds.map { ($0 - 3 * steps).clamped(to: Self.splitRange) }
         }
         return copy
-    }
-
-    private static func clamp(_ value: Double, _ lower: Double, _ upper: Double) -> Double {
-        min(max(value, lower), upper)
     }
 }
 

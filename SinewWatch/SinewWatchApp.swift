@@ -39,6 +39,6 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 
     /// watchOS relaunched the app during a workout, after it quit or crashed: carry on with it.
     func handleActiveWorkoutRecovery() {
-        workout.recover()
+        Task { await workout.recover() }
     }
 }

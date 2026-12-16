@@ -168,7 +168,7 @@ private struct SliderComparison: View {
                     Color.clear
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                            fraction = min(max(value.location.x / geometry.size.width, 0), 1)
+                            fraction = (value.location.x / geometry.size.width).clamped(to: 0...1)
                         })
                 }
             }

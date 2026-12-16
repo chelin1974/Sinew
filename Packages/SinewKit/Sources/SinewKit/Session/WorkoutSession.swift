@@ -210,7 +210,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     }
 
     public mutating func setReps(_ reps: Int, for setID: SetEntry.ID) {
-        updateOpenSet(setID) { $0.reps = min(max(reps, Self.repsRange.lowerBound), Self.repsRange.upperBound) }
+        updateOpenSet(setID) { $0.reps = reps.clamped(to: Self.repsRange) }
     }
 
     public mutating func changeReps(by delta: Int, for setID: SetEntry.ID) {
@@ -256,7 +256,7 @@ public struct WorkoutSession: Codable, Sendable, Hashable, Identifiable {
     /// too easy or too hard moves them by one increment. See docs/SPEC.md section 3.6.
     public mutating func setRIR(_ rir: Int?, for setID: SetEntry.ID) {
         guard canSetRIR(for: setID), let (exerciseIndex, setIndex) = position(of: setID) else { return }
-        exercises[exerciseIndex].sets[setIndex].rir = rir.map { min(max($0, Self.rirRange.lowerBound), Self.rirRange.upperBound) }
+        exercises[exerciseIndex].sets[setIndex].rir = rir.map { $0.clamped(to: Self.rirRange) }
         guard exercises[exerciseIndex].sets[setIndex].isCompleted, var undo else { return }
         adjustLaterLoads(after: setID, undo: &undo)
         self.undo = undo

@@ -72,10 +72,10 @@ public struct CheckInSchedule: Codable, Sendable, Hashable {
     }
 
     private static func clampInterval(_ weeks: Int) -> Int {
-        min(max(weeks, intervalRange.lowerBound), intervalRange.upperBound)
+        weeks.clamped(to: intervalRange)
     }
 
     private static func clampHour(_ hour: Int) -> Int {
-        min(max(hour, 0), 23)
+        hour.clamped(to: 0...23)
     }
 }

@@ -16,7 +16,7 @@ public struct ReadinessCheck: Codable, Sendable, Hashable {
         self.stress = Self.clamp(stress)
     }
 
-    static func clamp(_ value: Int) -> Int { min(max(value, 1), 5) }
+    static func clamp(_ value: Int) -> Int { value.clamped(to: 1...5) }
 
     /// 4 (worst) to 20 (best).
     public var score: Int { sleep + energy + (6 - soreness) + (6 - stress) }
@@ -74,7 +74,7 @@ public enum DeloadPolicy {
     /// A week of mostly low readiness: at least 3 check-ins and at least 75% of them not good.
     public static func isTrendingDown(_ readiness: [ReadinessLevel]) -> Bool {
         guard readiness.count >= 3 else { return false }
-        let low = readiness.filter { $0 != .good }.count
+        let low = readiness.count { $0 != .good }
         return Double(low) / Double(readiness.count) >= 0.75
     }
 

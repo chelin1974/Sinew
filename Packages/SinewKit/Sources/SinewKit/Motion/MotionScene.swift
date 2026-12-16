@@ -89,7 +89,7 @@ extension ExerciseMotion {
 
     /// Keyframe `index`, held still: for when animations are turned off.
     public func scene(keyframe index: Int, primary: [Muscle] = [], secondary: [Muscle] = [], lengths: BodyLengths = .standard) -> MotionScene {
-        let keyframe = keyframes[min(max(index, 0), keyframes.count - 1)]
+        let keyframe = keyframes[index.clamped(to: 0...(keyframes.count - 1))]
         return scene(for: keyframe.pose, label: keyframe.label, primary: primary, secondary: secondary, lengths: lengths)
     }
 

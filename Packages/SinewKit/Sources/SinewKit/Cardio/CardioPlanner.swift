@@ -24,7 +24,7 @@ public struct CardioPlanner: Sendable {
         history: TrainingHistory,
         isFinisher: Bool = false
     ) -> CardioPlan {
-        let total = TimeInterval(min(max(minutes, Self.minutesRange.lowerBound), Self.minutesRange.upperBound) * 60)
+        let total = TimeInterval(minutes.clamped(to: Self.minutesRange) * 60)
         var (main, easy) = Self.starting(machine: machine, goal: goal, experience: experience)
         var reason: String?
         if let last = history.latestCardio(machine: machine, goal: goal) {
@@ -41,8 +41,8 @@ public struct CardioPlanner: Sendable {
         }
 
         // A finisher follows strength work, so the body is already warm.
-        let warmUp = isFinisher ? 60 : Self.rounded(min(max(total * 0.15, 120), 300))
-        let coolDown = isFinisher ? 60 : Self.rounded(min(max(total * 0.1, 60), 180))
+        let warmUp = isFinisher ? 60 : Self.rounded((total * 0.15).clamped(to: 120...300))
+        let coolDown = isFinisher ? 60 : Self.rounded((total * 0.1).clamped(to: 60...180))
         var segments = [CardioSegment(kind: .warmUp, duration: warmUp, settings: easy, zones: 1...2)]
         let mainTime = max(total - warmUp - coolDown, 60)
         var extraCoolDown: TimeInterval = 0

@@ -71,7 +71,7 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
         /// The set Complete records next.
         public var currentSet: SetRow? { sets.first { !$0.isCompleted } }
         /// Sets that count, without warm-ups.
-        public var workingSetCount: Int { sets.filter { !$0.isWarmUp }.count }
+        public var workingSetCount: Int { sets.count { !$0.isWarmUp } }
 
         /// Warm-ups and working sets are numbered separately, from 1.
         public func number(of set: SetRow) -> Int {
@@ -198,12 +198,12 @@ public struct WatchSessionSnapshot: Codable, Sendable, Hashable {
             if exercise(exerciseID)?.isFinished == false { copy.currentExerciseID = exerciseID }
         case .setReps(let setID, let reps):
             copy.updateOpenSet(setID) { set in
-                set.reps = min(max(reps, WorkoutSession.repsRange.lowerBound), WorkoutSession.repsRange.upperBound)
+                set.reps = reps.clamped(to: WorkoutSession.repsRange)
             }
         case .setLoad(let setID, let kg):
             copy.setLoad(kg.map { max(0, $0) }, for: setID)
         case .setRIR(let setID, let rir):
-            let clamped = rir.map { min(max($0, WorkoutSession.rirRange.lowerBound), WorkoutSession.rirRange.upperBound) }
+            let clamped = rir.map { $0.clamped(to: WorkoutSession.rirRange) }
             let lastID = lastCompletedSet?.id
             for e in copy.exercises.indices {
                 for s in copy.exercises[e].sets.indices where copy.exercises[e].sets[s].id == setID
