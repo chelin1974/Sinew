@@ -66,6 +66,6 @@ public enum PainScore {
     public static let range = 0...10
 
     public static func clamp(_ value: Int) -> Int {
-        min(max(value, range.lowerBound), range.upperBound)
+        value.clamped(to: range)
     }
 }

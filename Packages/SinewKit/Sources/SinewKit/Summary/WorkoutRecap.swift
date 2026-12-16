@@ -206,7 +206,7 @@ extension WorkoutRecap {
             experience: experience,
             strength: strength.map { strength in
                 WorkoutAdviceRequest.Strength(
-                    minutes: min(max(1, Int((strength.duration / 60).rounded())), 600),
+                    minutes: Int((strength.duration / 60).rounded()).clamped(to: 1...600),
                     totalVolumeKg: strength.totalVolumeKg.rounded(),
                     exercises: strength.exercises.prefix(30).filter { !$0.name.isEmpty }.map {
                         WorkoutAdviceRequest.Exercise(
@@ -218,11 +218,11 @@ extension WorkoutRecap {
             },
             cardio: cardio.map {
                 WorkoutAdviceRequest.Cardio(
-                    machine: $0.machine, goal: $0.goal, minutes: min(max(1, Int(($0.duration / 60).rounded())), 300),
+                    machine: $0.machine, goal: $0.goal, minutes: Int(($0.duration / 60).rounded()).clamped(to: 1...300),
                     felt: $0.effort, finisher: $0.isFinisher
                 )
             },
-            activeEnergyKcal: activeEnergyKcal.map { min(max($0.rounded(), 0), 5000) },
+            activeEnergyKcal: activeEnergyKcal.map { $0.rounded().clamped(to: 0...5000) },
             heartRate: heartRate.flatMap { stats in
                 let bpm = 30...250
                 guard bpm.contains(stats.averageBPM), bpm.contains(stats.peakBPM), stats.minutesInZones.count == 5 else { return nil }
@@ -233,7 +233,7 @@ extension WorkoutRecap {
             conditions: conditions.filter { $0.status != .resolved }.prefix(30).map {
                 WorkoutAdviceRequest.Condition(kind: $0.kind, region: $0.region, status: $0.status)
             },
-            sessionsLast7Days: min(max(sessionsLast7Days, 1), 21),
+            sessionsLast7Days: sessionsLast7Days.clamped(to: 1...21),
             nextSession: nextSession.flatMap { $0 > day ? $0 : nil },
             bodyWeightKg: latest?.kg,
             weighedOn: latest?.day,

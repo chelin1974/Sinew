@@ -41,7 +41,7 @@ final class PhotoVault {
     init(directory: URL?) {
         self.directory = directory
         index = PersistedFile(
-            url: directory?.appendingPathComponent("index.json"),
+            url: directory?.appending(path: "index.json"),
             protection: .completeFileProtection
         )
         if let directory {
@@ -113,7 +113,7 @@ final class PhotoVault {
         guard let checkIn = checkIn(id) else { return }
         checkIn.poses.forEach { removePhoto(id, $0) }
         if let directory {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(id.uuidString, isDirectory: true))
+            try? FileManager.default.removeItem(at: directory.appending(path: id.uuidString, directoryHint: .isDirectory))
         }
         checkIns.removeAll { $0.id == id }
         save()
@@ -155,8 +155,8 @@ final class PhotoVault {
 
     private func fileURL(_ checkInID: UUID, _ pose: PhotoPose) -> URL? {
         directory?
-            .appendingPathComponent(checkInID.uuidString, isDirectory: true)
-            .appendingPathComponent("\(pose.rawValue).jpg")
+            .appending(path: checkInID.uuidString, directoryHint: .isDirectory)
+            .appending(path: "\(pose.rawValue).jpg")
     }
 
     private func write(_ data: Data, _ checkInID: UUID, _ pose: PhotoPose) throws {

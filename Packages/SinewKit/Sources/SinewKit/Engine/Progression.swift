@@ -71,7 +71,7 @@ public enum Progression {
             return .increaseLoad(to: roundToIncrement(load + increment, increment: increment))
         }
 
-        let belowRange = sets.filter { $0.reps < dose.reps.lower }.count
+        let belowRange = sets.count { $0.reps < dose.reps.lower }
         if increment > 0, belowRange * 2 > sets.count {
             let lower = roundToIncrement(load - increment, increment: increment)
             return .decreaseLoad(to: max(lower, 0))

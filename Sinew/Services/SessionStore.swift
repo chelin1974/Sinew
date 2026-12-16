@@ -23,9 +23,9 @@ final class SessionStore {
     /// - Parameter directory: Where to save. `nil` keeps everything in memory (previews and tests).
     init(directory: URL?) {
         // Training logs can reveal health: readable only while the phone is unlocked or the file is open.
-        activeFile = PersistedFile(url: directory?.appendingPathComponent("active-session.json"), protection: .completeFileProtectionUnlessOpen)
-        historyFile = PersistedFile(url: directory?.appendingPathComponent("training-history.json"), protection: .completeFileProtectionUnlessOpen)
-        cardioFile = PersistedFile(url: directory?.appendingPathComponent("active-cardio.json"), protection: .completeFileProtectionUnlessOpen)
+        activeFile = PersistedFile(url: directory?.appending(path: "active-session.json"), protection: .completeFileProtectionUnlessOpen)
+        historyFile = PersistedFile(url: directory?.appending(path: "training-history.json"), protection: .completeFileProtectionUnlessOpen)
+        cardioFile = PersistedFile(url: directory?.appending(path: "active-cardio.json"), protection: .completeFileProtectionUnlessOpen)
         active = activeFile.load()
         activeCardio = cardioFile.load()
         history = historyFile.load() ?? TrainingHistory()

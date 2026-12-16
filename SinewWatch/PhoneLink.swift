@@ -39,9 +39,8 @@ final class PhoneLink: NSObject {
     @ObservationIgnored private var lastReport: Date?
     /// The session as the phone last sent it.
     @ObservationIgnored private var received: WatchSessionSnapshot?
-    /// Commands sent that the phone hasn't acknowledged yet, with when they were sent, and
-    /// whether they're queued for when the phone is back.
-    @ObservationIgnored private var pending: [(command: WatchSessionCommand, sentAt: Date, queued: Bool)] = []
+    /// Commands sent that the phone hasn't acknowledged yet.
+    @ObservationIgnored private var pending: [PendingCommand] = []
     @ObservationIgnored private let complication = WatchComplicationStore()
     /// Starts from the clock, so it keeps rising when the watch app restarts.
     @ObservationIgnored private var lastSequence = Int(Date().timeIntervalSince1970 * 1000)
@@ -127,8 +126,8 @@ final class PhoneLink: NSObject {
             return
         }
         // Once anything is queued, later changes queue behind it, so they arrive in order.
-        let waits = !connection.isReachable || pending.contains { $0.queued }
-        pending.append((command, now, waits))
+        let waits = !connection.isReachable || pending.contains(where: \.isQueued)
+        pending.append(PendingCommand(command: command, sentAt: now, isQueued: waits))
         refresh(now: now)
         if waits {
             connection.transferUserInfo([WatchSessionCommand.messageKey: command.messageValue])
@@ -145,7 +144,7 @@ final class PhoneLink: NSObject {
     /// get through after all, the phone applies it once.
     private func queue(_ command: WatchSessionCommand) {
         guard let connection, let index = pending.firstIndex(where: { $0.command == command }) else { return }
-        pending[index].queued = true
+        pending[index].isQueued = true
         connection.transferUserInfo([WatchSessionCommand.messageKey: command.messageValue])
         refresh()
     }
@@ -155,9 +154,9 @@ final class PhoneLink: NSObject {
         let acknowledged = received?.acknowledged ?? 0
         pending.removeAll { item in
             item.command.sequence <= acknowledged
-                || now.timeIntervalSince(item.sentAt) > (item.queued ? Self.queuedTimeout : Self.pendingTimeout)
+                || now.timeIntervalSince(item.sentAt) > (item.isQueued ? Self.queuedTimeout : Self.pendingTimeout)
         }
-        let waiting = pending.contains { $0.queued }
+        let waiting = pending.contains(where: \.isQueued)
         if waiting != isWaitingForPhone { isWaitingForPhone = waiting }
         let shown = received.map { received in
             pending.reduce(received) { $0.applying($1.command.action, at: $1.sentAt) }
@@ -192,6 +191,14 @@ final class PhoneLink: NSObject {
             WKInterfaceDevice.current().play(.notification)
         }
     }
+}
+
+/// A change sent to the phone that it hasn't acknowledged yet.
+private struct PendingCommand {
+    let command: WatchSessionCommand
+    let sentAt: Date
+    /// Waiting for the phone to come back in reach, rather than sent straight away.
+    var isQueued: Bool
 }
 
 extension PhoneLink: WCSessionDelegate {

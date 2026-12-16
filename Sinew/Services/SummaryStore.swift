@@ -36,8 +36,8 @@ final class SummaryStore {
     /// - Parameter directory: Where to save. `nil` keeps everything in memory (previews and tests).
     init(directory: URL?) {
         // Heart rate and training logs can reveal health: readable only while unlocked or open.
-        summariesFile = PersistedFile(url: directory?.appendingPathComponent("workout-summaries.json"), protection: .completeFileProtectionUnlessOpen)
-        vitalsFile = PersistedFile(url: directory?.appendingPathComponent("workout-vitals.json"), protection: .completeFileProtectionUnlessOpen)
+        summariesFile = PersistedFile(url: directory?.appending(path: "workout-summaries.json"), protection: .completeFileProtectionUnlessOpen)
+        vitalsFile = PersistedFile(url: directory?.appending(path: "workout-vitals.json"), protection: .completeFileProtectionUnlessOpen)
         let saved = summariesFile.load()
         summaries = saved?.summaries ?? []
         pendingStrength = saved?.pendingStrength

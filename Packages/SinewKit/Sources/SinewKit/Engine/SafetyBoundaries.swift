@@ -102,7 +102,7 @@ public enum WeeklyVolume {
         experience: ExperienceLevel
     ) -> Int {
         let range = DoseGuidelines.weeklySetRange(for: experience)
-        let clamped = min(max(current, range.lowerBound), range.upperBound)
+        let clamped = current.clamped(to: range)
         guard isProgressing, !DeloadPolicy.isTrendingDown(readiness) else { return clamped }
         return min(clamped + 1, range.upperBound)
     }

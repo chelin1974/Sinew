@@ -206,15 +206,12 @@ final class CoachModel {
     func confirm(_ proposalID: String, in entryID: Entry.ID) {
         update(proposalID, in: entryID) { item in
             guard let host else { return }
-            do {
+            do throws(CoachActionError) {
                 try host.apply(item.proposal.action, now: now())
                 item.decision = .confirmed
-            } catch let error as CoachActionError {
-                item.decision = .failed
-                item.failure = Self.explanation(for: error)
             } catch {
                 item.decision = .failed
-                item.failure = "That change couldn't be saved."
+                item.failure = Self.explanation(for: error)
             }
         }
     }

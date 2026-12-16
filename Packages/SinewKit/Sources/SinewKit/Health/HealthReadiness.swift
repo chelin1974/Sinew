@@ -104,7 +104,7 @@ public enum ReadinessSignals {
 
     /// Whether to suggest going a little easier: two or more measures worse than usual.
     public static func suggestsEasierSession(_ signals: [ReadinessSignal]) -> Bool {
-        signals.filter { $0.status == .worse }.count >= 2
+        signals.count { $0.status == .worse } >= 2
     }
 
     private static func signal(

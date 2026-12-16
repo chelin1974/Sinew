@@ -100,8 +100,8 @@ extension AppModel {
     /// strength session before it.
     func workouts(inSevenDaysUpTo day: CalendarDay) -> Int {
         let inWindow: (CalendarDay) -> Bool = { (0...6).contains($0.days(until: day)) }
-        let strength = sessions.history.sessions.filter { inWindow($0.day) }.count
-        let cardio = sessions.history.cardio.filter { !$0.isFinisher && inWindow($0.day) }.count
+        let strength = sessions.history.sessions.count { inWindow($0.day) }
+        let cardio = sessions.history.cardio.count { !$0.isFinisher && inWindow($0.day) }
         return strength + cardio
     }
 }
