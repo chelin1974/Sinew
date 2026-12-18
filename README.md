@@ -282,7 +282,7 @@ deploy/k8s/sinew-k8s.sh observability
 It deploys the stack, then sends the server a few requests. It waits until the server's metrics reach Prometheus and lists what the dashboard has so far, with logs and traces. If the Tailscale CLI is installed, it also publishes Grafana on the tailnet at `https://<your Mac>.<tailnet>.ts.net:8789`. This adds that one port and leaves the server's port as it is.
 
 - **Signing in**: the user is `admin`. The password is `GRAFANA_ADMIN_PASSWORD` from `.env`, or one generated on the first deploy. `deploy/k8s/sinew-k8s.sh grafana-password` shows it. Grafana reads the password only when it first starts. To change it later, set `GRAFANA_ADMIN_PASSWORD` in `.env` and run `deploy/k8s/sinew-k8s.sh grafana-password --reset`.
-- **On the Mac**: http://127.0.0.1:3000.
+- **On the Mac**: http://127.0.0.1:3001.
 - **Changing the dashboard**: edit `deploy/k8s/observability/sinew-dashboard.json` and deploy again. Grafana reloads it from the file, so changes made in Grafana's editor are replaced. Save a copy under another name to experiment.
 - **Turning it off**: remove `SPRING_PROFILES_ACTIVE` and `OTEL_EXPORTER_OTLP_ENDPOINT` from `deploy/k8s/configmap.yaml`, and `kubectl delete namespace observability`.
 

@@ -25,7 +25,7 @@ set -euo pipefail
 NAMESPACE="sinew"
 APP="sinew-api"
 OBS_NAMESPACE="observability"
-GRAFANA_PORT=3000           # where the cluster publishes Grafana on this machine
+GRAFANA_PORT=3001           # where the cluster publishes Grafana on this machine (3000 is homekit-infra's Grafana)
 GRAFANA_TAILNET_PORT=8789   # where `tailscale serve` publishes it with HTTPS
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="${SINEW_ENV_FILE:-$REPO_DIR/.env}"

@@ -16,7 +16,8 @@ spec:
       port: 4317
       targetPort: otlp-grpc
 ---
-# Grafana on the Mac at http://127.0.0.1:3000; `tailscale serve --https=8789 --bg 3000` puts it on
+# Grafana on the Mac at http://127.0.0.1:3001 (3000 belongs to homekit-infra's Grafana);
+# `tailscale serve --https=8789 --bg 3001` puts it on
 # the tailnet with HTTPS.
 apiVersion: v1
 kind: Service
@@ -30,5 +31,5 @@ spec:
     app.kubernetes.io/name: lgtm
   ports:
     - name: http
-      port: 3000
+      port: 3001
       targetPort: grafana
